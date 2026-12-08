@@ -57,7 +57,7 @@ export async function writeEnquiryWorkbook(
     useStyles: true,
   });
   workbook.creator = "Astronis Global";
-  workbook.subject = "Contact enquiries";
+  Object.assign(workbook, { subject: "Contact enquiries" });
   workbook.created = new Date();
 
   const worksheet = workbook.addWorksheet("Enquiries");
