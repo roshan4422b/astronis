@@ -1,7 +1,8 @@
 import Link from "next/link";
 import Image from "../_components/asset-image";
 import Icon from "../_components/icon";
-import { isFounderRole, professionals } from "../professionals/leadership";
+import { isFounderRole } from "../professionals/leadership";
+import { getPublicProfessionals } from "@/lib/cms/professionals";
 import AboutResources from "./about-resources";
 import styles from "./leadership-page.module.css";
 
@@ -25,7 +26,8 @@ function Action({ href, children, outline = false, blue = false }: { href: strin
   return <Link href={href} className={[styles.action, outline ? styles.outline : "", blue ? styles.blue : ""].join(" ")}>{children}<Icon name="arrow" /></Link>;
 }
 
-export default function LeadershipPage() {
+export default async function LeadershipPage() {
+  const professionals = await getPublicProfessionals();
   return <div className={`${styles.page} about-page-scope about-leadership-scope`}>
     <section className={styles.hero} aria-labelledby="leadership-title">
       <Image src="/Part-10 .png" alt="A contemporary boardroom overlooking the city" fill preload sizes="100vw" className={styles.heroImage} />
