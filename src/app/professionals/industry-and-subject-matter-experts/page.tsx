@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "@/app/_components/asset-image";
 import Icon from "@/app/_components/icon";
-import { professionals } from "../leadership";
+import { getPublicProfessionals } from "@/lib/cms/professionals";
 import IndustryExplorer from "./industry-explorer";
 import ProfessionalsCarousel from "./professionals-carousel";
 import styles from "./industry-experts.module.css";
@@ -65,7 +65,8 @@ const insights = [
   { category: "White Paper", title: "ESG Compliance for Industrial and Infrastructure Projects", author: "By Astronis Team", date: "28 Aug 2026", image: "/Banner-Infrastructure & Projects .png", href: "/insights" },
 ] as const;
 
-export default function IndustryExpertsPage() {
+export default async function IndustryExpertsPage() {
+  const professionals = await getPublicProfessionals();
   return <div className={styles.page}>
     <section className={styles.hero} aria-labelledby="industry-title">
       <div className={styles.heroInner}>

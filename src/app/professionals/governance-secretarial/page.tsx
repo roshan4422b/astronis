@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Image from "@/app/_components/asset-image";
 import Icon from "@/app/_components/icon";
-import { professionals } from "../leadership";
+import { getPublicProfessionals } from "@/lib/cms/professionals";
 import GovernanceDirectory from "./governance-directory";
 import styles from "../advisory-professionals.module.css";
 
@@ -41,7 +41,8 @@ const industries = [
   ["Startups & Emerging Businesses", "startups", "/Startups & Emerging Businesses .png"],
 ] as const;
 
-export default function GovernanceSecretarialPage() {
+export default async function GovernanceSecretarialPage() {
+  const professionals = await getPublicProfessionals();
   return <div className={styles.page}>
     <section className={styles.hero} aria-labelledby="governance-title"><Image src="/governance-secretarial-hero.png" alt="" fill preload sizes="100vw" /><div className={styles.heroShade} /><div className={styles.wrap}><nav className={styles.breadcrumb} aria-label="Breadcrumb"><Link href="/">Home</Link><span>›</span><Link href="/professionals">Professionals</Link><span>›</span><span aria-current="page">Governance & Secretarial Professionals</span></nav><div className={styles.heroCopy}><span className={styles.eyebrow}>Governance & Secretarial Professionals</span><h1 id="governance-title">Building Compliant,<br />Resilient and Future-Ready<br />Businesses.</h1><p>Navigate corporate governance, regulatory compliance and statutory responsibilities with practical advice and a clear view of what comes next.</p><div className={styles.heroActions}><a className={styles.primaryButton} href="#find">Find a Professional <Icon name="arrow" /></a><Link className={styles.outlineButton} href="/services/regulatory-and-compliance">Explore Governance Services</Link></div></div><a className={styles.heroNote} href="#expertise"><Icon name="shield" /><span>Good Governance<br />Stronger Businesses</span><small>Explore our expertise <Icon name="arrow" /></small></a></div></section>
 

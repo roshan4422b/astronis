@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import Image from "@/app/_components/asset-image";
 import Icon from "@/app/_components/icon";
-import { professionals } from "../leadership";
+import type { ProfessionalRecord } from "../leadership";
 import styles from "./legal-professionals.module.css";
 
 const focus: Record<string, string[]> = {
@@ -14,12 +14,12 @@ const focus: Record<string, string[]> = {
   "puneet-kumar-verma": ["legal-advisory", "regulatory"],
 };
 
-export default function LegalDirectory() {
+export default function LegalDirectory({ people }: { people: readonly ProfessionalRecord[] }) {
   const [query, setQuery] = useState("");
   const [area, setArea] = useState("");
   const [matter, setMatter] = useState("");
   const [location, setLocation] = useState("");
-  const visible = professionals.filter((person) => {
+  const visible = people.filter((person) => {
     const terms = `${person.name} ${person.role} ${person.expertise} ${person.description}`.toLowerCase();
     const tags = focus[person.slug] ?? [];
     return terms.includes(query.trim().toLowerCase()) && (!area || tags.includes(area)) && (!matter || tags.includes(matter)) && (!location || location === "delhi");

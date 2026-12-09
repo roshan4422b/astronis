@@ -46,9 +46,9 @@ function expertiseDomains(person: ProfessionalRecord) {
   return serviceMatches.filter(({ patterns }) => patterns.some((pattern) => expertise.includes(pattern))).map(({ slug }) => slug);
 }
 
-function getRelatedProfessionals(person: ProfessionalRecord) {
+function getRelatedProfessionals(person: ProfessionalRecord, people: ProfessionalRecord[] = professionals) {
   const domains = expertiseDomains(person);
-  return professionals
+  return people
     .filter((other) => other.slug !== person.slug)
     .map((other) => ({ other, score: expertiseDomains(other).filter((domain) => domains.includes(domain)).length }))
     .filter(({ score }) => score > 0)
@@ -57,11 +57,17 @@ function getRelatedProfessionals(person: ProfessionalRecord) {
     .map(({ other }) => other);
 }
 
-export default function ProfessionalProfileTemplate({ person }: { person: ProfessionalRecord }) {
+export default function ProfessionalProfileTemplate({
+  person,
+  people,
+}: {
+  person: ProfessionalRecord;
+  people?: ProfessionalRecord[];
+}) {
   const enquiry = `/professionals/enquiry?professional=${person.slug}`;
   const areas = expertiseAreas(person.expertise);
   const relatedServices = getRelatedServices(person);
-  const relatedProfessionals = getRelatedProfessionals(person);
+  const relatedProfessionals = getRelatedProfessionals(person, people);
   const qualifications = person.education?.split(",").map((item) => item.trim()).filter(Boolean) ?? [];
   const linkedinUrl = safeProfileUrl(person.linkedinProfile);
   const twitterUrl = safeProfileUrl(person.twitterProfile);

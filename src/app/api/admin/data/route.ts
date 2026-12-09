@@ -51,6 +51,21 @@ function revalidateContent(collection: string, slug: string, sourcePath?: string
   };
   if (paths[collection]) revalidatePath(paths[collection]);
   if (collection === "insights") revalidatePath("/insights-events");
+  if (collection === "professionals") {
+    revalidatePath("/");
+    revalidatePath("/about");
+    revalidatePath("/about/leadership-and-professionals");
+    revalidatePath("/professionals");
+    revalidatePath("/professionals/leadership-team");
+    revalidatePath("/professionals/corporate-advisory");
+    revalidatePath("/professionals/business-financial-advisors");
+    revalidatePath("/professionals/governance-secretarial");
+    revalidatePath("/professionals/legal-professionals");
+    revalidatePath("/professionals/industry-and-subject-matter-experts");
+    revalidatePath("/professionals/experts-by-service");
+    revalidatePath("/professionals/experts-by-jurisdiction");
+    revalidatePath("/professionals/insights-by-professional");
+  }
   if (["services", "industries", "professionals", "global-presence", "technology", "insights"].includes(collection)) {
     const listings: Record<string, string> = {
       services: "/services", industries: "/industries", professionals: "/professionals",
