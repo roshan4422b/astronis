@@ -11,6 +11,7 @@ import { industryFormConfig } from "@/data/industryFormConfig";
 import EnquiryAgreementCheckbox, { enquiryAgreementMessage } from "@/app/_components/enquiry-agreement-checkbox";
 import EmailOtpVerification from "@/app/_components/email-otp-verification";
 import { getEmailVerification } from "@/lib/form-verification.client";
+import { notifyFormSubmission } from "@/app/_components/form-submission-notice";
 
 const countryOptions = [
   { value: "India", label: "India" },
@@ -125,6 +126,7 @@ export default function IndustryEnquiryForm({ defaultIndustry = "" }: { defaultI
       }
 
       setSuccess(true);
+      notifyFormSubmission();
       setStatus("Thank you for contacting Astronis Global. Your enquiry has been received. Our team will review your requirement and connect you with the appropriate professional.");
       setForm({
         fullName: "",

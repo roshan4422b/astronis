@@ -8,6 +8,7 @@ import EmailOtpVerification from "@/app/_components/email-otp-verification";
 import InsightsTestimonials from "@/app/_components/insights-testimonials";
 import styles from "./gst-updates.module.css";
 import avatarStyles from "./mca-updates.module.css";
+import { notifyFormSubmission } from "@/app/_components/form-submission-notice";
 
 const topics = ["Companies Act 2013", "MCA Notifications", "MGT Filings", "Director KYC", "CSR", "XBRL", "Corporate Governance", "Other Circulars"];
 
@@ -115,7 +116,10 @@ export default function McaUpdates() {
       const response = await fetch("/api/insights-subscribe", { method: "POST", body: new FormData(form) });
       const result: { message?: string } = await response.json();
       setSubscribeStatus(result.message || "We could not process your request.");
-      if (response.ok) form.reset();
+      if (response.ok) {
+        notifyFormSubmission("subscription");
+        form.reset();
+      }
     } catch {
       setSubscribeStatus("We could not send your request. Please try again later.");
     } finally {

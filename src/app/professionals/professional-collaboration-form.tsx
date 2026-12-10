@@ -5,6 +5,7 @@ import Icon from "../_components/icon";
 import EnquiryAgreementCheckbox, { enquiryAgreementMessage } from "../_components/enquiry-agreement-checkbox";
 import EmailOtpVerification from "../_components/email-otp-verification";
 import styles from "./professional-collaboration.module.css";
+import { notifyFormSubmission } from "@/app/_components/form-submission-notice";
 
 const professionalTypes = [
   "Law Firm",
@@ -76,6 +77,7 @@ export default function CollaborationForm() {
       const response = await fetch("/api/professional-enquiry", { method: "POST", body: data });
       const result = await response.json() as { message?: string };
       setSuccess(response.ok);
+      if (response.ok) notifyFormSubmission();
       setStatus(result.message || (response.ok
         ? "Thank you. Your enquiry has been received."
         : "Please check the required fields and try again."));

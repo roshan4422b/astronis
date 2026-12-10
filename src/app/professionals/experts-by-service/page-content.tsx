@@ -9,6 +9,7 @@ import Link from "next/link";
 import { useMemo, useState, type FormEvent } from "react";
 import { professionals } from "../leadership";
 import styles from "./experts-by-service.module.css";
+import { notifyFormSubmission } from "@/app/_components/form-submission-notice";
 
 const serviceCards = [
   { title: "Corporate &\nCommercial Advisory", image: "/images/services/corporate-and-commercial-advisory.webp", href: "/services/corporate-and-commercial-advisory", tags: "corporate advisory m&a contracts company commercial" },
@@ -147,6 +148,7 @@ export default function ExpertsByService() {
       const result = await response.json();
       if (!response.ok || !result.success) throw new Error(result.message || "We couldn't submit your enquiry.");
       setFormStatus(result.message);
+      notifyFormSubmission();
       form.reset();
       setEnquiryAgreementAccepted(false);
     } catch (error) {

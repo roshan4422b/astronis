@@ -11,6 +11,7 @@ import {
   specialisationsFor, subdivisionCountryCodes, regions, type CategoryCode,
 } from "@/data/professional-application-taxonomy";
 import styles from "./professional-application.module.css";
+import { notifyFormSubmission } from "@/app/_components/form-submission-notice";
 
 type Answers = {
   applicantName: string; email: string; phone: string;
@@ -266,6 +267,7 @@ export default function ProfessionalApplicationForm({
       const result = await response.json() as { message?: string; applicationReference?: string };
       if (!response.ok) { setStatus(result.message || "We couldn't submit your application. Please review it and try again."); return; }
       setSuccessReference(result.applicationReference || "");
+      notifyFormSubmission();
     } catch {
       setStatus("We couldn't connect to the application service. Your information is still here; please try again.");
     } finally { setSubmitting(false); }

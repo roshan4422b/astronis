@@ -9,6 +9,7 @@ import InsightsTestimonials from "@/app/_components/insights-testimonials";
 import { testimonials as allTestimonials } from "@/content/testimonials";
 import { featuredCaseStudies } from "@/content/featured-case-studies";
 import styles from "./case-studies-page.module.css";
+import { notifyFormSubmission } from "@/app/_components/form-submission-notice";
 
 const practiceAreas = [
   {
@@ -241,7 +242,10 @@ export default function CaseStudiesPage() {
       setEmailStatus(
         result.message || "We could not process your request. Please try again.",
       );
-      if (response.ok) form.reset();
+      if (response.ok) {
+        notifyFormSubmission("subscription");
+        form.reset();
+      }
     } catch {
       setEmailStatus(
         "We could not send your request. Please try again later.",
