@@ -9,6 +9,7 @@ import PhoneInput from "@/components/forms/shared/PhoneInput";
 import EnquiryAgreementCheckbox, { enquiryAgreementMessage } from "@/app/_components/enquiry-agreement-checkbox";
 import EmailOtpVerification from "@/app/_components/email-otp-verification";
 import { getEmailVerification } from "@/lib/form-verification.client";
+import { notifyFormSubmission } from "@/app/_components/form-submission-notice";
 
 const interestOptions = [
   { value: "Business Advisory", label: "Business Advisory" },
@@ -99,6 +100,7 @@ export default function HomeEnquiryForm({ compact = false }: { compact?: boolean
       }
 
       setSuccess(true);
+      notifyFormSubmission();
       setForm({
         fullName: "",
         email: "",

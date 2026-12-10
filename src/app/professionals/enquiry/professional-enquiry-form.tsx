@@ -9,6 +9,7 @@ import Icon from "@/app/_components/icon";
 import EnquiryAgreementCheckbox, { enquiryAgreementMessage } from "@/app/_components/enquiry-agreement-checkbox";
 import EmailOtpVerification from "@/app/_components/email-otp-verification";
 import styles from "./professional-enquiry.module.css";
+import { notifyFormSubmission } from "@/app/_components/form-submission-notice";
 
 const requestTypes = [
   ["specific", "A specific professional"],
@@ -82,6 +83,7 @@ export default function EnquiryForm({ initialProfessional, initialService, indus
       const result = await response.json();
       setStatus(response.ok && networkApplication ? "Thank you. Your professional profile has been received. Our team will review it and follow up." : result.message);
       setSuccess(response.ok);
+      if (response.ok) notifyFormSubmission();
     } catch {
       setStatus("Your enquiry could not be sent. Please try again or email advisory@astronisglobal.com.");
       setSuccess(false);

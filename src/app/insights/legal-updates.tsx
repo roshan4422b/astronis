@@ -6,6 +6,7 @@ import AssetImage from "@/app/_components/asset-image";
 import Icon from "@/app/_components/icon";
 import EmailOtpVerification from "@/app/_components/email-otp-verification";
 import styles from "./legal-updates.module.css";
+import { notifyFormSubmission } from "@/app/_components/form-submission-notice";
 
 const popularSearches = [
   "Supreme Court",
@@ -362,7 +363,10 @@ export default function LegalUpdates() {
             ? "Thank you for subscribing."
             : "We could not process your subscription request."),
       );
-      if (response.ok) form.reset();
+      if (response.ok) {
+        notifyFormSubmission("subscription");
+        form.reset();
+      }
     } catch {
       setSubscribeStatus("We could not send your request. Please try again later.");
     } finally {

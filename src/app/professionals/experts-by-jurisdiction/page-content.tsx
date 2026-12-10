@@ -9,6 +9,7 @@ import Link from "next/link";
 import { useMemo, useState, type FormEvent } from "react";
 import { professionals } from "../leadership";
 import styles from "./experts-by-jurisdiction.module.css";
+import { notifyFormSubmission } from "@/app/_components/form-submission-notice";
 
 const jurisdictions = [
   { name: "India", description: "Comprehensive on-ground expertise.", image: "/images/market-india.jpg", href: "/global-presence/india", terms: "india south asia market entry" },
@@ -143,6 +144,7 @@ export default function ExpertsByJurisdiction() {
       const result = await response.json();
       if (!response.ok) throw new Error(result.message || "Your enquiry could not be sent. Please try again.");
       setFormStatus(result.message);
+      notifyFormSubmission();
       form.reset();
       setEnquiryAgreementAccepted(false);
     } catch (error) {
