@@ -27,6 +27,53 @@ export function isSupportedTestimonialVideoUrl(value: string) {
   }
 }
 
+export async function createTestimonialVideoThumbnail(source: Blob): Promise<Blob | null> {
+  if (typeof document === "undefined") return null;
+  const objectUrl = URL.createObjectURL(source);
+  try {
+    const video = document.createElement("video");
+    video.preload = "metadata";
+    video.muted = true;
+    video.playsInline = true;
+    video.src = objectUrl;
+    await new Promise<void>((resolve, reject) => {
+      video.onloadedmetadata = () => resolve();
+      video.onerror = () => reject(new Error("The video thumbnail could not be read."));
+    });
+    const duration = Number.isFinite(video.duration) ? video.duration : 0;
+    const seekTime = duration > 1 ? Math.min(1, duration * 0.25) : 0;
+    await new Promise<void>((resolve) => {
+      let settled = false;
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        resolve();
+      };
+      video.onseeked = finish;
+      video.currentTime = duration > 0
+        ? Math.min(seekTime, Math.max(0, duration - 0.01))
+        : 0.01;
+      window.setTimeout(finish, 1500);
+    });
+    const width = video.videoWidth;
+    const height = video.videoHeight;
+    if (!width || !height) return null;
+    const maxWidth = 1280;
+    const scale = Math.min(1, maxWidth / width);
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(width * scale));
+    canvas.height = Math.max(1, Math.round(height * scale));
+    const context = canvas.getContext("2d");
+    if (!context) return null;
+    context.drawImage(video, 0, 0, canvas.width, canvas.height);
+    return await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.82));
+  } catch {
+    return null;
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
 export function isTestimonialMediaPath(value: unknown) {
   if (typeof value !== "string") return false;
   return /^(?:[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\/testimonials\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(?:jpe?g|png|webp|avif|mp4|webm|mov)|testimonials\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(?:jpe?g|png|webp|avif|mp4|webm|mov))$/i.test(value);
