@@ -144,9 +144,10 @@ export default function EntityFormationPage({ data }: { data: EntityFormationPag
     ?? data.categoryHref?.split("/")[2]
     ?? parentService?.canonicalSlug;
   const heroImage = data.heroImage ?? getServiceChildHeroImage(data.slug, heroServiceSlug) ?? data.image;
+  const compactHeroPage = ["gst-refunds", "payment-systems", "posh-advisory"].includes(data.slug);
 
   return (
-    <div className={styles.page}>
+    <div className={`${styles.page} ${compactHeroPage ? styles.compactHeroPage : ""}`}>
       <section className={`${styles.hero} ${data.heroOverlay === false ? styles.heroNoOverlay : ""} service-child-page-hero`} id={data.showImageOverview ? undefined : "overview"}>
         <Image
           src={heroImage}
@@ -512,7 +513,7 @@ export default function EntityFormationPage({ data }: { data: EntityFormationPag
             ["TEMPLATE", "Governance and resolution templates", "folder"],
             ["RESOURCE", "Compliance and filing resources", "calendar"],
           ]).map(([type, title, icon]) => (
-            <Link href="/knowledge-centre" key={`${type}-${title}`}><span className={styles.icon}><Icon name={icon} /></span><small>{type}</small><h3>{title}</h3><span className={styles.resourceAction}>Explore resource <Icon name="arrow" /></span></Link>
+            <Link href="/knowledge-centre" key={`${type}-${title}`}><span className={styles.icon}><Icon name={icon} /></span><small>{type}</small><h3>{title}</h3><span className={styles.resourceAction}><span>Explore resource</span><Icon name="arrow" /></span></Link>
           ))}</div>
         </div>
         </section>

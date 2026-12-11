@@ -809,6 +809,7 @@
 .benefitImage {
   aspect-ratio: 4 / 3;
   min-height: 0;
+  margin-bottom: 18px;
 }
 
 .branchOfficeBenefitImage {
@@ -850,6 +851,7 @@
   grid-column: 1 / -1;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 26px 22px;
+  margin-top: 18px;
 }
 
 .benefitGrid article {
@@ -1294,6 +1296,31 @@
   padding: 0 12px;
 }
 
+.timeline li {
+  transition: transform 180ms ease;
+}
+
+.timeline li:hover {
+  transform: translateY(-3px);
+}
+
+.timeline li:hover .stepIcon,
+.timeline li:focus-within .stepIcon {
+  border: 1px solid #0751db;
+  background: #fff;
+  color: #0751db;
+  box-shadow: 0 0 0 7px #edf4fb, 0 8px 18px #0751db24;
+}
+
+.timeline li:hover .stepIcon svg,
+.timeline li:focus-within .stepIcon svg {
+  color: #0751db;
+  fill: none;
+  stroke: currentColor;
+  opacity: 1;
+  visibility: visible;
+}
+
 .stepIcon {
   position: relative;
   z-index: 1;
@@ -1691,6 +1718,30 @@
   padding: 17px;
   border: 1px solid #ffffff2a;
   background: #ffffff09;
+  transition: background-color 180ms ease, border-color 180ms ease, transform 180ms ease;
+}
+
+.featureStrip > div:hover,
+.featureStrip > div:focus-within {
+  transform: translateY(-3px);
+  border-color: #fff;
+  background: #fff;
+}
+
+.featureStrip > div:hover svg,
+.featureStrip > div:focus-within svg {
+  color: #0751db;
+  fill: none;
+  stroke: currentColor;
+  opacity: 1;
+  visibility: visible;
+}
+
+.featureStrip > div:hover span,
+.featureStrip > div:focus-within span,
+.featureStrip > div:hover small,
+.featureStrip > div:focus-within small {
+  color: #082846;
 }
 
 .featureStrip svg {
@@ -1954,7 +2005,62 @@
 
 .resourceGrid > a:hover {
   transform: translateY(-4px);
-  border-color: #a8c3e0;
+  border-color: #0751db;
+  background: #0751db;
+  color: #fff;
+  box-shadow: 0 12px 24px #0751db35;
+}
+
+.resourceGrid > a:hover,
+.resourceGrid > a:focus-visible {
+  border-color: #0751db !important;
+  background: #0751db !important;
+  color: #fff !important;
+}
+
+.resourceGrid > a:hover .icon,
+.resourceGrid > a:focus-visible .icon {
+  width: 44px;
+  height: 44px;
+  border: 1px solid #fff;
+  border-radius: 6px;
+  background: #fff;
+  color: #0751db;
+  opacity: 1;
+  visibility: visible;
+}
+
+.resourceGrid > a:hover .icon svg,
+.resourceGrid > a:focus-visible .icon svg {
+  color: #0751db;
+  fill: none;
+  stroke: currentColor;
+  opacity: 1;
+  visibility: visible;
+}
+
+.resourceGrid > a:hover small,
+.resourceGrid > a:hover h3,
+.resourceGrid > a:hover .resourceAction,
+.resourceGrid > a:focus-visible small,
+.resourceGrid > a:focus-visible h3,
+.resourceGrid > a:focus-visible .resourceAction {
+  color: #fff;
+}
+
+.resourceGrid > a:hover small,
+.resourceGrid > a:hover h3,
+.resourceGrid > a:hover .resourceAction,
+.resourceGrid > a:hover .resourceAction svg,
+.resourceGrid > a:focus-visible small,
+.resourceGrid > a:focus-visible h3,
+.resourceGrid > a:focus-visible .resourceAction,
+.resourceGrid > a:focus-visible .resourceAction svg {
+  color: #fff !important;
+  fill: none;
+  stroke: currentColor;
+  opacity: 1;
+  visibility: visible;
 }
 
 .resourceGrid small {
@@ -2041,6 +2147,52 @@
   height: 17px;
 }
 
+.experienceGrid article {
+  transition: border-color 180ms ease, background-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+
+.experienceGrid article:hover,
+.experienceGrid article:focus-within {
+  transform: translateY(-3px);
+  border-color: #0751db;
+  background: #0751db;
+  box-shadow: 0 12px 24px #0751db35;
+}
+
+.experienceGrid article:hover > svg,
+.experienceGrid article:focus-within > svg {
+  color: #fff;
+  fill: none;
+  stroke: currentColor;
+  opacity: 1;
+  visibility: visible;
+}
+
+.experienceGrid article:hover h3,
+.experienceGrid article:hover p,
+.experienceGrid article:focus-within h3,
+.experienceGrid article:focus-within p {
+  color: #fff;
+}
+
+.experienceGrid article:hover a,
+.experienceGrid article:focus-within a {
+  min-height: 42px;
+  justify-content: center;
+  padding: 9px 12px;
+  border: 1px solid #fff;
+  border-radius: 4px;
+  background: #fff;
+  color: #0751db;
+}
+
+.experienceGrid article:hover a svg,
+.experienceGrid article:focus-within a svg {
+  color: #0751db;
+  fill: none;
+  stroke: currentColor;
+}
+
 .final {
   padding: 78px 0;
   background: #0751db;
@@ -2063,6 +2215,21 @@
   border: 1px solid var(--gold);
   background: var(--gold);
   color: #092846;
+}
+
+.final a:hover,
+.final a:focus-visible {
+  border-color: #fff;
+  background: #fff;
+  color: #0751db;
+  box-shadow: 0 10px 24px #061e3b35;
+}
+
+.final a:hover svg,
+.final a:focus-visible svg {
+  color: #0751db;
+  fill: none;
+  stroke: currentColor;
 }
 
 @media (max-width: 1000px) {
@@ -2506,6 +2673,268 @@
 
 .heroNote { border-left-color:var(--service-light-blue); }
 .heroNote > span,.introPanel > span,.requirementPanel > span,.priceCard > span,.customPrice > span,.final > .container > span { color:#93c5fd; }
+.compactHeroPage .hero {
+  padding-top: 30px;
+}
+.compactHeroPage .breadcrumb {
+  margin-bottom: 15px;
+}
+.compactHeroPage .heroCopy {
+  max-width: 980px;
+}
+.compactHeroPage .heroCopy h2 {
+  max-width: 920px;
+  font: 400 clamp(21px, 2.1vw, 28px) / 1.24 Georgia, serif;
+}
+.compactHeroPage .heroNote {
+  width: 390px;
+  padding: 18px 22px;
+}
+.compactHeroPage .heroNote strong {
+  margin: 8px 0;
+  font: 21px / 1.25 Georgia, serif;
+}
+.compactHeroPage article:hover .icon,
+.compactHeroPage article:focus-within .icon,
+.compactHeroPage button:hover .icon,
+.compactHeroPage button:focus-visible .icon {
+  width: 44px;
+  height: 44px;
+  border: 1px solid #0751db;
+  background: #fff;
+  color: #0751db;
+  border-radius: 6px;
+  opacity: 1;
+  visibility: visible;
+}
+.compactHeroPage article:hover .icon svg,
+.compactHeroPage article:focus-within .icon svg,
+.compactHeroPage button:hover .icon svg,
+.compactHeroPage button:focus-visible .icon svg {
+  width: 22px;
+  height: 22px;
+  color: #0751db;
+  fill: none;
+  stroke: currentColor;
+  opacity: 1;
+  visibility: visible;
+}
+.compactHeroPage :is(article, button, a, li):hover .icon,
+.compactHeroPage :is(article, button, a, li):focus-visible .icon,
+.compactHeroPage :is(article, button, a, li):hover [class*="iconBadge"],
+.compactHeroPage :is(article, button, a, li):focus-visible [class*="iconBadge"] {
+  width: 44px;
+  height: 44px;
+  display: inline-grid;
+  place-items: center;
+  border: 1px solid #0751db;
+  border-radius: 6px;
+  background: #fff;
+  color: #0751db !important;
+  opacity: 1;
+  visibility: visible;
+}
+.compactHeroPage :is(article, button, a, li):hover .icon svg,
+.compactHeroPage :is(article, button, a, li):focus-visible .icon svg,
+.compactHeroPage :is(article, button, a, li):hover [class*="iconBadge"] svg,
+.compactHeroPage :is(article, button, a, li):focus-visible [class*="iconBadge"] svg {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  color: #0751db !important;
+  fill: none;
+  stroke: currentColor;
+  opacity: 1;
+  visibility: visible;
+}
+.compactHeroPage :is(article, button, a, li):hover > svg,
+.compactHeroPage :is(article, button, a, li):focus-visible > svg {
+  color: #0751db !important;
+  fill: none;
+  stroke: currentColor;
+  opacity: 1;
+  visibility: visible;
+}
+.compactHeroPage .benefitCards article:hover,
+.compactHeroPage .benefitCardsStacked article:hover {
+  border-color: #0751db;
+  background: #0751db;
+  box-shadow: 0 14px 28px #0751db35;
+}
+.compactHeroPage .benefitCards article:hover h3,
+.compactHeroPage .benefitCards article:hover p,
+.compactHeroPage .benefitCardsStacked article:hover h3,
+.compactHeroPage .benefitCardsStacked article:hover p {
+  color: #fff;
+}
+.compactHeroPage :is(.intro,.highlights,.audience,.services,.benefits,.structure,.structuringDetails,.prosCons,.comparison,.process,.documents,.pricing,.features,.faq,.testimonial,.insights,.knowledge,.experience,.final) {
+  padding-top: 30px;
+  padding-bottom: 15px;
+}
+.compactHeroPage .featureStrip > div:hover svg,
+.compactHeroPage .featureStrip > div:focus-within svg {
+  color: #0751db !important;
+  fill: none;
+  stroke: currentColor;
+  opacity: 1;
+  visibility: visible;
+}
+.compactHeroPage .featureStrip > div:hover span,
+.compactHeroPage .featureStrip > div:focus-within span,
+.compactHeroPage .featureStrip > div:hover small,
+.compactHeroPage .featureStrip > div:focus-within small {
+  color: #082846 !important;
+}
+.compactHeroPage .resourceGrid > a:hover,
+.compactHeroPage .resourceGrid > a:focus-visible {
+  background: #0751db;
+  border-color: #0751db;
+  color: #fff;
+}
+.compactHeroPage .resourceGrid > a:hover :is(small,h3,.resourceAction),
+.compactHeroPage .resourceGrid > a:focus-visible :is(small,h3,.resourceAction) {
+  color: #fff !important;
+}
+.compactHeroPage .resourceGrid > a:hover .resourceAction svg,
+.compactHeroPage .resourceGrid > a:focus-visible .resourceAction svg {
+  color: #fff;
+  fill: none;
+  stroke: currentColor;
+}
+/* Explicit two-section hover contrast for GST and similarly scoped detail pages. */
+.compactHeroPage .featureStrip > div:hover,
+.compactHeroPage .featureStrip > div:focus-within {
+  border: 1px solid #0751db !important;
+  background: #0751db !important;
+  color: #fff !important;
+}
+.compactHeroPage .featureStrip > div:hover svg,
+.compactHeroPage .featureStrip > div:focus-within svg {
+  width: 22px;
+  height: 22px;
+  padding: 4px;
+  box-sizing: content-box;
+  border-radius: 5px;
+  background: #fff;
+  color: #0751db !important;
+  fill: none;
+  stroke: currentColor;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+.compactHeroPage .featureStrip > div:hover span,
+.compactHeroPage .featureStrip > div:focus-within span,
+.compactHeroPage .featureStrip > div:hover small,
+.compactHeroPage .featureStrip > div:focus-within small {
+  color: #fff !important;
+}
+.compactHeroPage .resourceGrid > a:hover,
+.compactHeroPage .resourceGrid > a:focus-visible {
+  border: 1px solid #0751db !important;
+  background: #0751db !important;
+  color: #fff !important;
+}
+.compactHeroPage .resourceGrid > a:hover .icon,
+.compactHeroPage .resourceGrid > a:focus-visible .icon {
+  width: 44px;
+  height: 44px;
+  border: 1px solid #fff;
+  border-radius: 6px;
+  background: #fff;
+  color: #0751db !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+.compactHeroPage .resourceGrid > a:hover .icon svg,
+.compactHeroPage .resourceGrid > a:focus-visible .icon svg {
+  color: #0751db !important;
+  fill: none;
+  stroke: currentColor;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+.compactHeroPage .resourceGrid > a:hover small,
+.compactHeroPage .resourceGrid > a:hover h3,
+.compactHeroPage .resourceGrid > a:focus-visible small,
+.compactHeroPage .resourceGrid > a:focus-visible h3 {
+  color: #fff !important;
+}
+.compactHeroPage .resourceGrid > a:hover .resourceAction,
+.compactHeroPage .resourceGrid > a:focus-visible .resourceAction {
+  width: max-content;
+  min-height: 40px;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid #fff;
+  border-radius: 4px;
+  background: #fff;
+  color: #0751db !important;
+}
+.compactHeroPage .resourceGrid > a:hover .resourceAction svg,
+.compactHeroPage .resourceGrid > a:focus-visible .resourceAction svg {
+  color: #0751db !important;
+  fill: none;
+  stroke: currentColor;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+/* Final fallback: keep feature and knowledge controls visible in every hover state. */
+.compactHeroPage .featureStrip svg {
+  width: 22px;
+  height: 22px;
+  padding: 4px;
+  box-sizing: content-box;
+  border-radius: 5px;
+  background: #fff;
+  color: #0751db !important;
+  fill: none;
+  stroke: currentColor;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+.compactHeroPage .featureStrip span,
+.compactHeroPage .featureStrip small {
+  color: #fff;
+}
+.compactHeroPage .featureStrip > div:hover,
+.compactHeroPage .featureStrip > div:focus-within {
+  background: #0751db !important;
+  border-color: #0751db !important;
+}
+.compactHeroPage .featureStrip > div:hover span,
+.compactHeroPage .featureStrip > div:focus-within span,
+.compactHeroPage .featureStrip > div:hover small,
+.compactHeroPage .featureStrip > div:focus-within small {
+  color: #fff !important;
+}
+.compactHeroPage .resourceGrid .resourceAction {
+  min-height: 40px;
+  width: max-content;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid #0751db;
+  border-radius: 4px;
+  background: #fff;
+  color: #0751db !important;
+  text-decoration: none;
+}
+.compactHeroPage .resourceGrid .resourceAction > span,
+.compactHeroPage .resourceGrid .resourceAction svg {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  color: #0751db !important;
+  fill: none;
+  stroke: currentColor;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+@media (max-width: 700px) {
+  .compactHeroPage .breadcrumb {
+    margin-bottom: 15px;
+  }
+}
 .primary { color:#fff; background:var(--service-blue); border-color:var(--service-blue); }
 .primary:hover { background:#0645b5; border-color:#0645b5; }
 .pageSectionNavWrap {
