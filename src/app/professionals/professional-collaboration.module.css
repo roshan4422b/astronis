@@ -653,13 +653,25 @@
 
 .enquiryGrid {
   display: grid;
-  grid-template-columns: .95fr 1.05fr;
-  align-items: start;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 7fr);
+  align-items: stretch;
   gap: clamp(30px, 6vw, 80px);
 }
 
+.enquiryCopy,
+.enquiryCopy :is(h2, p, a, .eyebrow) {
+  color: #fff;
+}
+
+.enquiryCopy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
 .enquiryCopy .eyebrow {
-  color: #e5c28a;
+  color: #fff;
 }
 
 .enquiryCopy h2 {
@@ -670,13 +682,15 @@
 
 .enquiryCopy > p {
   margin: 12px 0 20px;
-  color: #c0d3e5;
+  color: #fff;
   font-size: max(var(--font-size-min), 16px);
 }
 
 .enquiryImage {
   position: relative;
-  height: 205px;
+  width: 100%;
+  min-height: 280px;
+  flex: 1 1 auto;
   overflow: hidden;
   margin-bottom: 13px;
   border-radius: 4px;
