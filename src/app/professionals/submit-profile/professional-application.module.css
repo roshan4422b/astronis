@@ -62,6 +62,11 @@
 .subsection { border-bottom: 1px solid var(--line); padding-bottom: .65rem; }
 .subsection h3 { margin: 0; font-size: 20px; }.subsection p { margin: .25rem 0 0; color: var(--muted); }
 .optionalLocation { border: 1px solid var(--line); padding: 1rem; border-radius: 8px; }.optionalLocation summary { cursor: pointer; font-weight: 600; margin-bottom: .7rem; }
+.pathwayStep { display: grid; gap: .65rem; }
+.pathwayBack { justify-self: start; border: 0; background: none; color: #07558c; cursor: pointer; padding: 0; font-weight: 700; }
+.pathwayComplete { display: grid; gap: .65rem; }
+.pathwayComplete > div { display: grid; grid-template-columns: minmax(120px,.7fr) 1.3fr auto; align-items: center; gap: .75rem; border: 1px solid var(--line); border-radius: 7px; padding: .8rem 1rem; }
+.pathwayComplete span { color: #68798b; }.pathwayComplete strong { font-size: 16px; }.pathwayComplete button { border: 0; background: none; color: #07558c; text-decoration: underline; cursor: pointer; font-weight: 700; }
 .fileInput { padding: .65rem !important; }
 .uploadHint { color: var(--muted); font-weight: 400; }
 .dropZone { border: 1px dashed #93abc0; min-height: 95px; border-radius: 8px; display: flex; align-items: center; justify-content: center; gap: .7rem; color: #49647e; }

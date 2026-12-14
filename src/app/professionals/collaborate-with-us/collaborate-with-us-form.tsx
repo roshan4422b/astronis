@@ -6,6 +6,7 @@ import EnquiryAgreementCheckbox, { enquiryAgreementMessage } from "@/app/_compon
 import EmailOtpVerification from "@/app/_components/email-otp-verification";
 import styles from "./collaborate-with-us.module.css";
 import { notifyFormSubmission } from "@/app/_components/form-submission-notice";
+import ProfessionalLocationFields from "@/app/_components/professional-location-fields";
 
 const professionalTypes = [
   "Law Firm",
@@ -103,6 +104,7 @@ export default function CollaborateWithUsForm() {
       <label><span>Organisation / Firm *</span><input name="company" autoComplete="organization" placeholder="Company / Firm Name" required maxLength={160} /></label>
       <label><span>Email *</span><input name="email" type="email" autoComplete="email" placeholder="Your Email" required maxLength={180} /></label>
       <label><span>Phone *</span><input name="phone" type="tel" autoComplete="tel" placeholder="Your Phone Number" required minLength={7} maxLength={25} /></label>
+      <ProfessionalLocationFields />
       <label><span>Professional Type *</span><select name="professionalType" defaultValue="" required><option value="" disabled>Select Type</option>{professionalTypes.map(item => <option key={item}>{item}</option>)}</select></label>
       <label><span>Practice Area / Expertise *</span><select name="service" defaultValue="" required><option value="" disabled>Select Practice Area</option>{practices.map(item => <option key={item}>{item}</option>)}</select></label>
       <label><span>Jurisdiction / Location</span><select name="location" defaultValue=""><option value="">Select Jurisdiction</option>{jurisdictions.map(item => <option key={item}>{item}</option>)}</select></label>
