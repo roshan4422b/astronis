@@ -1,11 +1,52 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
+import { getSupabaseQueryErrorDiagnostics } from "../src/lib/supabase/query-diagnostics.ts";
 
 process.env.UPSTASH_REDIS_REST_URL = "https://redis.test";
 process.env.UPSTASH_REDIS_REST_TOKEN = "test-token";
 process.env.EMAIL_OTP_SECRET = "test-only-signing-secret-with-at-least-32-characters";
 process.env.TURNSTILE_SECRET_KEY = "test-turnstile-secret";
+
+test("classifies Supabase booking lookup failures without logging provider messages", () => {
+  assert.deepEqual(getSupabaseQueryErrorDiagnostics("42P01"), {
+    code: "42P01",
+    missingTable: true,
+    missingColumn: false,
+    permissionDenied: false,
+  });
+  assert.deepEqual(getSupabaseQueryErrorDiagnostics("PGRST204"), {
+    code: "PGRST204",
+    missingTable: false,
+    missingColumn: true,
+    permissionDenied: false,
+  });
+  assert.deepEqual(getSupabaseQueryErrorDiagnostics("42501"), {
+    code: "42501",
+    missingTable: false,
+    missingColumn: false,
+    permissionDenied: true,
+  });
+  assert.deepEqual(getSupabaseQueryErrorDiagnostics("token=secret"), {
+    code: "unknown",
+    missingTable: false,
+    missingColumn: false,
+    permissionDenied: false,
+  });
+});
+
+test("passes professional state and country through to the homepage team cards", async () => {
+  const [homeProfessionals, leadership, publicContentMigration] = await Promise.all([
+    readFile(new URL("../src/app/home/professionals.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/app/professionals/leadership.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../supabase/migrations/202612150001_expose_professional_locations.sql", import.meta.url), "utf8"),
+  ]);
+  assert.match(homeProfessionals, /location:\s*\[item\.data\.state,\s*item\.data\.country\]/);
+  assert.match(leadership, /p\.location\s*&&\s*<small className=\{styles\.professionalLocation\}>\{p\.location\}<\/small>/);
+  const professionalProjection = publicContentMigration.split("when 'professionals' then")[1]?.split("when 'global-presence' then")[0] || "";
+  assert.match(professionalProjection, /'state', case when pg_catalog\.jsonb_typeof\(content\.data->'state'\) = 'string'/);
+  assert.match(professionalProjection, /'country', case when pg_catalog\.jsonb_typeof\(content\.data->'country'\) = 'string'/);
+});
 
 const entries = new Map();
 const realNow = Date.now;

@@ -65,6 +65,13 @@
   text-transform: uppercase;
 }
 
+:global(#main-content .home-page) .professionalDirectory :global(.leader-card .professionalLocation) {
+  margin: 0;
+  color: #52677d;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
 :global(#main-content .home-page) .professionalDirectory :global(.leader-card p) {
   display: -webkit-box;
   min-height: 6em;

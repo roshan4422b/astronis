@@ -13,6 +13,9 @@ export default async function Professionals() {
     slug: item.slug,
     name: String(item.data.title || ""),
     role: String(item.data.designation || ""),
+    location: [item.data.state, item.data.country]
+      .filter((value): value is string => typeof value === "string" && Boolean(value.trim()))
+      .join(", "),
     expertise: String(item.data.expertise || ""),
     description: String(item.data.description || item.data.content || ""),
     image: typeof item.data.featuredImage === "string" ? item.data.featuredImage : "",
