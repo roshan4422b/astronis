@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { isRazorpayConfigReady } from "@/lib/razorpay-config";
 
 export type RazorpayConfig = {
   keyId: string;
@@ -50,18 +51,19 @@ function configuredCurrency() {
 }
 
 export function getPublicRazorpayConfig() {
-  const mode = (process.env.RAZORPAY_MODE || "test").trim().toLowerCase();
+  const mode = process.env.RAZORPAY_MODE?.trim().toLowerCase() || "";
   const keyId = process.env.RAZORPAY_KEY_ID?.trim() || "";
   const keySecret = process.env.RAZORPAY_KEY_SECRET?.trim() || "";
   const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET?.trim() || "";
-  const expectedPrefix = mode === "test"
-    ? "rzp_test_"
-    : mode === "live" && process.env.RAZORPAY_LIVE_PAYMENTS_ENABLED === "true"
-      ? "rzp_live_"
-      : "";
   const amount = configuredAmount();
   const currency = configuredCurrency();
-  const configured = Boolean(expectedPrefix && keyId.startsWith(expectedPrefix) && keySecret && webhookSecret);
+  const configured = isRazorpayConfigReady({
+    mode,
+    livePaymentsEnabled: process.env.RAZORPAY_LIVE_PAYMENTS_ENABLED,
+    keyId,
+    keySecret,
+    webhookSecret,
+  });
 
   return {
     amount,
