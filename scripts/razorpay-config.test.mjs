@@ -27,6 +27,26 @@ test("accepts matching Live credentials only with the explicit Live opt-in", () 
   }), true);
 });
 
+test("trims surrounding whitespace from the Live key ID before checking its prefix", () => {
+  assert.equal(isRazorpayConfigReady({
+    ...credentials,
+    mode: "live",
+    livePaymentsEnabled: "true",
+    keyId: " \t rzp_live_mock \r\n",
+  }), true);
+});
+
+test("rejects a Live key ID whose exact prefix is obscured or has incorrect casing", () => {
+  for (const keyId of ["\u200Brzp_live_mock", "RZP_LIVE_mock", "rzp_live"]) {
+    assert.equal(isRazorpayConfigReady({
+      ...credentials,
+      mode: "live",
+      livePaymentsEnabled: "true",
+      keyId,
+    }), false);
+  }
+});
+
 test("rejects missing or invalid mode instead of silently defaulting to Test", () => {
   for (const mode of [undefined, "", "production"]) {
     assert.equal(isRazorpayConfigReady({
@@ -93,12 +113,33 @@ test("reports only boolean readiness checks when Live configuration is incomplet
     keySecret: credentials.keySecret,
     webhookSecret: credentials.webhookSecret,
   }), {
+    testModeSelected: false,
+    liveModeSelected: false,
     modeValid: false,
     livePaymentsOptedIn: false,
     keyIdPresent: true,
+    testKeyIdPrefixMatches: false,
+    liveKeyIdPrefixMatches: true,
     keyIdPrefixMatchesMode: false,
     keySecretPresent: true,
     webhookSecretPresent: true,
     configured: false,
   });
+});
+
+test("distinguishes selected mode from the key ID prefix using booleans only", () => {
+  const readiness = getRazorpayConfigReadiness({
+    mode: "test",
+    livePaymentsEnabled: "true",
+    keyId: "rzp_live_mock",
+    keySecret: credentials.keySecret,
+    webhookSecret: credentials.webhookSecret,
+  });
+
+  assert.equal(readiness.testModeSelected, true);
+  assert.equal(readiness.liveModeSelected, false);
+  assert.equal(readiness.testKeyIdPrefixMatches, false);
+  assert.equal(readiness.liveKeyIdPrefixMatches, true);
+  assert.equal(readiness.keyIdPrefixMatchesMode, false);
+  assert.equal(readiness.configured, false);
 });
