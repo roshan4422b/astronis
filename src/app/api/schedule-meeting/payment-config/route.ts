@@ -1,11 +1,19 @@
-import { getPublicRazorpayConfig, RazorpayConfigurationError } from "@/lib/razorpay.server";
+import {
+  getPublicRazorpayConfig,
+  getRazorpayConfigReadinessDiagnostics,
+  RazorpayConfigurationError,
+} from "@/lib/razorpay.server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
-    return Response.json(getPublicRazorpayConfig(), {
+    const config = getPublicRazorpayConfig();
+    if (!config.configured) {
+      console.warn("[schedule-meeting] Razorpay readiness checks failed", getRazorpayConfigReadinessDiagnostics());
+    }
+    return Response.json(config, {
       headers: { "Cache-Control": "no-store" },
     });
   } catch (error) {

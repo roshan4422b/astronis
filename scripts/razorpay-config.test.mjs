@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { isRazorpayConfigReady } from "../src/lib/razorpay-config.ts";
+import {
+  getRazorpayConfigReadiness,
+  isRazorpayConfigReady,
+} from "../src/lib/razorpay-config.ts";
 
 const credentials = {
   keySecret: "mock-api-secret",
@@ -80,4 +83,22 @@ test("rejects missing API or webhook secrets", () => {
     keySecret: credentials.keySecret,
     webhookSecret: "",
   }), false);
+});
+
+test("reports only boolean readiness checks when Live configuration is incomplete", () => {
+  assert.deepEqual(getRazorpayConfigReadiness({
+    mode: undefined,
+    livePaymentsEnabled: undefined,
+    keyId: "rzp_live_mock",
+    keySecret: credentials.keySecret,
+    webhookSecret: credentials.webhookSecret,
+  }), {
+    modeValid: false,
+    livePaymentsOptedIn: false,
+    keyIdPresent: true,
+    keyIdPrefixMatchesMode: false,
+    keySecretPresent: true,
+    webhookSecretPresent: true,
+    configured: false,
+  });
 });

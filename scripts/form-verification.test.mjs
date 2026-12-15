@@ -392,11 +392,11 @@ test("requires server-created payment orders and verified payment before confirm
   assert.match(verifyRoute, /booking_status: "confirmed"/);
   assert.match(webhookRoute, /verifyRazorpayWebhookSignature\(/);
   assert.match(webhookRoute, /cms_meeting_payment_events/);
-  assert.match(razorpayServer, /isRazorpayConfigReady\(/);
+  assert.match(razorpayServer, /getRazorpayConfigReadiness\(/);
   assert.match(razorpayServer, /process\.env\.RAZORPAY_MODE\?\.trim\(\)\.toLowerCase\(\) \|\| ""/);
   assert.doesNotMatch(razorpayServer, /RAZORPAY_MODE\s*\|\|\s*"test"/);
-  assert.match(razorpayConfigPolicy, /normalizedMode === "live" && livePaymentsEnabled === "true"/);
-  assert.match(razorpayServer, /keyId: configured \? keyId : null/);
+  assert.match(razorpayConfigPolicy, /normalizedMode !== "live" \|\| livePaymentsOptedIn/);
+  assert.match(razorpayServer, /keyId: readiness\.configured \? readinessInput\.keyId \|\| null : null/);
   assert.match(modal, /Proceed to Payment/);
   assert.match(modal, /Check Payment Status/);
   assert.match(config, /https:\/\/checkout\.razorpay\.com/);
