@@ -61,8 +61,31 @@ function loadRazorpayCheckout() {
       const script = document.createElement("script");
       script.src = "https://checkout.razorpay.com/v1/checkout.js";
       script.async = true;
-      script.onload = () => window.Razorpay ? resolve() : reject(new Error("Payment checkout could not be loaded."));
-      script.onerror = () => reject(new Error("Payment checkout could not be loaded."));
+      let settled = false;
+      const timeout = window.setTimeout(() => fail(new Error("Payment checkout is taking too long to load. Check your connection and retry.")), 15_000);
+      const cleanup = () => {
+        window.clearTimeout(timeout);
+        script.onload = null;
+        script.onerror = null;
+      };
+      const fail = (error: Error) => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        script.remove();
+        reject(error);
+      };
+      script.onload = () => {
+        if (!window.Razorpay) {
+          fail(new Error("Payment checkout could not be initialized. Please retry."));
+          return;
+        }
+        if (settled) return;
+        settled = true;
+        cleanup();
+        resolve();
+      };
+      script.onerror = () => fail(new Error("Payment checkout could not be loaded. Check your connection and retry."));
       document.body.appendChild(script);
     }).catch((error: unknown) => {
       razorpayScriptPromise = null;
@@ -70,6 +93,16 @@ function loadRazorpayCheckout() {
     });
   }
   return razorpayScriptPromise;
+}
+
+function paymentErrorMessage(error: unknown, fallback: string) {
+  if (error instanceof DOMException && error.name === "TimeoutError") {
+    return "This is taking longer than expected. Please retry.";
+  }
+  if (error instanceof TypeError) {
+    return "We couldn't connect to the payment service. Check your connection and retry.";
+  }
+  return error instanceof Error ? error.message : fallback;
 }
 
 export default function ScheduleMeetingModal({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -127,7 +160,10 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
   useEffect(() => {
     if (!open || step !== 3 || paymentConfig) return;
     let active = true;
-    fetch("/api/schedule-meeting/payment-config", { cache: "no-store" })
+    fetch("/api/schedule-meeting/payment-config", {
+      cache: "no-store",
+      signal: AbortSignal.timeout(15_000),
+    })
       .then(async (response) => {
         const result: unknown = await response.json();
         if (!response.ok || !result || typeof result !== "object") throw new Error("The consultation fee is temporarily unavailable.");
@@ -141,7 +177,7 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
         }
       })
       .catch((error: unknown) => {
-        if (active) setMessage(error instanceof Error ? error.message : "The consultation fee is temporarily unavailable.");
+        if (active) setMessage(paymentErrorMessage(error, "The consultation fee is temporarily unavailable."));
       });
     return () => { active = false; };
   }, [open, step, paymentConfig]);
@@ -179,6 +215,7 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(20_000),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.message || "We couldn't verify the payment yet. Please retry.");
@@ -200,7 +237,7 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
     } catch (error) {
       setVerificationPayload(payload);
       setVerificationPending(true);
-      setPaymentFailure(error instanceof Error ? error.message : "We couldn't verify the payment yet. Please retry.");
+      setPaymentFailure(paymentErrorMessage(error, "We couldn't verify the payment yet. Please retry."));
     } finally {
       setBusy(false);
       paymentInFlight.current = false;
@@ -240,6 +277,7 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
           idempotencyKey: getBookingKey(),
           ...verification,
         }),
+        signal: AbortSignal.timeout(30_000),
       });
       const result = await response.json();
       if (result.bookingReference) setPaymentOrder((current) => current ? current : {
@@ -317,7 +355,7 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
       });
       checkout.open();
     } catch (error) {
-      setPaymentFailure(error instanceof Error ? error.message : "We couldn't start payment. Please try again.");
+      setPaymentFailure(paymentErrorMessage(error, "We couldn't start payment. Please try again."));
       setBusy(false);
       paymentInFlight.current = false;
       setCaptchaReset((current) => current + 1);
