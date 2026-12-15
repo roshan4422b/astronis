@@ -14,14 +14,18 @@ export function getRazorpayConfigReadiness({
   webhookSecret,
 }: RazorpayConfigReadinessInput) {
   const normalizedMode = mode?.trim().toLowerCase();
-  const modeValid = normalizedMode === "test" || normalizedMode === "live";
+  const testModeSelected = normalizedMode === "test";
+  const liveModeSelected = normalizedMode === "live";
+  const modeValid = testModeSelected || liveModeSelected;
   const livePaymentsOptedIn = livePaymentsEnabled === "true";
-  const expectedPrefix = normalizedMode === "test"
+  const expectedPrefix = testModeSelected
     ? "rzp_test_"
-    : normalizedMode === "live"
+    : liveModeSelected
       ? "rzp_live_"
       : "";
   const keyIdPresent = Boolean(keyId.trim());
+  const testKeyIdPrefixMatches = keyIdPresent && keyId.trim().startsWith("rzp_test_");
+  const liveKeyIdPrefixMatches = keyIdPresent && keyId.trim().startsWith("rzp_live_");
   const keyIdPrefixMatchesMode = Boolean(expectedPrefix && keyId.trim().startsWith(expectedPrefix));
   const keySecretPresent = Boolean(keySecret.trim());
   const webhookSecretPresent = Boolean(webhookSecret.trim());
@@ -35,9 +39,13 @@ export function getRazorpayConfigReadiness({
   );
 
   return {
+    testModeSelected,
+    liveModeSelected,
     modeValid,
     livePaymentsOptedIn,
     keyIdPresent,
+    testKeyIdPrefixMatches,
+    liveKeyIdPrefixMatches,
     keyIdPrefixMatchesMode,
     keySecretPresent,
     webhookSecretPresent,
