@@ -160,3 +160,6 @@
 .introContent .introAccent { display:block;margin-top:1rem;padding-top:.85rem;border-top:1px solid #e3eaf0;color:#17679a;font-size:.9rem;font-weight:700;letter-spacing:.02em; }
 @media(max-width:850px) { .introImage { height:clamp(180px,38vw,280px); }.introImage img { object-position:70% 46%; }.introContent { padding:1.4rem 1.5rem 1.6rem; } }
 .page.page .field:not(:has(.uploadHint)) > span:first-child { position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0; }
+.dropZone { cursor:pointer; }
+.dropZone strong { color:#1265a8;text-decoration:underline;text-underline-offset:2px; }
+.dropZone:hover { border-color:#287db3;background:#f4f9fc; }
