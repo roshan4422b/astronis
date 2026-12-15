@@ -5,6 +5,7 @@ import { isSameOriginRequest } from "@/lib/request-origin";
 import { readRequestText } from "@/lib/request-body.server";
 import { createRazorpayOrder, getRazorpayConfig, RazorpayConfigurationError } from "@/lib/razorpay.server";
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
+import { getSupabaseQueryErrorDiagnostics } from "@/lib/supabase/query-diagnostics";
 import {
   parseScheduleMeetingData,
   sameMeetingSubmission,
@@ -30,13 +31,20 @@ function orderResponse(booking: MeetingBookingRow, keyId: string) {
   }, { headers: { "Cache-Control": "no-store" } });
 }
 
-async function findBooking(supabase: NonNullable<ReturnType<typeof createSupabaseServiceClient>>, idempotencyKey: string) {
+async function findBooking(
+  supabase: NonNullable<ReturnType<typeof createSupabaseServiceClient>>,
+  idempotencyKey: string,
+  stage: string,
+) {
   const { data, error: queryError } = await supabase.from("cms_meeting_bookings")
     .select("*")
     .eq("idempotency_key", idempotencyKey)
     .maybeSingle();
   if (queryError) {
-    console.error("[schedule-meeting] Could not load booking.", { code: queryError.code || "unknown" });
+    console.error("[schedule-meeting] Could not load booking.", {
+      stage,
+      ...getSupabaseQueryErrorDiagnostics(queryError.code),
+    });
     return { booking: null, failed: true };
   }
   return { booking: data as MeetingBookingRow | null, failed: false };
@@ -78,7 +86,7 @@ export async function POST(request: Request) {
   const supabase = createSupabaseServiceClient();
   if (!supabase) return error("Booking storage is not configured. Please try again later.", 503);
 
-  const initialLookup = await findBooking(supabase, idempotencyKey);
+  const initialLookup = await findBooking(supabase, idempotencyKey, "initial-idempotency-lookup");
   if (initialLookup.failed) return error("We couldn't load your booking. Please try again.", 503);
   let booking = initialLookup.booking;
   if (booking && !sameMeetingSubmission(booking, data)) {
@@ -123,7 +131,7 @@ export async function POST(request: Request) {
       .single();
 
     if (insertError?.code === "23505") {
-      const result = await findBooking(supabase, idempotencyKey);
+      const result = await findBooking(supabase, idempotencyKey, "after-booking-conflict");
       if (result.failed || !result.booking) return error("We couldn't save your booking. Please try again.", 503);
       if (!sameMeetingSubmission(result.booking, data)) return error("This booking reference is already associated with different details.", 409);
       booking = result.booking;
@@ -152,7 +160,7 @@ export async function POST(request: Request) {
     return error("We couldn't start payment. Please try again.", 503);
   }
   if (!claim) {
-    const refreshed = await findBooking(supabase, idempotencyKey);
+    const refreshed = await findBooking(supabase, idempotencyKey, "after-order-lock-contention");
     if (refreshed.failed || !refreshed.booking) return error("We couldn't load your booking. Please try again.", 503);
     if (refreshed.booking.razorpay_order_id || refreshed.booking.payment_status === "paid") {
       return orderResponse(refreshed.booking, config.keyId);
@@ -179,7 +187,7 @@ export async function POST(request: Request) {
     }
     if (saved) return orderResponse(saved as MeetingBookingRow, config.keyId);
 
-    const refreshed = await findBooking(supabase, idempotencyKey);
+    const refreshed = await findBooking(supabase, idempotencyKey, "after-order-save-race");
     if (!refreshed.failed && refreshed.booking?.razorpay_order_id) {
       return orderResponse(refreshed.booking, config.keyId);
     }
