@@ -36,12 +36,15 @@ test("classifies Supabase booking lookup failures without logging provider messa
 });
 
 test("passes professional state and country through to the homepage team cards", async () => {
-  const [homeProfessionals, leadership, publicContentMigration] = await Promise.all([
+  const [homeProfessionals, professionalsPage, leadership, publicContentMigration] = await Promise.all([
     readFile(new URL("../src/app/home/professionals.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/app/professionals/page.tsx", import.meta.url), "utf8"),
     readFile(new URL("../src/app/professionals/leadership.tsx", import.meta.url), "utf8"),
     readFile(new URL("../supabase/migrations/202612150001_expose_professional_locations.sql", import.meta.url), "utf8"),
   ]);
-  assert.match(homeProfessionals, /location:\s*\[item\.data\.state,\s*item\.data\.country\]/);
+  assert.match(homeProfessionals, /getProfessionalLocation\(item\.data\.state,\s*item\.data\.country,\s*sourceLocations\.get\(item\.slug\)\)/);
+  assert.match(professionalsPage, /getProfessionalLocation\(item\.data\.state,\s*item\.data\.country,\s*sourceLocations\.get\(item\.slug\)\)/);
+  assert.match(leadership, /export function getProfessionalLocation\(state: unknown, country: unknown, fallback = ""\)/);
   assert.match(leadership, /p\.location\s*&&\s*<small className=\{styles\.professionalLocation\}>\{p\.location\}<\/small>/);
   const professionalProjection = publicContentMigration.split("when 'professionals' then")[1]?.split("when 'global-presence' then")[0] || "";
   assert.match(professionalProjection, /'state', case when pg_catalog\.jsonb_typeof\(content\.data->'state'\) = 'string'/);
