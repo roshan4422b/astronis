@@ -584,6 +584,13 @@
 }
 
 .insight h2,
+.insight p,
+.global h2,
+.global p {
+  color: #fff !important;
+}
+
+.insight h2,
 .global h2 {
   margin: 0 0 9px;
   font-size: max(var(--font-size-min), 24px);
@@ -592,9 +599,19 @@
 .insight p,
 .global p {
   margin: 0 0 13px;
-  color: #d6e5f5;
+  color: #e1edfb !important;
   font-size: max(var(--font-size-min), 13px);
   line-height: 1.5;
+}
+
+.insight > a,
+.global a {
+  color: #b9dcff !important;
+}
+
+.insight > a:hover,
+.global a:hover {
+  color: #fff !important;
 }
 
 .global {
@@ -635,6 +652,13 @@
 .pathways > a:hover {
   background: rgba(255, 255, 255, 0.1);
   transform: translateY(-2px);
+  color: #fff !important;
+}
+
+.pathways > a:focus-visible {
+  color: #fff !important;
+  outline: 2px solid #b9dcff;
+  outline-offset: -2px;
 }
 
 .pathways > a > svg:first-child {
