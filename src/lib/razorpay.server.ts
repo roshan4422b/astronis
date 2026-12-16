@@ -32,11 +32,10 @@ export class RazorpayConfigurationError extends Error {
   }
 }
 
+const CONSULTATION_FEE_SUBUNITS = 50_000;
+
 function configuredAmount() {
-  const raw = process.env.RAZORPAY_CONSULTATION_FEE_SUBUNITS || "50000";
-  const amount = Number(raw);
-  if (!Number.isSafeInteger(amount) || amount < 100 || amount > 2_147_483_647) throw new RazorpayConfigurationError();
-  return amount;
+  return CONSULTATION_FEE_SUBUNITS;
 }
 
 function configuredCurrency() {
