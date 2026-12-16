@@ -211,13 +211,14 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
         {step === 3 && <EnquiryAgreementCheckbox accepted={enquiryAgreementAccepted} error={enquiryAgreementError} errorId="consultation-enquiry-agreement-error" onChange={(accepted) => { setEnquiryAgreementAccepted(accepted); setConsent(accepted); setEnquiryAgreementError(""); }} onInvalid={() => setEnquiryAgreementError(enquiryAgreementMessage)} additionalText="I confirm the information provided is accurate." />}
         {message && <p className={styles.error} role="alert">{message}</p>}
         <div className={styles.actions}>{step === 1 ? <><button className={styles.textButton} onClick={close}>Cancel</button><button className={styles.primary} disabled={!validDetails} onClick={() => { setStep(2); setMessage(""); }}>Continue to Date & Time <span>→</span></button></> : step === 2 ? <><button className={styles.textButton} onClick={() => editStep(1)}>← Back to Your Details</button><button className={styles.primary} disabled={!date || !time || !mode} onClick={() => { setStep(3); setMessage(""); }}>Continue to Review <span>→</span></button></> : <><button className={styles.textButton} onClick={() => editStep(2)}>← Back to Meeting</button><button
+  type="button"
   className={styles.primary}
-  disabled={busy || !captchaToken || !paymentConfig?.paymentPageUrl}
+  disabled={busy || !captchaToken}
   onClick={() => {
-    window.location.href = paymentConfig.paymentPageUrl;
+    window.location.href = "https://rzp.io/rzp/5Dxl1eTg";
   }}
 >
-  {busy ? "Processing…" : "Proceed to Payment"}
+  Proceed to Payment
 </button></>}</div>
       </>
     </section>
