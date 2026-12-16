@@ -20,6 +20,7 @@ type Props = {
   mode?: "visible" | "invisible";
   onReady?: (requestToken: (() => Promise<string>) | null) => void;
   autoRecover?: boolean;
+  testMode?: boolean;
 };
 
 type PendingToken = {
@@ -36,6 +37,7 @@ export default function TurnstileWidget({
   mode = "visible",
   onReady,
   autoRecover = false,
+  testMode = false,
 }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const idRef = useRef<string | null>(null);
@@ -43,7 +45,9 @@ export default function TurnstileWidget({
   const readyCb = useRef(onReady);
   const pendingRef = useRef<PendingToken | null>(null);
   const automaticRecoveries = useRef(0);
-  const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim();
+  const siteKey = testMode
+    ? "1x00000000000000000000AA"
+    : process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim();
   const isConfigured = Boolean(siteKey && siteKey !== "your-turnstile-site-key");
 
   useEffect(() => {

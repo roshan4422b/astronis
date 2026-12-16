@@ -91,6 +91,7 @@ export default function ProfessionalApplicationForm({
   const [emailVerified, setEmailVerified] = useState(false);
   const [status, setStatus] = useState("");
   const [captchaResetKey, setCaptchaResetKey] = useState(0);
+  const [captchaTestMode, setCaptchaTestMode] = useState<boolean>();
   const captchaRequest = useRef<(() => Promise<string>) | null>(null);
   const [successReference, setSuccessReference] = useState("");
   const [preferredCountryInput, setPreferredCountryInput] = useState("");
@@ -125,6 +126,27 @@ export default function ProfessionalApplicationForm({
   const contactCityValue = answers.contactCity === "__other__" ? answers.otherContactCity : answers.contactCity;
   const setCaptchaRequester = useCallback((requestToken: (() => Promise<string>) | null) => {
     captchaRequest.current = requestToken;
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    void fetch("/api/professional-application/captcha-config", { cache: "no-store" })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("CAPTCHA configuration is unavailable.");
+        const result = await response.json() as { testMode?: unknown };
+        if (typeof result.testMode !== "boolean") throw new Error("CAPTCHA configuration is invalid.");
+        if (active) setCaptchaTestMode(result.testMode);
+      })
+      .catch(() => {
+        if (active) {
+          setCaptchaTestMode(false);
+          setStatus("Security verification settings could not be loaded. Please retry.");
+        }
+      });
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -566,6 +588,9 @@ export default function ProfessionalApplicationForm({
             onVerificationChange={setEmailVerified}
             captchaMode="visible"
             captchaPerRequest
+            captchaTestModeCheck
+            captchaTestMode={captchaTestMode}
+            captchaTestModeWidget
             resetKey={captchaResetKey}
             sendOtpEndpoint="/api/professional-application/send-otp"
             verifyOtpEndpoint="/api/professional-application/verify-otp"

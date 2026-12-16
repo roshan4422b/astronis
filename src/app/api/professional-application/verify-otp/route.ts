@@ -34,7 +34,7 @@ export async function POST(request: Request) {
 
   let captchaValid: boolean;
   try {
-    captchaValid = await verifyTurnstile(captchaToken, request);
+    captchaValid = await verifyTurnstile(captchaToken, request, { allowTestToken: true });
   } catch {
     return Response.json({ message: "Security verification is temporarily unavailable. Please retry." }, { status: 503 });
   }
