@@ -457,24 +457,29 @@ test("keeps the professional application widget visible and uses fresh server-va
   assert.match(applicationRoute, /await consumeFormVerification\(/);
 });
 
-test("supports a hosted payment redirect without weakening verified Razorpay Checkout", async () => {
-  const [orderRoute, verifyRoute, webhookRoute, modal, config, razorpayServer, razorpayConfigPolicy, envExample] = await Promise.all([
+test("validates Schedule Meeting proofs server-side before its direct hosted payment redirect", async () => {
+  const [orderRoute, verifyRoute, webhookRoute, hostedPaymentRoute, modal, config, razorpayServer, razorpayConfigPolicy, envExample] = await Promise.all([
     readFile(new URL("../src/app/api/schedule-meeting/order/route.ts", import.meta.url), "utf8"),
     readFile(new URL("../src/app/api/schedule-meeting/verify/route.ts", import.meta.url), "utf8"),
     readFile(new URL("../src/app/api/schedule-meeting/webhook/route.ts", import.meta.url), "utf8"),
+    readFile(new URL("../src/app/api/schedule-meeting/hosted-payment/route.ts", import.meta.url), "utf8"),
     readFile(new URL("../src/app/_components/schedule-meeting-modal.tsx", import.meta.url), "utf8"),
     readFile(new URL("../next.config.ts", import.meta.url), "utf8"),
     readFile(new URL("../src/lib/razorpay.server.ts", import.meta.url), "utf8"),
     readFile(new URL("../src/lib/razorpay-config.ts", import.meta.url), "utf8"),
     readFile(new URL("../.env.example", import.meta.url), "utf8"),
   ]);
-  assert.match(orderRoute, /await consumeFormVerification\(/);
-  assert.match(orderRoute, /hostedPaymentResponse\(booking, paymentConfig\.paymentPageUrl\)/);
-  assert.ok(orderRoute.indexOf("return hostedPaymentResponse") < orderRoute.indexOf("createRazorpayOrder(config"));
-  assert.match(orderRoute, /booking\.amount === paymentConfig\.amount/);
-  assert.doesNotMatch(orderRoute, /booking_status:\s*"confirmed"/);
+  assert.match(hostedPaymentRoute, /await consumeFormVerification\(/);
+  assert.match(hostedPaymentRoute, /raw\.consent !== true/);
+  assert.match(hostedPaymentRoute, /raw\.enquiryAgreementAccepted !== "yes"/);
+  assert.match(hostedPaymentRoute, /paymentPageUrl: config\.paymentPageUrl/);
+  assert.doesNotMatch(hostedPaymentRoute, /createRazorpayOrder|createSupabaseServiceClient|cms_meeting_bookings/);
+  assert.match(modal, /fetch\("\/api\/schedule-meeting\/hosted-payment"/);
+  assert.doesNotMatch(modal, /api\/schedule-meeting\/order|api\/schedule-meeting\/verify|loadRazorpayCheckout|window\.Razorpay/);
+  assert.match(modal, /getFormVerification\(dialog\.current!\)/);
+  assert.match(modal, /window\.location\.assign\(paymentPageUrl\)/);
+  assert.match(modal, /result\.paymentPageUrl !== paymentPageUrl/);
   assert.match(orderRoute, /createRazorpayOrder\(config/);
-  assert.match(orderRoute, /amount: paymentConfig\.amount/);
   assert.match(verifyRoute, /verifyRazorpayCheckoutSignature\(/);
   assert.match(verifyRoute, /payment\.status === "captured" && order\.status === "paid"/);
   assert.match(verifyRoute, /booking_status: "confirmed"/);
@@ -490,10 +495,7 @@ test("supports a hosted payment redirect without weakening verified Razorpay Che
   assert.match(razorpayServer, /configured: readiness\.configured \|\| Boolean\(paymentPageUrl\)/);
   assert.match(envExample, /RAZORPAY_CONSULTATION_FEE_SUBUNITS=50000/);
   assert.match(envExample, /RAZORPAY_PAYMENT_PAGE_URL=/);
-  assert.match(modal, /window\.location\.assign\(result\.paymentPageUrl\)/);
-  assert.match(modal, /result\.paymentPageUrl !== paymentConfig\.paymentPageUrl/);
   assert.match(modal, /Proceed to Payment/);
-  assert.match(modal, /Check Payment Status/);
   assert.match(config, /https:\/\/checkout\.razorpay\.com/);
 });
 
