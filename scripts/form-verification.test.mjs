@@ -116,9 +116,12 @@ globalThis.fetch = async (input, init = {}) => {
   if (url === "https://challenges.cloudflare.com/turnstile/v0/siteverify") {
     const body = new URLSearchParams(String(init.body));
     const token = body.get("response");
+    const secret = body.get("secret");
+    const officialTestToken = token === "XXXX.DUMMY.TOKEN.XXXX" &&
+      secret === "1x0000000000000000000000000000000AA";
     return Response.json({
-      success: token === "valid-captcha" || token === "foreign-host-token",
-      hostname: token === "foreign-host-token" ? "untrusted.example" : "astronis.test",
+      success: token === "valid-captcha" || token === "foreign-host-token" || officialTestToken,
+      hostname: officialTestToken ? "example.com" : token === "foreign-host-token" ? "untrusted.example" : "astronis.test",
       "error-codes": token === "invalid-captcha"
         ? ["invalid-input-response"]
         : token === "expired-captcha"
@@ -138,6 +141,7 @@ const {
   sendEmailOtp,
   verifyEmailOtp,
   verifyTurnstile,
+  isTurnstileTestMode,
   createVerifiedTestimonialEmailProof,
   isVerifiedTestimonialEmail,
 } = await import("../src/lib/form-verification.server.ts");
@@ -390,7 +394,7 @@ test("keeps Turnstile optional and hides the unverified display-only widget", as
   assert.match(verification, /onError=\{setStatus\}/);
   assert.match(verification, /!captchaDisplayOnly && <input type="hidden" name="captchaToken"/);
   assert.match(verification, /const captchaRequiredForOtp = \(captchaPerRequest \|\| !captchaOptional\) && !captchaDisplayOnly/);
-  assert.match(verification, /captchaRequiredForOtp && !captchaToken/);
+  assert.match(verification, /captchaRequiredForOtp && !activeCaptchaToken/);
   assert.match(verification, /disabled=\{busy \|\| cooldownLeft > 0 \|\| \(captchaTokenMissing && captchaMode !== "invisible"\)\}/);
   assert.match(verification, /fetch\(new URL\("\/api\/verification\/send-enquiry-otp", window\.location\.origin\)/);
   assert.match(verification, /JSON\.stringify\(\{ email: nextEmail \}\)/);
@@ -455,6 +459,26 @@ test("keeps the professional application widget visible and uses fresh server-va
   assert.match(sendRoute, /isSameOriginRequest\(request\)/);
   assert.match(verifyRoute, /isSameOriginRequest\(request\)/);
   assert.match(applicationRoute, /await consumeFormVerification\(/);
+});
+
+test("uses a labelled Cloudflare test-mode CAPTCHA placeholder only for Schedule Meeting outside Production", async () => {
+  const [modal, emailVerification, paymentConfigRoute, professionalForm, verificationServer] = await Promise.all([
+    readFile(new URL("../src/app/_components/schedule-meeting-modal.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/app/_components/email-otp-verification.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/app/api/schedule-meeting/payment-config/route.ts", import.meta.url), "utf8"),
+    readFile(new URL("../src/app/professionals/submit-profile/professional-application-form.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/lib/form-verification.server.ts", import.meta.url), "utf8"),
+  ]);
+  assert.match(modal, /captchaTestModeCheck captchaTestMode=\{paymentConfig\?\.captchaTestMode\}/);
+  assert.match(modal, /typeof config\.captchaTestMode !== "boolean"/);
+  assert.match(paymentConfigRoute, /captchaTestMode: isTurnstileTestMode\(\)/);
+  assert.match(emailVerification, /CAPTCHA test mode/);
+  assert.match(emailVerification, /TURNSTILE_TEST_TOKEN = "XXXX\.DUMMY\.TOKEN\.XXXX"/);
+  assert.match(verificationServer, /TURNSTILE_TEST_SECRET = "1x0000000000000000000000000000000AA"/);
+  assert.match(verificationServer, /process\.env\.VERCEL_ENV === "preview"/);
+  assert.match(verificationServer, /hostname === "example\.com"/);
+  assert.match(verificationServer, /options\.allowTestToken === true/);
+  assert.doesNotMatch(professionalForm, /captchaTestModeCheck/);
 });
 
 test("validates Schedule Meeting proofs server-side before its direct hosted payment redirect", async () => {
@@ -688,6 +712,51 @@ test("uses configured Turnstile credentials and checks hostnames in development"
     globalThis.fetch = previousFetch;
     if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
     else process.env.NODE_ENV = previousNodeEnv;
+  }
+});
+
+test("accepts Cloudflare's official dummy token only in local and Preview environments", async () => {
+  const previousNodeEnv = process.env.NODE_ENV;
+  const previousVercelEnv = process.env.VERCEL_ENV;
+  const previousFetch = globalThis.fetch;
+  const usedSecrets = [];
+  globalThis.fetch = async (_input, init = {}) => {
+    const body = new URLSearchParams(String(init.body));
+    usedSecrets.push(body.get("secret"));
+    const isOfficialTestPair = body.get("response") === "XXXX.DUMMY.TOKEN.XXXX" &&
+      body.get("secret") === "1x0000000000000000000000000000000AA";
+    return Response.json({
+      success: isOfficialTestPair,
+      hostname: isOfficialTestPair ? "example.com" : "astronis.test",
+    });
+  };
+  try {
+    process.env.NODE_ENV = "development";
+    delete process.env.VERCEL_ENV;
+    assert.equal(isTurnstileTestMode(), true);
+    assert.equal(await verifyTurnstile("XXXX.DUMMY.TOKEN.XXXX", request, { allowTestToken: true }), true);
+
+    process.env.NODE_ENV = "production";
+    process.env.VERCEL_ENV = "preview";
+    assert.equal(isTurnstileTestMode(), true);
+    assert.equal(await verifyTurnstile("XXXX.DUMMY.TOKEN.XXXX", request, { allowTestToken: true }), true);
+
+    process.env.VERCEL_ENV = "production";
+    assert.equal(isTurnstileTestMode(), false);
+    assert.equal(await verifyTurnstile("XXXX.DUMMY.TOKEN.XXXX", request, { allowTestToken: true }), false);
+    assert.equal(await verifyTurnstile("XXXX.DUMMY.TOKEN.XXXX", request), false);
+    assert.deepEqual(usedSecrets, [
+      "1x0000000000000000000000000000000AA",
+      "1x0000000000000000000000000000000AA",
+      "test-turnstile-secret",
+      "test-turnstile-secret",
+    ]);
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = previousNodeEnv;
+    if (previousVercelEnv === undefined) delete process.env.VERCEL_ENV;
+    else process.env.VERCEL_ENV = previousVercelEnv;
   }
 });
 

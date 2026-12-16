@@ -87,6 +87,25 @@
   color: #a12525;
 }
 
+.captchaTestMode {
+  display: grid;
+  gap: 0.2rem;
+  margin: 0;
+  padding: 0.65rem 0.8rem;
+  border: 1px dashed #9aa8b7;
+  border-radius: 0.45rem;
+  background: #fff;
+  color: #526579;
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+.captchaTestMode strong {
+  color: #173451;
+  font-weight: 650;
+  text-transform: uppercase;
+}
+
 .srOnly {
   position: absolute;
   width: 1px;
