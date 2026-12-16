@@ -226,7 +226,7 @@ export const countrySubdivisionOptions: Record<string, string[]> = {
   "United Arab Emirates": ["Abu Dhabi", "Ajman", "Dubai", "Fujairah", "Ras Al Khaimah", "Sharjah", "Umm Al Quwain"],
 };
 
-export const applicantDeclaration = "I confirm that the information provided in this application is true and complete to the best of my knowledge. I understand that selection of a category, hierarchy or position does not constitute an appointment, offer, partnership, employment, association or professional designation. Any engagement with Astronis Global is subject to assessment, verification of qualifications and experience, applicable professional and regulatory requirements, and formal written confirmation.";
+export const applicantDeclaration = "I confirm that the information provided in this application is true and complete to the best of my knowledge. I understand that selection of a category, hierarchy or position does not constitute an appointment, offer, partnership, employment, association or professional designation.";
 export const applicationSteps = ["Professional Background", "Professional Pathway", "Experience & Location", "CV & Profile", "Review & Declaration"];
 
 export function positionDisplayLabel(position: PositionOption, countryName?: string) {

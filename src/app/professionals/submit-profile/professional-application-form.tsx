@@ -372,7 +372,7 @@ export default function ProfessionalApplicationForm({
       <form id="application-form" className={styles.applicationForm} onSubmit={submit}>
         <input className={styles.honeypot} type="text" tabIndex={-1} autoComplete="off" aria-hidden="true" value={website} onChange={(event) => setWebsite(event.target.value)} />
         
-        {countryOptions}<div className={styles.stepHeading}><span>Step {step + 1} of {applicationSteps.length}</span><h2 id="form-step-title">{step === 0 ? "Contact information" : applicationSteps[step]}</h2></div>
+        {countryOptions}<div className={styles.stepHeading}><span>Step {step + 1} of {applicationSteps.length}</span><h2 id="form-step-title">{step === 0 ? "Contact information" : step === 4 ? "Review, Edit, and Declaration" : applicationSteps[step]}</h2></div>
 
         {step === 1 && <div className={styles.fieldStack}>
           <label className={styles.field}><span>Category / Pillar <b>*</b></span><select value={answers.category} onChange={(event) => changeCategory(event.target.value)} {...label("category", "Category is required.")}><option value="">* Choose a professional pathway</option>{categories.map((item) => <option key={item.code} value={item.code}>{item.label} ({item.code})</option>)}</select>{error("category")}</label>
