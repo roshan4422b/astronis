@@ -8,6 +8,7 @@ export type Testimonial = {
   rating?: number;
   imageUrl?: string;
   videoUrl?: string;
+  thumbnailUrl?: string;
   duration?: string;
   publicationConsent: boolean;
   status: "pending-review" | "approved";

@@ -2,9 +2,8 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { useCallback, useEffect, useRef, useState } from "react";
-import type { ReactNode } from "react";
-import { createPortal } from "react-dom";
+import { useEffect, useRef, useState } from "react";
+import type { FormEvent, ReactNode } from "react";
 import {
   AdminIcon,
   DataTable,
@@ -19,15 +18,46 @@ import {
 import { useAdminState } from "./admin-state";
 import type { AdminEnquiry, AdminTestimonial } from "./admin-state";
 import type { EnquiryStatus, TestimonialApprovalStatus } from "../admin-data";
+import { enquiryStatuses, isEnquiryStatus } from "@/lib/admin/enquiry-status";
 import styles from "./admin.module.css";
 import {
   TestimonialMediaFields,
   type TestimonialMediaValue,
 } from "./testimonial-media-fields";
 import { isSupportedTestimonialVideoUrl } from "@/lib/testimonial-media";
-import { displayEnquiryLabel, getEnquiryPreviewPosition } from "@/lib/admin/enquiry-display";
+import { displayEnquiryLabel } from "@/lib/admin/enquiry-display";
+import { enquiryFilterDateValue } from "@/lib/admin/enquiry-date";
+import { createEnquiryReplyTemplate } from "@/lib/admin/enquiry-email";
+import {
+  adminEmailAttachmentAccept,
+  validateAdminEmailAttachmentSelection,
+} from "@/lib/admin/email-attachments";
+import { getWhatsAppUrl } from "@/lib/admin/whatsapp";
 
-const pageSize = 5;
+const testimonialPageSize = 50;
+const enquiryPageSize = 50;
+type TestimonialApprovalCardFilter = "All approval statuses" | "Pending" | "Published" | "Rejected";
+const testimonialApprovalCardFilters: TestimonialApprovalCardFilter[] = [
+  "All approval statuses",
+  "Pending",
+  "Published",
+  "Rejected",
+];
+const testimonialApprovalCardMeta: Record<TestimonialApprovalCardFilter, { label: string; change: string; icon: string }> = {
+  "All approval statuses": { label: "Total Testimonials", change: "Stored submissions", icon: "quote" },
+  Pending: { label: "Pending Review", change: "Awaiting moderation", icon: "drafts" },
+  Published: { label: "Published", change: "Visible where consent allows", icon: "check" },
+  Rejected: { label: "Rejected", change: "Moderation status", icon: "close" },
+};
+const enquiryStatusCardMeta: Record<EnquiryStatus, { label: string; change: string; icon: string }> = {
+  New: { label: "New Enquiries", change: "Status: New", icon: "bell" },
+  "In Progress": { label: "In Progress", change: "Operational status", icon: "drafts" },
+  Responded: { label: "Responded", change: "Operational status", icon: "check" },
+  Closed: { label: "Closed", change: "Operational status", icon: "close" },
+  Interested: { label: "Interested", change: "Lead status", icon: "check" },
+  "Not Interested": { label: "Not Interested", change: "Lead status", icon: "close" },
+  "Follow-up": { label: "Follow-up", change: "Needs follow-up", icon: "calendar" },
+};
 
 function displayDate(value: string) {
   const date = new Date(value);
@@ -40,15 +70,6 @@ function displayDate(value: string) {
   }).format(date);
 }
 
-function displayDateTime(value: string) {
-  const date = new Date(value);
-  if (!value || Number.isNaN(date.getTime())) return "Date not available";
-  return new Intl.DateTimeFormat("en-GB", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(date);
-}
-
 type EnquiryApiRecord = {
   id: string;
   name: string | null;
@@ -56,6 +77,7 @@ type EnquiryApiRecord = {
   subject: string | null;
   created_at: string | null;
   status: string | null;
+  follow_up_date?: string | null;
   company: string | null;
   form_type: string | null;
   message: string | null;
@@ -73,7 +95,8 @@ function mapEnquiryRecord(record: EnquiryApiRecord): AdminEnquiry {
     email: record.email || "",
     subject: record.subject || "",
     date: record.created_at || "",
-    status: (record.status || "New") as EnquiryStatus,
+    status: isEnquiryStatus(record.status) ? record.status : "New",
+    followUpDate: record.follow_up_date || "",
     company: record.company || "",
     formType: record.form_type || "",
     message: record.message || "",
@@ -84,18 +107,12 @@ function mapEnquiryRecord(record: EnquiryApiRecord): AdminEnquiry {
   };
 }
 
-function enquiryAdditionalDetails(enquiry: AdminEnquiry) {
-  const omitted = new Set([
-    "name", "email", "phone", "company", "subject", "service", "message", "formtype",
-    "consent", "website", "captchaToken", "emailVerificationToken",
-  ]);
-  return Object.entries(enquiry.data || {}).filter(([key, value]) => {
-    if (omitted.has(key) || /token|secret|password/i.test(key)) return false;
-    return value !== null && value !== undefined && value !== "";
-  }).map(([key, value]) => ({
-    label: key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/[_-]+/g, " ").replace(/^./, (letter) => letter.toUpperCase()),
-    value: typeof value === "string" ? value : JSON.stringify(value),
-  }));
+function enquiryDataText(enquiry: AdminEnquiry, ...keys: string[]) {
+  for (const key of keys) {
+    const value = enquiry.data?.[key];
+    if (typeof value === "string" && value.trim()) return value.trim();
+  }
+  return "Not provided";
 }
 
 function safeVideoUrl(value: string) {
@@ -106,11 +123,6 @@ function safeVideoUrl(value: string) {
   } catch {
     return "";
   }
-}
-
-function dateInputValue(value: string) {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "" : date.toISOString().slice(0, 10);
 }
 
 function AccessibleDialog({
@@ -199,23 +211,23 @@ export function EnquiryDetailsDialog({
   enquiry,
   onClose,
   onStatusChange,
-  onNotesChange,
-  onDelete,
 }: {
   enquiry: AdminEnquiry | undefined;
   onClose: () => void;
-  onStatusChange: (status: EnquiryStatus) => Promise<boolean>;
-  onNotesChange: (notes: string) => Promise<boolean>;
-  onDelete?: (id: string, name: string) => Promise<{ deleted: boolean; message?: string }>;
+  onStatusChange: (status: EnquiryStatus, followUpDate: string) => Promise<string | null>;
 }) {
   const [statusNotice, setStatusNotice] = useState("");
-  const [notes, setNotes] = useState(enquiry?.internalNotes || "");
-  const [savingNotes, setSavingNotes] = useState(false);
-  const [deleting, setDeleting] = useState(false);
+  const [followUpDate, setFollowUpDate] = useState(enquiry?.followUpDate || "");
+  const [savingStatus, setSavingStatus] = useState(false);
   const [details, setDetails] = useState<AdminEnquiry | undefined>(enquiry);
   const [detailsLoading, setDetailsLoading] = useState(Boolean(enquiry));
   const [detailsError, setDetailsError] = useState("");
+  const statusNoticeTimer = useRef<number | null>(null);
   const enquiryId = enquiry?.id;
+
+  useEffect(() => () => {
+    if (statusNoticeTimer.current !== null) window.clearTimeout(statusNoticeTimer.current);
+  }, []);
 
   useEffect(() => {
     if (!enquiryId) return;
@@ -227,7 +239,7 @@ export function EnquiryDetailsDialog({
         if (active) {
           const record = mapEnquiryRecord(result.record);
           setDetails(record);
-          setNotes(record.internalNotes || "");
+          setFollowUpDate(record.followUpDate || "");
         }
       })
       .catch((error: unknown) => {
@@ -250,265 +262,405 @@ export function EnquiryDetailsDialog({
     );
   }
 
-  const additionalDetails = enquiryAdditionalDetails(details);
+  async function saveStatus(status: EnquiryStatus, nextFollowUpDate: string) {
+    setSavingStatus(true);
+    const error = await onStatusChange(status, nextFollowUpDate);
+    if (!error) {
+      setDetails((current) => current ? { ...current, status, followUpDate: nextFollowUpDate } : current);
+      setFollowUpDate(nextFollowUpDate);
+    }
+    const message = error || `Enquiry status saved as ${status}.`;
+    if (statusNoticeTimer.current !== null) window.clearTimeout(statusNoticeTimer.current);
+    setStatusNotice(message);
+    statusNoticeTimer.current = error ? null : window.setTimeout(() => {
+      setStatusNotice((current) => current === message ? "" : current);
+      statusNoticeTimer.current = null;
+    }, 3000);
+    setSavingStatus(false);
+  }
+
   return (
     <AccessibleDialog title="Enquiry details" labelledBy="enquiry-dialog-title" onClose={onClose}>
       {detailsLoading ? <p role="status">Loading complete enquiry details…</p> : null}
       {detailsError ? <p className="admin-detail-note" role="status">{detailsError}</p> : null}
       <dl className="admin-detail-list">
-        <div><dt>Name</dt><dd>{details.name}</dd></div>
-        <div><dt>Email</dt><dd>{details.email}</dd></div>
-        <div><dt>Phone</dt><dd>{details.phone || "Not provided"}</dd></div>
-        <div><dt>Company</dt><dd>{details.company || "Not provided"}</dd></div>
-        <div><dt>Subject</dt><dd>{displayEnquiryLabel(details.subject)}</dd></div>
-        <div><dt>Received</dt><dd>{displayDateTime(details.date)}</dd></div>
-        <div><dt>Form type</dt><dd>{displayEnquiryLabel(details.formType)}</dd></div>
-        <div><dt>Current status</dt><dd><StatusBadge status={details.status} /></dd></div>
-        <div className="admin-detail-message"><dt>Message</dt><dd>{details.message || "No message provided."}</dd></div>
-        {details.internalNotes ? <div className="admin-detail-message"><dt>Internal notes</dt><dd>{details.internalNotes}</dd></div> : null}
-        {additionalDetails.map((item) => <div key={item.label}><dt>{item.label}</dt><dd>{item.value}</dd></div>)}
+        <div><dt>Name</dt><dd>{details.name || "Not provided"}</dd></div>
+        <div><dt>Email</dt><dd>{details.email || "Not provided"}</dd></div>
+        <div><dt>Mobile Number</dt><dd>{details.phone || "Not provided"}</dd></div>
+        <div><dt>Page Submitted</dt><dd>{enquiryDataText(details, "pageUrl", "pathname", "pageTitle")}</dd></div>
+        <div><dt>Date</dt><dd>{displayDate(details.date)}</dd></div>
+        <div><dt>Status</dt><dd><StatusBadge status={details.status} /></dd></div>
+        <div><dt>State</dt><dd>{enquiryDataText(details, "state")}</dd></div>
+        <div><dt>Country</dt><dd>{enquiryDataText(details, "country")}</dd></div>
       </dl>
-      <a className="admin-button admin-button-secondary" href={`/api/admin/enquiries/export?id=${encodeURIComponent(details.id)}`}>Download Excel</a>
       <label className="admin-field">
-        <span>Update enquiry status</span>
+        <span>Update status</span>
         <select
           aria-label={`Status for ${details.name}`}
           value={details.status}
+          disabled={savingStatus}
           onChange={(event) => {
             const status = event.target.value;
-            if (status === "New" || status === "In Progress" || status === "Responded" || status === "Closed") {
-              void onStatusChange(status).then((saved) => {
-                if (saved) setDetails((current) => current ? { ...current, status } : current);
-                setStatusNotice(saved ? `Enquiry status saved as ${status}.` : "Could not save the enquiry status.");
-              });
-            }
+            if (isEnquiryStatus(status)) void saveStatus(status, status === "Follow-up" ? followUpDate : "");
           }}
         >
-          <option value="New">New</option>
-          <option value="In Progress">In Progress</option>
-          <option value="Responded">Responded</option>
-          <option value="Closed">Closed</option>
+          {enquiryStatuses.map((status) => <option key={status} value={status}>{status}</option>)}
         </select>
       </label>
-      <label className="admin-field">
-        <span>Internal notes</span>
-        <textarea rows={4} value={notes} maxLength={5000} onChange={(event) => setNotes(event.target.value)} />
-      </label>
-      <button className="admin-button admin-button-secondary" type="button" disabled={savingNotes} onClick={async () => {
-        setSavingNotes(true);
-        const saved = await onNotesChange(notes);
-        if (saved) setDetails((current) => current ? { ...current, internalNotes: notes } : current);
-        setStatusNotice(saved ? "Internal notes saved." : "Could not save internal notes.");
-        setSavingNotes(false);
-      }}>{savingNotes ? "Saving…" : "Save internal notes"}</button>
-      {onDelete ? (
+      {details.status === "Follow-up" ? <label className="admin-field">
+        <span>Follow-up Date</span>
+        <input
+          aria-label={`Follow-up date for ${details.name}`}
+          type="date"
+          value={followUpDate}
+          disabled={savingStatus}
+          onChange={(event) => setFollowUpDate(event.target.value)}
+        />
+      </label> : null}
+      {details.status === "Follow-up" ? <div className="admin-follow-up-date-actions">
         <button
-          className="admin-button admin-button-secondary admin-reject-action"
+          className="admin-button"
           type="button"
-          disabled={deleting}
-          onClick={async () => {
-            setDeleting(true);
-            const result = await onDelete(details.id, details.name);
-            if (!result.deleted) setStatusNotice(result.message || "Could not delete enquiry.");
-            setDeleting(false);
-          }}
-        >{deleting ? "Deleting…" : "Delete enquiry"}</button>
-      ) : null}
+          disabled={savingStatus || followUpDate === (details.followUpDate || "")}
+          onClick={() => { void saveStatus("Follow-up", followUpDate); }}
+        >{savingStatus ? "Saving..." : "Save Follow-up Date"}</button>
+      </div> : null}
       {statusNotice ? <p className="admin-detail-note" role="status">{statusNotice}</p> : null}
     </AccessibleDialog>
+  );
+}
+
+export function AdminEmailDialog({
+  title,
+  labelledBy,
+  recipientName,
+  recipientEmail,
+  initialSubject,
+  initialMessage,
+  recipientEmailEditable = false,
+  onClose,
+  onSend,
+}: {
+  title: string;
+  labelledBy: string;
+  recipientName: string;
+  recipientEmail: string;
+  initialSubject: string;
+  initialMessage: string;
+  recipientEmailEditable?: boolean;
+  onClose: () => void;
+  onSend: (subject: string, message: string, recipientEmail: string, attachments: File[]) => Promise<string | null>;
+}) {
+  const [subject, setSubject] = useState(initialSubject);
+  const [message, setMessage] = useState(initialMessage);
+  const [email, setEmail] = useState(recipientEmail);
+  const [attachments, setAttachments] = useState<File[]>([]);
+  const [attachmentError, setAttachmentError] = useState("");
+  const [sending, setSending] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [feedback, setFeedback] = useState("");
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (sending) return;
+    setSending(true);
+    setFeedback("");
+    try {
+      const error = await onSend(subject, message, email.trim(), attachments);
+      if (error) setFeedback(error);
+      else {
+        setFeedback("Email sent successfully.");
+        setSent(true);
+      }
+    } catch (error) {
+      setFeedback(error instanceof Error ? error.message : "Email could not be sent.");
+    } finally {
+      setSending(false);
+    }
+  }
+
+  const emailAppHref = `mailto:${email.trim()}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`;
+
+  return (
+    <AccessibleDialog title={title} labelledBy={labelledBy} onClose={onClose}>
+      <form className="admin-enquiry-email-form" onSubmit={(event) => { void submit(event); }}>
+        {recipientEmailEditable ? (
+          <label className="admin-field">
+            <span>Recipient email</span>
+            <input type="email" autoComplete="email" required maxLength={254} value={email} disabled={sending} onChange={(event) => setEmail(event.target.value)} />
+          </label>
+        ) : <p><strong>To:</strong> {recipientName} · {recipientEmail}</p>}
+        <label className="admin-field">
+          <span>Subject</span>
+          <input value={subject} maxLength={200} required disabled={sending} onChange={(event) => setSubject(event.target.value)} />
+        </label>
+        <label className="admin-field">
+          <span>Message</span>
+          <textarea value={message} maxLength={10000} rows={8} required disabled={sending} onChange={(event) => setMessage(event.target.value)} />
+        </label>
+        <label className="admin-field">
+          <span>Attachments (PDF, JPG/JPEG, DOC, or DOCX; up to 5 files, 4 MB total)</span>
+          <input
+            type="file"
+            accept={adminEmailAttachmentAccept}
+            multiple
+            disabled={sending || sent}
+            aria-describedby={attachmentError ? "admin-email-attachment-error" : "admin-email-attachment-help"}
+            onChange={(event) => {
+              const selectedFiles = Array.from(event.currentTarget.files || []);
+              event.currentTarget.value = "";
+              const error = validateAdminEmailAttachmentSelection(selectedFiles);
+              if (error) {
+                setAttachments([]);
+                setAttachmentError(error);
+                return;
+              }
+              setAttachments(selectedFiles);
+              setAttachmentError("");
+            }}
+          />
+          {attachmentError
+            ? <small id="admin-email-attachment-error" className="admin-field-error" role="alert">{attachmentError}</small>
+            : <small id="admin-email-attachment-help" className="admin-detail-note">Files are validated before sending; attachments are sent with the Send Email button.</small>}
+        </label>
+        {attachments.length ? (
+          <ul className="admin-email-attachment-list" aria-label="Selected attachments">
+            {attachments.map((file, index) => (
+              <li key={`${file.name}-${file.lastModified}-${index}`}>
+                <span>{file.name} ({Math.max(1, Math.ceil(file.size / 1024))} KB)</span>
+                <button
+                  type="button"
+                  className="admin-button admin-button-secondary"
+                  aria-label={`Remove ${file.name}`}
+                  disabled={sending || sent}
+                  onClick={() => setAttachments((current) => current.filter((_, fileIndex) => fileIndex !== index))}
+                >Remove</button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {feedback ? <p className="admin-detail-note" role="status">{feedback}</p> : null}
+        <div className="admin-enquiry-email-actions">
+          {attachments.length
+            ? <button className="admin-button admin-button-secondary" type="button" disabled title="Use Send Email to include attachments.">Open in email app</button>
+            : <a className="admin-button admin-button-secondary" href={emailAppHref}>Open in email app</a>}
+          <button className="admin-button" type="submit" disabled={sending || sent || Boolean(attachmentError) || !subject.trim() || !message.trim()}>
+            {sending ? "Sending..." : sent ? "Email Sent" : "Send Email"}
+          </button>
+        </div>
+      </form>
+    </AccessibleDialog>
+  );
+}
+
+function EnquiryEmailDialog({
+  enquiry,
+  onClose,
+  onSend,
+}: {
+  enquiry: AdminEnquiry;
+  onClose: () => void;
+  onSend: (subject: string, message: string, attachments: File[]) => Promise<string | null>;
+}) {
+  const template = createEnquiryReplyTemplate(enquiry.name, enquiry.subject);
+  return (
+    <AdminEmailDialog
+      title="Reply to enquiry"
+      labelledBy="enquiry-email-dialog-title"
+      recipientName={enquiry.name}
+      recipientEmail={enquiry.email}
+      initialSubject={template.subject}
+      initialMessage={template.message}
+      onClose={onClose}
+      onSend={(subject, message, _recipientEmail, attachments) => onSend(subject, message, attachments)}
+    />
+  );
+}
+
+function TestimonialEmailDialog({
+  testimonial,
+  onClose,
+  onSend,
+}: {
+  testimonial: AdminTestimonial;
+  onClose: () => void;
+  onSend: (subject: string, message: string, recipientEmail: string, attachments: File[]) => Promise<string | null>;
+}) {
+  const recipientName = testimonial.name.trim() || "Contributor";
+  return (
+    <AdminEmailDialog
+      title="Email testimonial contributor"
+      labelledBy="testimonial-email-dialog-title"
+      recipientName={recipientName}
+      recipientEmail={testimonial.email || ""}
+      recipientEmailEditable
+      initialSubject="Regarding your testimonial submission"
+      initialMessage={`Hello ${recipientName},\n\nWe are contacting you regarding your testimonial submission. Please reply to this email if you have any questions.\n\nRegards,\nAstronis Global`}
+      onClose={onClose}
+      onSend={(subject, message, recipientEmail, attachments) => onSend(subject, message, recipientEmail || "", attachments)}
+    />
   );
 }
 
 export function EnquiriesManagement() {
   const { enquiries, setEnquiries } = useAdminState();
   const [query, setQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState("All statuses");
+  const [statusFilter, setStatusFilter] = useState<"All statuses" | EnquiryStatus>("All statuses");
+  const [selectedStatusCard, setSelectedStatusCard] = useState<"All statuses" | EnquiryStatus | null>(null);
+  const [cardsCollapsed, setCardsCollapsed] = useState(false);
   const [dateFilter, setDateFilter] = useState("");
   const [page, setPage] = useState(1);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [emailEnquiryId, setEmailEnquiryId] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
+  const noticeTimer = useRef<number | null>(null);
   const [deletingEnquiry, setDeletingEnquiry] = useState(false);
-  const triggerRef = useRef<HTMLElement | null>(null);
-  const previewAnchorRef = useRef<HTMLButtonElement | null>(null);
-  const previewPanelRef = useRef<HTMLDivElement | null>(null);
-  const previewCloseTimer = useRef<number | null>(null);
-  const previewCache = useRef(new Map<string, AdminEnquiry>());
-  const [preview, setPreview] = useState<{ id: string; loading: boolean; record?: AdminEnquiry; error?: string } | null>(null);
-  const [previewPinned, setPreviewPinned] = useState(false);
-  const [previewPosition, setPreviewPosition] = useState({ top: 12, left: 12 });
+  const [printing, setPrinting] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
   const filtered = enquiries.filter((enquiry) => {
     const search = query.trim().toLowerCase();
     return (!search || `${enquiry.name} ${enquiry.email} ${enquiry.subject}`.toLowerCase().includes(search))
       && (statusFilter === "All statuses" || enquiry.status === statusFilter)
-      && (!dateFilter || dateInputValue(enquiry.date) === dateFilter);
+      && (!dateFilter || enquiryFilterDateValue(enquiry, statusFilter) === dateFilter);
   });
-  const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const pageCount = Math.max(1, Math.ceil(filtered.length / enquiryPageSize));
 
-  const clearPreviewCloseTimer = useCallback(() => {
-    if (previewCloseTimer.current !== null) {
-      window.clearTimeout(previewCloseTimer.current);
-      previewCloseTimer.current = null;
-    }
+  useEffect(() => () => {
+    if (noticeTimer.current !== null) window.clearTimeout(noticeTimer.current);
   }, []);
 
-  function loadPreview(id: string) {
-    const cached = previewCache.current.get(id);
-    if (cached) {
-      setPreview({ id, loading: false, record: cached });
-      return;
-    }
-    setPreview({ id, loading: true });
-    void fetch(`/api/admin/enquiries/${encodeURIComponent(id)}`, { cache: "no-store" })
-      .then(async (response) => {
-        const result = await response.json() as { record?: EnquiryApiRecord; error?: string };
-        if (!response.ok || !result.record) throw new Error(result.error || "Could not load enquiry details.");
-        const record = mapEnquiryRecord(result.record);
-        previewCache.current.set(id, record);
-        setPreview((current) => current?.id === id ? { id, loading: false, record } : current);
-      })
-      .catch((error: unknown) => {
-        setPreview((current) => current?.id === id
-          ? { id, loading: false, error: error instanceof Error ? error.message : "Could not load enquiry details." }
-          : current);
-      });
-  }
-
-  function openPreview(id: string, anchor: HTMLButtonElement, pin = false) {
-    clearPreviewCloseTimer();
-    previewAnchorRef.current = anchor;
-    if (pin) setPreviewPinned(true);
-    if (preview?.id !== id) loadPreview(id);
-  }
-
-  function schedulePreviewClose() {
-    clearPreviewCloseTimer();
-    if (previewPinned) return;
-    previewCloseTimer.current = window.setTimeout(() => {
-      setPreview(null);
-      previewCloseTimer.current = null;
-    }, 260);
-  }
-
-  const closePreview = useCallback(() => {
-    clearPreviewCloseTimer();
-    setPreview(null);
-    setPreviewPinned(false);
-  }, [clearPreviewCloseTimer]);
-
   useEffect(() => {
-    if (!preview) return;
-    const positionPreview = () => {
-      const anchor = previewAnchorRef.current;
-      if (!anchor) return;
-      const rect = anchor.getBoundingClientRect();
-      const panel = previewPanelRef.current;
-      const width = panel?.getBoundingClientRect().width || Math.min(380, window.innerWidth - 24);
-      const height = panel?.getBoundingClientRect().height || 300;
-      setPreviewPosition(getEnquiryPreviewPosition(
-        rect,
-        { width, height },
-        { width: window.innerWidth, height: window.innerHeight },
-      ));
-    };
-    const positionFrame = window.requestAnimationFrame(positionPreview);
-    window.addEventListener("resize", positionPreview);
-    window.addEventListener("scroll", positionPreview, true);
+    if (!printing) return;
+    const finishPrinting = () => setPrinting(false);
+    window.addEventListener("afterprint", finishPrinting);
+    const frame = window.requestAnimationFrame(() => window.print());
     return () => {
-      window.cancelAnimationFrame(positionFrame);
-      window.removeEventListener("resize", positionPreview);
-      window.removeEventListener("scroll", positionPreview, true);
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("afterprint", finishPrinting);
     };
-  }, [preview]);
-
-  useEffect(() => {
-    if (!preview || !previewPinned) return;
-    const handlePointerDown = (event: PointerEvent) => {
-      const target = event.target;
-      if (!(target instanceof Node)) return;
-      if (previewAnchorRef.current?.contains(target) || previewPanelRef.current?.contains(target)) return;
-      closePreview();
-    };
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") closePreview();
-    };
-    document.addEventListener("pointerdown", handlePointerDown);
-    document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.removeEventListener("pointerdown", handlePointerDown);
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [preview, previewPinned, closePreview]);
-
-  useEffect(() => () => clearPreviewCloseTimer(), [clearPreviewCloseTimer]);
+  }, [printing]);
 
   function downloadEnquiryFile(url: string) {
     window.location.assign(url);
   }
 
-  const rows = filtered.slice((page - 1) * pageSize, page * pageSize).map((enquiry) => [
-    <button
-      className={`admin-cell-primary ${styles.enquiryNameTrigger}`}
-      key="name"
-      type="button"
-      aria-haspopup="dialog"
-      aria-controls="admin-enquiry-hover-details"
-      aria-expanded={preview?.id === enquiry.id}
-      onMouseEnter={(event) => openPreview(enquiry.id, event.currentTarget)}
-      onMouseLeave={schedulePreviewClose}
-      onFocus={(event) => openPreview(enquiry.id, event.currentTarget)}
-      onBlur={(event) => {
-        if (event.relatedTarget instanceof Node && previewPanelRef.current?.contains(event.relatedTarget)) return;
-        if (previewPinned) closePreview();
-        else schedulePreviewClose();
-      }}
-      onClick={(event) => openPreview(enquiry.id, event.currentTarget, true)}
-      onKeyDown={(event) => {
-        if (event.key === "Escape") closePreview();
-      }}
-    >
-      {enquiry.name}
-    </button>,
-    <span className="admin-engagement-email" key="email">{enquiry.email}</span>,
-    displayEnquiryLabel(enquiry.subject),
-    displayDate(enquiry.date),
-    <StatusBadge key="status" status={enquiry.status} />,
-    <div className="admin-engagement-actions" key="actions">
-      <button
-        className="admin-text-action"
-        type="button"
-        onClick={(event) => {
-          triggerRef.current = event.currentTarget;
-          closePreview();
-          setSelectedId(enquiry.id);
-        }}
-      >View Details</button>
-      <button className="admin-text-action" type="button" onClick={() => downloadEnquiryFile(`/api/admin/enquiries/export?id=${encodeURIComponent(enquiry.id)}`)}>Download Excel</button>
-      <button
-        className="admin-text-action admin-reject-action"
-        type="button"
-        disabled={deletingEnquiry}
-        onClick={() => { void deleteEnquiry(enquiry.id, enquiry.name); }}
-      >Delete</button>
-    </div>,
-  ]);
+  function showNotice(message: string, autoDismiss = false) {
+    if (noticeTimer.current !== null) window.clearTimeout(noticeTimer.current);
+    noticeTimer.current = null;
+    setNotice(message);
+    if (autoDismiss) {
+      noticeTimer.current = window.setTimeout(() => {
+        setNotice((current) => current === message ? "" : current);
+        noticeTimer.current = null;
+      }, 3000);
+    }
+  }
+
+  function selectStatusCard(status: "All statuses" | EnquiryStatus) {
+    setSelectedStatusCard(status);
+    setStatusFilter(status);
+    setPage(1);
+  }
+
+  function showAllStatusCards() {
+    setSelectedStatusCard(null);
+    setStatusFilter("All statuses");
+    setQuery("");
+    setDateFilter("");
+    setPage(1);
+    setCardsCollapsed(false);
+  }
+
+  const displayedEnquiries = printing ? filtered : filtered.slice((page - 1) * enquiryPageSize, page * enquiryPageSize);
+  const rows = displayedEnquiries.map((enquiry) => {
+    const whatsapp = getWhatsAppUrl(enquiry.phone);
+    return [
+      <strong className="admin-cell-primary" key="name">{enquiry.name}</strong>,
+      <span className="admin-engagement-email" key="email">{enquiry.email}</span>,
+      displayEnquiryLabel(enquiry.subject),
+      displayDate(enquiry.date),
+      <StatusBadge key="status" status={enquiry.status} />,
+      <div className="admin-engagement-actions admin-enquiry-actions" key="actions">
+        <button
+          className="admin-icon-action"
+          type="button"
+          aria-label={`View details for ${enquiry.name}`}
+          title="View Details"
+          onClick={(event) => {
+            triggerRef.current = event.currentTarget;
+            setSelectedId(enquiry.id);
+          }}
+        ><AdminIcon name="eye" size={16} /></button>
+        <button
+          className="admin-icon-action"
+          type="button"
+          aria-label={`Download Excel for ${enquiry.name}`}
+          title="Download Excel"
+          onClick={() => downloadEnquiryFile(`/api/admin/enquiries/export?id=${encodeURIComponent(enquiry.id)}`)}
+        ><AdminIcon name="download" size={16} /></button>
+        <button
+          className="admin-icon-action admin-reject-action"
+          type="button"
+          aria-label={`Delete enquiry from ${enquiry.name}`}
+          title="Delete"
+          disabled={deletingEnquiry}
+          onClick={() => { void deleteEnquiry(enquiry.id, enquiry.name); }}
+        ><AdminIcon name="trash" size={16} /></button>
+        {enquiry.email ? <button className="admin-icon-action" type="button" aria-label={`Send email to ${enquiry.name}`} title="Send email" onClick={() => setEmailEnquiryId(enquiry.id)}><AdminIcon name="mail" size={16} /></button> : <button className="admin-icon-action" type="button" disabled aria-label="Email unavailable" title="Email unavailable"><AdminIcon name="mail" size={16} /></button>}
+        {whatsapp ? <a className="admin-icon-action" href={whatsapp} target="_blank" rel="noreferrer" aria-label={`Contact ${enquiry.name} on WhatsApp`} title="WhatsApp"><AdminIcon name="whatsapp" size={16} /></a> : <button className="admin-icon-action" type="button" disabled aria-label="WhatsApp unavailable; add a valid number with country code" title="WhatsApp requires a valid number with country code"><AdminIcon name="whatsapp" size={16} /></button>}
+      </div>,
+    ];
+  });
   const selected = enquiries.find((enquiry) => enquiry.id === selectedId);
+  const selectedEmailEnquiry = enquiries.find((enquiry) => enquiry.id === emailEnquiryId);
 
   function closeDetails() {
     setSelectedId(null);
     window.requestAnimationFrame(() => triggerRef.current?.focus());
   }
 
-  async function updateEnquiry(id: string, values: { status?: EnquiryStatus; internalNotes?: string }) {
+  async function updateEnquiry(id: string, values: { status: EnquiryStatus; followUpDate: string }): Promise<string | null> {
     try {
-      const response = await fetch(`/api/admin/enquiries/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status: values.status, internal_notes: values.internalNotes }) });
+      const response = await fetch(`/api/admin/enquiries/${encodeURIComponent(id)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: values.status, follow_up_date: values.followUpDate || null }),
+      });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Could not save enquiry.");
-      setEnquiries((current) => current.map((item) => item.id === id ? { ...item, status: result.record.status, internalNotes: result.record.internal_notes } : item));
-      setNotice("Enquiry changes saved.");
-      return true;
+      setEnquiries((current) => current.map((item) => item.id === id ? {
+        ...item,
+        status: result.record.status,
+        followUpDate: result.record.follow_up_date || "",
+      } : item));
+      showNotice("Enquiry changes saved.", true);
+      return null;
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "Could not save enquiry.");
-      return false;
+      const message = error instanceof Error ? error.message : "Could not save enquiry.";
+      setNotice(message);
+      return message;
+    }
+  }
+
+  async function sendEnquiryEmail(id: string, subject: string, message: string, attachments: File[]): Promise<string | null> {
+    try {
+      const formData = new FormData();
+      formData.set("subject", subject);
+      formData.set("message", message);
+      attachments.forEach((file) => formData.append("attachments", file, file.name));
+      const response = await fetch(`/api/admin/enquiries/${encodeURIComponent(id)}/email`, {
+        method: "POST",
+        body: formData,
+      });
+      const result = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(result.error || "Email could not be sent.");
+      const recipient = enquiries.find((item) => item.id === id)?.email || "";
+      setNotice(`Email sent to ${recipient}.`);
+      return null;
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "Email could not be sent.";
+      setNotice(errorMessage);
+      return errorMessage;
     }
   }
 
@@ -524,8 +676,6 @@ export function EnquiriesManagement() {
       const result = await response.json() as { error?: string };
       if (!response.ok) throw new Error(result.error || "Could not delete enquiry.");
       setEnquiries((current) => current.filter((item) => item.id !== id));
-      previewCache.current.delete(id);
-      if (preview?.id === id) closePreview();
       setSelectedId((current) => current === id ? null : current);
       setNotice(`Enquiry from ${name} was deleted.`);
       window.requestAnimationFrame(() => {
@@ -544,11 +694,10 @@ export function EnquiriesManagement() {
   const clearFilters = () => {
     setQuery("");
     setStatusFilter("All statuses");
+    setSelectedStatusCard(null);
     setDateFilter("");
     setPage(1);
   };
-  const hasActiveFilters = Boolean(query.trim() || statusFilter !== "All statuses" || dateFilter);
-  const previewRecord = preview?.record;
   const filteredExportParams = new URLSearchParams({
     scope: "filtered",
     search: query.trim(),
@@ -557,36 +706,73 @@ export function EnquiriesManagement() {
   });
 
   return (
-    <>
+    <div className={styles.enquiryPrintView}>
       <PageHeading
         title="Contact Enquiries"
-        description="Review and organise website enquiries in one place."
         action={
           <div className="admin-enquiry-export-actions">
-            {hasActiveFilters ? <button className="admin-button admin-button-secondary" type="button" title="Exports enquiries matching the current search, status, and date filters." onClick={() => downloadEnquiryFile(`/api/admin/enquiries/export?${filteredExportParams}`)}>Download Filtered</button> : null}
-            <button className="admin-button" type="button" title="Exports all enquiries, ignoring active filters." onClick={() => downloadEnquiryFile("/api/admin/enquiries/export?scope=all")}>Download Excel</button>
+            <button className="admin-button admin-button-secondary" type="button" title="Download enquiries matching the current status and filters." onClick={() => downloadEnquiryFile(`/api/admin/enquiries/export?${filteredExportParams}`)}><AdminIcon name="download" size={16} /> Download Excel</button>
+            <button className="admin-button admin-print-button" type="button" title="Print all enquiries matching the current status and filters." onClick={() => setPrinting(true)}><AdminIcon name="printer" size={16} /> Print</button>
+            {selectedStatusCard !== null ? <button className="admin-button admin-button-secondary" type="button" onClick={showAllStatusCards}>Show all cards</button> : null}
+            <button
+              className="admin-button admin-button-secondary"
+              type="button"
+              aria-expanded={!cardsCollapsed}
+              aria-controls="admin-enquiry-status-cards"
+              onClick={() => setCardsCollapsed((current) => !current)}
+            >{cardsCollapsed ? "Show cards" : "Hide cards"}</button>
           </div>
         }
       />
-      <div className="admin-stat-grid admin-engagement-stats">
-        <StatCard label="Total Enquiries" value={String(enquiries.length)} change="Stored enquiries" icon="inbox" />
-        <StatCard label="New Enquiries" value={String(enquiries.filter((item) => item.status === "New").length)} change="Status: New" icon="bell" />
-        <StatCard label="In Progress" value={String(enquiries.filter((item) => item.status === "In Progress").length)} change="Operational status" icon="drafts" />
-        <StatCard label="Responded" value={String(enquiries.filter((item) => item.status === "Responded").length)} change="Operational status" icon="check" />
+      <div
+        id="admin-enquiry-status-cards"
+        className={`admin-stat-grid admin-engagement-stats${selectedStatusCard !== null ? " admin-engagement-stats-selected" : ""}`}
+        hidden={cardsCollapsed}
+      >
+        {selectedStatusCard === null || selectedStatusCard === "All statuses" ? (
+          <StatCard
+            label="Total Enquiries"
+            value={String(enquiries.length)}
+            change="All statuses"
+            icon="inbox"
+            pressed={selectedStatusCard === "All statuses" || (selectedStatusCard === null && statusFilter === "All statuses")}
+            onClick={() => selectStatusCard("All statuses")}
+          />
+        ) : null}
+        {enquiryStatuses.map((status) => {
+          if (selectedStatusCard !== null && selectedStatusCard !== status) return null;
+          const card = enquiryStatusCardMeta[status];
+          return (
+            <StatCard
+              key={status}
+              label={card.label}
+              value={String(enquiries.filter((item) => item.status === status).length)}
+              change={card.change}
+              icon={card.icon}
+              pressed={selectedStatusCard === status || (selectedStatusCard === null && statusFilter === status)}
+              onClick={() => selectStatusCard(status)}
+            />
+          );
+        })}
       </div>
-      {notice ? <div className="admin-insight-feedback" role="status" aria-live="polite"><span>{notice}</span><button type="button" onClick={() => setNotice("")}>Dismiss</button></div> : null}
+      <p className={styles.enquiryPrintSummary}>
+        {statusFilter === "All statuses" ? "Total Enquiries" : statusFilter} · {filtered.length} enquiries
+        {query.trim() ? ` · Search: ${query.trim()}` : ""}
+        {dateFilter ? ` · ${statusFilter === "Follow-up" ? "Follow-up Date" : "Received Date"}: ${dateFilter}` : ""}
+      </p>
+      {notice ? <div className="admin-insight-feedback" role="status" aria-live="polite"><span>{notice}</span></div> : null}
       <section className="admin-panel admin-list-panel">
         <div className="admin-toolbar admin-engagement-toolbar">
           <SearchInput value={query} onChange={(value) => { setQuery(value); setPage(1); }} placeholder="Search by name, email, or subject..." />
           <FilterDropdown
             label="Filter by enquiry status"
             value={statusFilter}
-            options={["All statuses", "New", "In Progress", "Responded", "Closed"]}
-            onChange={(value) => { setStatusFilter(value); setPage(1); }}
+            options={["All statuses", ...enquiryStatuses]}
+            onChange={(value) => { setStatusFilter(isEnquiryStatus(value) ? value : "All statuses"); setSelectedStatusCard(null); setPage(1); }}
           />
           <label className="admin-date-filter">
-            <span className="admin-visually-hidden">Filter by received date</span>
-            <input aria-label="Filter by received date" type="date" value={dateFilter} onChange={(event) => { setDateFilter(event.target.value); setPage(1); }} />
+            <span className="admin-visually-hidden">{statusFilter === "Follow-up" ? "Filter by follow-up date" : "Filter by received date"}</span>
+            <input aria-label={statusFilter === "Follow-up" ? "Filter by follow-up date" : "Filter by received date"} type="date" value={dateFilter} onChange={(event) => { setDateFilter(event.target.value); setPage(1); }} />
           </label>
           {query || statusFilter !== "All statuses" || dateFilter
             ? <button type="button" className="admin-filter-reset" onClick={clearFilters}>Clear Filters</button>
@@ -598,7 +784,7 @@ export function EnquiriesManagement() {
           emptyMessage="No enquiries match these filters."
         />
         <div className="admin-table-footer">
-          <span>Showing {filtered.length ? (page - 1) * pageSize + 1 : 0}–{Math.min(page * pageSize, filtered.length)} of {filtered.length} enquiries</span>
+          <span>Showing {filtered.length ? (page - 1) * enquiryPageSize + 1 : 0}–{Math.min(page * enquiryPageSize, filtered.length)} of {filtered.length} enquiries</span>
           <Pagination page={page} pageCount={pageCount} onChange={setPage} />
         </div>
       </section>
@@ -607,67 +793,18 @@ export function EnquiriesManagement() {
           key={selectedId}
           enquiry={selected}
           onClose={closeDetails}
-          onStatusChange={(status) => updateEnquiry(selectedId, { status })}
-          onNotesChange={(internalNotes) => updateEnquiry(selectedId, { internalNotes })}
-          onDelete={deleteEnquiry}
+          onStatusChange={(status, followUpDate) => updateEnquiry(selectedId, { status, followUpDate })}
         />
       ) : null}
-      {preview && typeof document !== "undefined" ? createPortal(
-        <div
-          ref={previewPanelRef}
-          className={styles.enquiryHoverCard}
-          id="admin-enquiry-hover-details"
-          role="dialog"
-          aria-label="Enquiry quick details"
-          aria-live="polite"
-          style={{ top: previewPosition.top, left: previewPosition.left }}
-          onMouseEnter={clearPreviewCloseTimer}
-          onMouseLeave={schedulePreviewClose}
-          onFocus={clearPreviewCloseTimer}
-          onBlur={(event) => {
-            if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) {
-              if (previewPinned) closePreview();
-              else schedulePreviewClose();
-            }
-          }}
-        >
-          <div className={styles.enquiryHoverHeader}>
-            <strong>Enquiry</strong>
-            <button type="button" aria-label="Close enquiry details" onClick={closePreview}>×</button>
-          </div>
-          {preview.loading ? <p className={styles.enquiryHoverState} role="status">Loading enquiry details…</p> : null}
-          {preview.error ? (
-            <div className={styles.enquiryHoverState} role="alert">
-              <p>{preview.error}</p>
-              <button type="button" onClick={() => loadPreview(preview.id)}>Try again</button>
-            </div>
-          ) : null}
-          {!preview.loading && !preview.error && !preview.record ? <p className={styles.enquiryHoverState}>No enquiry details are available.</p> : null}
-          {previewRecord ? (
-            <>
-              <dl className={styles.enquiryHoverDetails}>
-                <div><dt>Name</dt><dd>{previewRecord.name || "Not provided"}</dd></div>
-                <div><dt>Email</dt><dd>{previewRecord.email || "Not provided"}</dd></div>
-                <div><dt>Phone</dt><dd>{previewRecord.phone || "Not provided"}</dd></div>
-                <div><dt>Company</dt><dd>{previewRecord.company || "Not provided"}</dd></div>
-                <div><dt>Subject</dt><dd>{displayEnquiryLabel(previewRecord.subject)}</dd></div>
-                <div><dt>Form type</dt><dd>{displayEnquiryLabel(previewRecord.formType)}</dd></div>
-                <div><dt>Received</dt><dd>{displayDateTime(previewRecord.date)}</dd></div>
-                <div><dt>Status</dt><dd>{previewRecord.status}</dd></div>
-                <div className={styles.enquiryHoverMessage}><dt>Message</dt><dd>{previewRecord.message || "No message provided."}</dd></div>
-                {previewRecord.internalNotes ? <div className={styles.enquiryHoverMessage}><dt>Internal notes</dt><dd>{previewRecord.internalNotes}</dd></div> : null}
-                {enquiryAdditionalDetails(previewRecord).map((item) => <div key={item.label}><dt>{item.label}</dt><dd>{item.value}</dd></div>)}
-              </dl>
-              <div className={styles.enquiryHoverActions}>
-                <button type="button" onClick={() => { closePreview(); setSelectedId(previewRecord.id); }}>Open details</button>
-                <button type="button" onClick={() => downloadEnquiryFile(`/api/admin/enquiries/export?id=${encodeURIComponent(previewRecord.id)}`)}>Download Excel</button>
-              </div>
-            </>
-          ) : null}
-        </div>,
-        document.body,
+      {selectedEmailEnquiry ? (
+        <EnquiryEmailDialog
+          key={selectedEmailEnquiry.id}
+          enquiry={selectedEmailEnquiry}
+          onClose={() => setEmailEnquiryId(null)}
+          onSend={(subject, message, attachments) => sendEnquiryEmail(selectedEmailEnquiry.id, subject, message, attachments)}
+        />
       ) : null}
-    </>
+    </div>
   );
 }
 
@@ -675,9 +812,14 @@ export function TestimonialsManagement() {
   const { testimonials, setTestimonials } = useAdminState();
   const [query, setQuery] = useState("");
   const [approvalFilter, setApprovalFilter] = useState("All approval statuses");
+  const [selectedApprovalCard, setSelectedApprovalCard] = useState<TestimonialApprovalCardFilter | null>(null);
+  const [cardsCollapsed, setCardsCollapsed] = useState(false);
+  const [typeFilter, setTypeFilter] = useState("All testimonial types");
   const [consentFilter, setConsentFilter] = useState("All consent statuses");
   const [page, setPage] = useState(1);
+  const [printing, setPrinting] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [emailTestimonialId, setEmailTestimonialId] = useState<string | null>(null);
   const [editingTestimonial, setEditingTestimonial] = useState(false);
   const [savingTestimonial, setSavingTestimonial] = useState(false);
   const [uploadingTestimonialMedia, setUploadingTestimonialMedia] = useState(false);
@@ -686,7 +828,7 @@ export function TestimonialsManagement() {
   const [deletingTestimonial, setDeletingTestimonial] = useState(false);
   const deletingTestimonialRef = useRef(false);
   const [testimonialEdit, setTestimonialEdit] = useState({
-    name: "", email: "", title: "", company: "", designation: "", service: "", text: "", internalNotes: "",
+    name: "", email: "", phone: "", title: "", company: "", designation: "", service: "", text: "", internalNotes: "",
     format: "written" as "written" | "video",
     photoPublicationConsent: false,
     imagePath: "", imageUrl: "", videoPath: "", videoUrl: "", videoSource: "",
@@ -695,69 +837,107 @@ export function TestimonialsManagement() {
   const [rejectionReason, setRejectionReason] = useState("");
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
+  const [videoPlaybackError, setVideoPlaybackError] = useState<{ id: string; message: string } | null>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
+  function prepareTestimonialEdit(testimonial: AdminTestimonial) {
+    setTestimonialEdit({
+      name: testimonial.name,
+      email: testimonial.email || "",
+      phone: testimonial.phone || "",
+      title: testimonial.title || "",
+      company: testimonial.company || "",
+      designation: testimonial.designation || "",
+      service: testimonial.service || "",
+      text: testimonial.text,
+      internalNotes: testimonial.internalNotes || "",
+      format: testimonial.format === "video" ? "video" : "written",
+      photoPublicationConsent: testimonial.photoPublicationConsent === true,
+      imagePath: testimonial.imagePath || "",
+      imageUrl: testimonial.imageUrl || "",
+      videoPath: testimonial.videoPath || "",
+      videoUrl: testimonial.videoUrl || "",
+      videoSource: testimonial.videoSource || (testimonial.videoUrl ? "url" : ""),
+    });
+  }
+  useEffect(() => {
+    if (!printing) return;
+    const finishPrinting = () => setPrinting(false);
+    window.addEventListener("afterprint", finishPrinting);
+    const frame = window.requestAnimationFrame(() => window.print());
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("afterprint", finishPrinting);
+    };
+  }, [printing]);
   const filtered = testimonials.filter((testimonial) => {
     const search = query.trim().toLowerCase();
-    return (!search || `${testimonial.name} ${testimonial.text}`.toLowerCase().includes(search))
-      && (approvalFilter === "All approval statuses" || testimonial.approvalStatus === approvalFilter)
+    const hasImage = Boolean(testimonial.imagePath || testimonial.imageUrl);
+    const isVideo = testimonial.format === "video";
+    return (!search || `${testimonial.name} ${testimonial.email || ""} ${testimonial.company} ${testimonial.text}`.toLowerCase().includes(search))
+      && (approvalFilter === "All approval statuses" ||
+        (approvalFilter === "Published" ? testimonial.approvalStatus === "Approved" : testimonial.approvalStatus === approvalFilter))
+      && (typeFilter === "All testimonial types" ||
+        (typeFilter === "Text testimonials" && !isVideo) ||
+        (typeFilter === "Video testimonials" && isVideo) ||
+        (typeFilter === "Image / media" && hasImage))
       && (consentFilter === "All consent statuses" || testimonial.consentStatus === consentFilter);
   });
-  const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
-  const rows = filtered.slice((page - 1) * pageSize, page * pageSize).map((testimonial) => [
-    <strong className="admin-cell-primary" key="name">{testimonial.name}</strong>,
-    <span className="admin-excerpt" key="excerpt">{testimonial.excerpt}</span>,
-    <span key="rating" aria-label={`${testimonial.rating ?? 5} out of 5 stars`}>{"★".repeat(testimonial.rating ?? 5)}</span>,
-    displayDate(testimonial.date),
-    <StatusBadge key="consent" status={testimonial.consentStatus} />,
-    <StatusBadge key="approval" status={testimonial.approvalStatus} />,
-    <div className="admin-engagement-actions" key="actions">
-      <button type="button" className="admin-text-action" onClick={(event) => {
-        triggerRef.current = event.currentTarget;
-        setSelectedId(testimonial.id);
-      }}>View Details</button>
-      <button type="button" className="admin-text-action" onClick={(event) => {
-        triggerRef.current = event.currentTarget;
-        setTestimonialEdit({
-          name: testimonial.name,
-          email: testimonial.email || "",
-          title: testimonial.title || "",
-          company: testimonial.company || "",
-          designation: testimonial.designation || "",
-          service: testimonial.service || "",
-          text: testimonial.text,
-          internalNotes: testimonial.internalNotes || "",
-          format: testimonial.format === "video" ? "video" : "written",
-          photoPublicationConsent: testimonial.photoPublicationConsent === true,
-          imagePath: testimonial.imagePath || "",
-          imageUrl: testimonial.imageUrl || "",
-          videoPath: testimonial.videoPath || "",
-          videoUrl: testimonial.videoUrl || "",
-          videoSource: testimonial.videoSource || (testimonial.videoUrl ? "url" : ""),
-        });
-        setEditingTestimonial(true);
-        setSelectedId(testimonial.id);
-      }}>Edit</button>
-      {!testimonial.sourceDefined ? (
-        <button type="button" className="admin-text-action admin-reject-action" onClick={(event) => {
+  const pageCount = Math.max(1, Math.ceil(filtered.length / testimonialPageSize));
+  const displayedTestimonials = printing ? filtered : filtered.slice((page - 1) * testimonialPageSize, page * testimonialPageSize);
+  const rows = displayedTestimonials.map((testimonial) => {
+    const whatsapp = getWhatsAppUrl(
+      testimonial.phone,
+      `Hello ${testimonial.name.trim() || "there"}, we are contacting you regarding your testimonial submission. Regards, Astronis Global`,
+    );
+    return [
+      <strong className="admin-cell-primary" key="name">{testimonial.name}</strong>,
+      <span className="admin-excerpt" key="excerpt">{testimonial.excerpt}</span>,
+      <span key="type">{testimonial.format === "video" ? "Video" : "Text"}{testimonial.imagePath || testimonial.imageUrl ? " · Image" : ""}</span>,
+      <span key="rating" aria-label={`${testimonial.rating ?? 5} out of 5 stars`}>{"★".repeat(testimonial.rating ?? 5)}</span>,
+      displayDate(testimonial.date),
+      <StatusBadge key="consent" status={testimonial.consentStatus} />,
+      <StatusBadge key="approval" status={testimonial.approvalStatus === "Approved" ? "Published" : testimonial.approvalStatus} />,
+      <div className="admin-engagement-actions" key="actions">
+        <button type="button" className="admin-icon-action" aria-label={`View details for ${testimonial.name}`} title="View Details" onClick={(event) => {
           triggerRef.current = event.currentTarget;
-          setPendingDeleteId(testimonial.id);
-        }} aria-label={`Delete ${testimonial.name}`}>Delete</button>
-      ) : null}
-      {testimonial.approvalStatus === "Pending" ? (
-        <>
-          <button type="button" className="admin-text-action" disabled={testimonial.consentStatus !== "Granted" || !testimonial.identityPublicationConsent} title={testimonial.consentStatus !== "Granted" ? "Publication consent is required." : "Identity publication consent is required."} onClick={(event) => { triggerRef.current = event.currentTarget; updateApproval(testimonial, "Approved"); }} aria-label={`Approve ${testimonial.name}`}>Approve</button>
-          <button type="button" className="admin-text-action admin-reject-action" onClick={(event) => { triggerRef.current = event.currentTarget; updateApproval(testimonial, "Rejected"); }} aria-label={`Reject ${testimonial.name}`}>Reject</button>
-        </>
-      ) : null}
-    </div>,
-  ]);
+          setSelectedId(testimonial.id);
+        }}><AdminIcon name="eye" size={16} /></button>
+        <button type="button" className="admin-icon-action" aria-label={`Send email to ${testimonial.name}`} title="Send email" onClick={() => setEmailTestimonialId(testimonial.id)}><AdminIcon name="mail" size={16} /></button>
+        {whatsapp
+          ? <a className="admin-icon-action" href={whatsapp} target="_blank" rel="noopener noreferrer" aria-label={`Contact ${testimonial.name} on WhatsApp`} title="WhatsApp"><AdminIcon name="whatsapp" size={16} /></a>
+          : <button className="admin-icon-action" type="button" aria-label={`WhatsApp unavailable for ${testimonial.name}`} title="Add a valid number with country code in testimonial details" onClick={() => setNotice(`Add a valid WhatsApp number with country code to ${testimonial.name}'s details first.`)}><AdminIcon name="whatsapp" size={16} /></button>}
+      </div>,
+    ];
+  });
   const selected = testimonials.find((testimonial) => testimonial.id === selectedId);
+  const selectedEmailTestimonial = testimonials.find((testimonial) => testimonial.id === emailTestimonialId);
+  const selectedVideoUrl = selected?.videoPath
+    ? `/api/admin/testimonials/${encodeURIComponent(selected.id)}/video`
+    : selected?.videoUrl
+      ? safeVideoUrl(selected.videoUrl)
+      : "";
   const target = pendingDecision
     ? testimonials.find((testimonial) => testimonial.id === pendingDecision.id)
     : undefined;
   const deleteTarget = pendingDeleteId
     ? testimonials.find((testimonial) => testimonial.id === pendingDeleteId)
     : undefined;
+
+  function selectApprovalCard(filter: TestimonialApprovalCardFilter) {
+    setSelectedApprovalCard(filter);
+    setApprovalFilter(filter);
+    setPage(1);
+  }
+
+  function showAllApprovalCards() {
+    setSelectedApprovalCard(null);
+    setApprovalFilter("All approval statuses");
+    setTypeFilter("All testimonial types");
+    setConsentFilter("All consent statuses");
+    setQuery("");
+    setPage(1);
+    setCardsCollapsed(false);
+  }
 
   function closeDetails() {
     setSelectedId(null);
@@ -791,6 +971,7 @@ export function TestimonialsManagement() {
           data: {
             name,
             email: testimonialEdit.email.trim(),
+            phone: testimonialEdit.phone.trim(),
             title: testimonialEdit.title.trim(),
             company: testimonialEdit.company.trim(),
             designation: testimonialEdit.designation.trim(),
@@ -810,7 +991,7 @@ export function TestimonialsManagement() {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Testimonial could not be saved.");
       const saved = result.record;
-      setTestimonials((current) => current.map((item) => item.id === saved.id ? {
+      setTestimonials((current) => current.map((item) => item.id === selected.id || item.id === saved.id ? {
         ...item,
         ...saved.data,
         id: saved.id,
@@ -824,6 +1005,7 @@ export function TestimonialsManagement() {
         identityPublicationConsent: saved.data.identityPublicationConsent === true,
         approvalStatus: saved.status === "published" || saved.status === "approved" ? "Approved" : saved.status === "rejected" ? "Rejected" : saved.status === "archived" ? "Archived" : "Pending",
       } : item));
+      setSelectedId(saved.id);
       setEditingTestimonial(false);
       setNotice("Testimonial changes saved.");
     } catch (error) {
@@ -911,6 +1093,29 @@ export function TestimonialsManagement() {
     }
   }
 
+  async function sendTestimonialEmail(id: string, subject: string, message: string, recipientEmail: string, attachments: File[]): Promise<string | null> {
+    try {
+      const formData = new FormData();
+      formData.set("recipientEmail", recipientEmail);
+      formData.set("subject", subject);
+      formData.set("message", message);
+      attachments.forEach((file) => formData.append("attachments", file, file.name));
+      const response = await fetch(`/api/admin/testimonials/${encodeURIComponent(id)}/email`, {
+        method: "POST",
+        body: formData,
+      });
+      const result = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(result.error || "Email could not be sent.");
+      setTestimonials((current) => current.map((item) => item.id === id ? { ...item, email: recipientEmail } : item));
+      setNotice(`Email sent to ${recipientEmail}.`);
+      return null;
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "Email could not be sent.";
+      setNotice(errorMessage);
+      return errorMessage;
+    }
+  }
+
   async function confirmTestimonialDelete() {
     if (deletingTestimonialRef.current || !pendingDeleteId) return;
     const targetRecord = testimonials.find((item) => item.id === pendingDeleteId);
@@ -939,39 +1144,105 @@ export function TestimonialsManagement() {
 
   const clearFilters = () => {
     setQuery("");
+    setSelectedApprovalCard(null);
     setApprovalFilter("All approval statuses");
+    setTypeFilter("All testimonial types");
     setConsentFilter("All consent statuses");
     setPage(1);
   };
 
+  const testimonialExportParams = new URLSearchParams({
+    scope: "filtered",
+    status: approvalFilter === "All approval statuses" ? "" : approvalFilter,
+    search: query.trim(),
+    type: typeFilter === "All testimonial types" ? "" : typeFilter,
+    consent: consentFilter === "All consent statuses" ? "" : consentFilter,
+  });
+  function downloadTestimonialFile() {
+    const link = document.createElement("a");
+    link.href = `/api/admin/testimonials/export?${testimonialExportParams}`;
+    link.download = "";
+    link.hidden = true;
+    document.body.append(link);
+    link.click();
+    link.remove();
+  }
+
   const counts = {
+    total: testimonials.length,
     pending: testimonials.filter((item) => item.approvalStatus === "Pending").length,
-    approved: testimonials.filter((item) => item.approvalStatus === "Approved").length,
+    published: testimonials.filter((item) => item.approvalStatus === "Approved").length,
     rejected: testimonials.filter((item) => item.approvalStatus === "Rejected").length,
+  };
+  const approvalCounts: Record<TestimonialApprovalCardFilter, number> = {
+    "All approval statuses": counts.total,
+    Pending: counts.pending,
+    Published: counts.published,
+    Rejected: counts.rejected,
   };
 
   return (
-    <>
+    <div className={styles.testimonialPrintView}>
       <PageHeading
         title="Testimonials"
-        description="Review and manage testimonial submissions before they are considered for publication."
-        action={<Link className="admin-button" href="/admin/testimonials/new"><AdminIcon name="plus" size={16} />Add New Testimonial</Link>}
+        action={
+          <div className="admin-testimonial-export-actions">
+            <button className="admin-button admin-button-secondary" type="button" title="Download testimonials matching the current status and filters." onClick={downloadTestimonialFile}><AdminIcon name="download" size={16} /> Download Excel</button>
+            <button className="admin-button admin-button-secondary" type="button" title="Print testimonials matching the current status and filters." onClick={() => setPrinting(true)}><AdminIcon name="printer" size={16} /> Print</button>
+            <Link className="admin-button" href="/admin/testimonials/new"><AdminIcon name="plus" size={16} />Add New Testimonial</Link>
+            {selectedApprovalCard !== null ? <button className="admin-button admin-button-secondary" type="button" onClick={showAllApprovalCards}>Show all cards</button> : null}
+            <button
+              className="admin-button admin-button-secondary"
+              type="button"
+              aria-expanded={!cardsCollapsed}
+              aria-controls="admin-testimonial-status-cards"
+              onClick={() => setCardsCollapsed((current) => !current)}
+            >{cardsCollapsed ? "Show cards" : "Hide cards"}</button>
+          </div>
+        }
       />
-      <div className="admin-stat-grid admin-engagement-stats">
-        <StatCard label="Total Testimonials" value={String(testimonials.length)} change="Stored submissions" icon="quote" />
-        <StatCard label="Pending Review" value={String(counts.pending)} change="Awaiting moderation" icon="drafts" />
-        <StatCard label="Approved" value={String(counts.approved)} change="Published where consent allows" icon="check" />
-        <StatCard label="Rejected" value={String(counts.rejected)} change="Moderation status" icon="close" />
+      <div
+        id="admin-testimonial-status-cards"
+        className={`admin-stat-grid admin-engagement-stats${selectedApprovalCard !== null ? " admin-engagement-stats-selected" : ""}`}
+        hidden={cardsCollapsed}
+      >
+        {testimonialApprovalCardFilters.map((filter) => {
+          if (selectedApprovalCard !== null && selectedApprovalCard !== filter) return null;
+          const card = testimonialApprovalCardMeta[filter];
+          return (
+            <StatCard
+              key={filter}
+              label={card.label}
+              value={String(approvalCounts[filter])}
+              change={card.change}
+              icon={card.icon}
+              pressed={selectedApprovalCard === filter || (selectedApprovalCard === null && approvalFilter === filter)}
+              onClick={() => selectApprovalCard(filter)}
+            />
+          );
+        })}
       </div>
+      <p className={styles.testimonialPrintSummary}>
+        {approvalFilter === "All approval statuses" ? "Total Testimonials" : approvalFilter === "Pending" ? "Pending Review" : approvalFilter} · {filtered.length} testimonials
+        {query.trim() ? ` · Search: ${query.trim()}` : ""}
+        {typeFilter !== "All testimonial types" ? ` · Type: ${typeFilter}` : ""}
+        {consentFilter !== "All consent statuses" ? ` · Consent: ${consentFilter}` : ""}
+      </p>
       {notice ? <div className="admin-insight-feedback" role="status" aria-live="polite"><span>{notice}</span><button type="button" onClick={() => setNotice("")}>Dismiss</button></div> : null}
       <section className="admin-panel admin-list-panel">
         <div className="admin-toolbar admin-engagement-toolbar">
           <SearchInput value={query} onChange={(value) => { setQuery(value); setPage(1); }} placeholder="Search by name or testimonial..." />
           <FilterDropdown
-            label="Filter by approval status"
+            label="Filter by publication status"
             value={approvalFilter}
-            options={["All approval statuses", "Pending", "Approved", "Rejected", "Archived"]}
-            onChange={(value) => { setApprovalFilter(value); setPage(1); }}
+            options={["All approval statuses", "Pending", "Published", "Rejected", "Archived"]}
+            onChange={(value) => { setApprovalFilter(value); setSelectedApprovalCard(null); setPage(1); }}
+          />
+          <FilterDropdown
+            label="Filter by testimonial type or media"
+            value={typeFilter}
+            options={["All testimonial types", "Text testimonials", "Video testimonials", "Image / media"]}
+            onChange={(value) => { setTypeFilter(value); setPage(1); }}
           />
           <FilterDropdown
             label="Filter by consent status"
@@ -979,17 +1250,17 @@ export function TestimonialsManagement() {
             options={["All consent statuses", "Granted", "Not granted"]}
             onChange={(value) => { setConsentFilter(value); setPage(1); }}
           />
-          {query || approvalFilter !== "All approval statuses" || consentFilter !== "All consent statuses"
+          {query || approvalFilter !== "All approval statuses" || typeFilter !== "All testimonial types" || consentFilter !== "All consent statuses"
             ? <button type="button" className="admin-filter-reset" onClick={clearFilters}>Clear Filters</button>
             : null}
         </div>
         <DataTable
-          columns={["Name", "Testimonial Excerpt", "Rating", "Submission Date", "Consent Status", "Approval Status", "Actions"]}
+          columns={["Name", "Testimonial Excerpt", "Type / Media", "Rating", "Submission Date", "Consent Status", "Publication Status", "Actions"]}
           rows={rows}
           emptyMessage="No testimonials match these filters."
         />
         <div className="admin-table-footer">
-          <span>Showing {filtered.length ? (page - 1) * pageSize + 1 : 0}–{Math.min(page * pageSize, filtered.length)} of {filtered.length} testimonials</span>
+          <span>Showing {filtered.length ? (page - 1) * testimonialPageSize + 1 : 0}–{Math.min(page * testimonialPageSize, filtered.length)} of {filtered.length} testimonials</span>
           <Pagination page={page} pageCount={pageCount} onChange={setPage} />
         </div>
       </section>
@@ -1001,6 +1272,7 @@ export function TestimonialsManagement() {
                 <div className="admin-engagement-fields">
                   <label className="admin-field"><span>Contributor Name <i>*</i></span><input value={testimonialEdit.name} onChange={(event) => setTestimonialEdit((current) => ({ ...current, name: event.target.value }))} /></label>
                   <label className="admin-field"><span>Email Address</span><input type="email" value={testimonialEdit.email} onChange={(event) => setTestimonialEdit((current) => ({ ...current, email: event.target.value }))} /></label>
+                  <label className="admin-field"><span>Phone / WhatsApp (include country code)</span><input type="tel" placeholder="+91 98765 43210" value={testimonialEdit.phone} onChange={(event) => setTestimonialEdit((current) => ({ ...current, phone: event.target.value }))} /></label>
                   <label className="admin-field"><span>Testimonial Title</span><input value={testimonialEdit.title} onChange={(event) => setTestimonialEdit((current) => ({ ...current, title: event.target.value }))} /></label>
                   <label className="admin-field"><span>Company</span><input value={testimonialEdit.company} onChange={(event) => setTestimonialEdit((current) => ({ ...current, company: event.target.value }))} /></label>
                   <label className="admin-field"><span>Designation</span><input value={testimonialEdit.designation} onChange={(event) => setTestimonialEdit((current) => ({ ...current, designation: event.target.value }))} /></label>
@@ -1034,7 +1306,8 @@ export function TestimonialsManagement() {
                 <>
               <dl className="admin-detail-list">
                 <div><dt>Name</dt><dd>{selected.name}</dd></div>
-                {selected.email ? <div><dt>Email</dt><dd>{selected.email}</dd></div> : null}
+                <div><dt>Email</dt><dd>{selected.email || "Not provided"}</dd></div>
+                <div><dt>Phone</dt><dd>{selected.phone || "Not provided"}</dd></div>
                 {selected.title ? <div><dt>Title</dt><dd>{selected.title}</dd></div> : null}
                 {selected.company ? <div><dt>Company</dt><dd>{selected.company}</dd></div> : null}
                 {selected.designation ? <div><dt>Designation</dt><dd>{selected.designation}</dd></div> : null}
@@ -1044,7 +1317,7 @@ export function TestimonialsManagement() {
                 <div><dt>Consent status</dt><dd><StatusBadge status={selected.consentStatus} /></dd></div>
                 <div><dt>Identity publication consent</dt><dd>{selected.identityPublicationConsent ? "Granted" : "Not granted"}</dd></div>
                 {selected.imagePath || selected.photoPublicationConsent || (selected.mediaSubmitted && selected.format === "written") ? <div><dt>Customer image consent</dt><dd>{selected.photoPublicationConsent ? "Granted" : "Not granted"}</dd></div> : null}
-                <div><dt>Approval status</dt><dd><StatusBadge status={selected.approvalStatus} /></dd></div>
+                <div><dt>Publication status</dt><dd><StatusBadge status={selected.approvalStatus === "Approved" ? "Published" : selected.approvalStatus} /></dd></div>
                 {selected.decisionAt ? <div><dt>Decision date</dt><dd>{displayDate(selected.decisionAt)}</dd></div> : null}
                 {selected.rejectionReason ? <div className="admin-detail-message"><dt>Rejection reason</dt><dd>{selected.rejectionReason}</dd></div> : null}
                 {selected.notificationStatus ? <div><dt>Notification status</dt><dd><StatusBadge status={selected.notificationStatus} /></dd></div> : null}
@@ -1055,11 +1328,23 @@ export function TestimonialsManagement() {
                     <dd><Image src={safeVideoUrl(selected.imageUrl)} alt={`${selected.name} testimonial`} width={96} height={96} unoptimized className="admin-testimonial-image-preview" /></dd>
                   </div>
                 ) : null}
-                {selected.videoUrl && safeVideoUrl(selected.videoUrl) ? (
+                {selectedVideoUrl ? (
                   <div className="admin-detail-message">
                     <dt>Video preview</dt>
                     <dd>
-                      <video src={safeVideoUrl(selected.videoUrl)} controls preload="metadata" playsInline className="video-preview" />
+                      <video
+                        key={`${selected.id}-${selected.videoPath || selected.videoUrl}`}
+                        src={selectedVideoUrl}
+                        controls
+                        preload="metadata"
+                        playsInline
+                        className="video-preview"
+                        onError={() => setVideoPlaybackError({
+                          id: selected.id,
+                          message: "Video could not be loaded. Try reopening the details; the file may use a format this browser cannot play.",
+                        })}
+                      />
+                      {videoPlaybackError?.id === selected.id ? <small role="alert">{videoPlaybackError.message}</small> : null}
                       {selected.videoSource ? <small>{selected.videoSource === "recorded" ? "Recorded by the customer" : selected.videoSource === "url" ? "Provided as a video URL" : "Uploaded video"}</small> : null}
                     </dd>
                   </div>
@@ -1073,16 +1358,7 @@ export function TestimonialsManagement() {
               </dl>
               <div className="admin-moderation-actions">
                 <button type="button" className="admin-button admin-button-secondary" onClick={() => {
-                  setTestimonialEdit({
-                    name: selected.name, email: selected.email || "", title: selected.title || "",
-                    company: selected.company || "", designation: selected.designation || "",
-                    service: selected.service || "", text: selected.text, internalNotes: selected.internalNotes || "",
-                    format: selected.format === "video" ? "video" : "written",
-                    photoPublicationConsent: selected.photoPublicationConsent === true,
-                    imagePath: selected.imagePath || "", imageUrl: selected.imageUrl || "",
-                    videoPath: selected.videoPath || "", videoUrl: selected.videoUrl || "",
-                    videoSource: selected.videoSource || (selected.videoUrl ? "url" : ""),
-                  });
+                  prepareTestimonialEdit(selected);
                   setEditingTestimonial(true);
                 }}>Edit Testimonial</button>
                 {!selected.sourceDefined ? (
@@ -1102,20 +1378,25 @@ export function TestimonialsManagement() {
                     {status}
                   </button>
                 )) : null}
-                {selected.approvalStatus === "Approved" ? (
+                {selected.approvalStatus !== "Archived" ? (
                   <button type="button" className="admin-button admin-button-secondary" onClick={() => updateApproval(selected, "Archived")}>Archive</button>
                 ) : null}
                 {selected.approvalStatus === "Archived" ? (
                   <button type="button" className="admin-button admin-button-secondary" onClick={() => updateApproval(selected, "Approved")}>Restore Approved</button>
                 ) : null}
-                {selected.notificationStatus === "failed" ? (
+                {selected.notificationStatus === "failed" ||
+                (!selected.notificationStatus && (selected.approvalStatus === "Approved" || selected.approvalStatus === "Rejected")) ? (
                   <button
                     type="button"
                     className="admin-button"
                     disabled={retryingNotificationId === selected.id}
                     onClick={() => void retryNotification(selected)}
                   >
-                    {retryingNotificationId === selected.id ? "Retrying…" : "Retry email notification"}
+                    {retryingNotificationId === selected.id
+                      ? "Sending…"
+                      : selected.notificationStatus === "failed"
+                        ? "Retry email notification"
+                        : "Send email notification"}
                   </button>
                 ) : null}
               </div>
@@ -1179,6 +1460,14 @@ export function TestimonialsManagement() {
           </div>
         </AccessibleDialog>
       ) : null}
-    </>
+      {selectedEmailTestimonial ? (
+        <TestimonialEmailDialog
+          key={selectedEmailTestimonial.id}
+          testimonial={selectedEmailTestimonial}
+          onClose={() => setEmailTestimonialId(null)}
+          onSend={(subject, message, recipientEmail, attachments) => sendTestimonialEmail(selectedEmailTestimonial.id, subject, message, recipientEmail, attachments)}
+        />
+      ) : null}
+    </div>
   );
 }

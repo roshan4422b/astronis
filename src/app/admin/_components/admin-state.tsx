@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useMemo, useSyncExternalStore } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import type { Dispatch, ReactNode, SetStateAction } from "react";
 import type { EnquiryStatus, TestimonialApprovalStatus, TestimonialConsentStatus } from "../admin-data";
 
@@ -29,6 +30,7 @@ export type AdminEnquiry = {
   subject: string;
   date: string;
   status: EnquiryStatus;
+  followUpDate?: string;
   company: string;
   formType: string;
   message: string;
@@ -51,6 +53,7 @@ export type AdminTestimonial = {
   consentStatus: TestimonialConsentStatus;
   approvalStatus: TestimonialApprovalStatus;
   email?: string;
+  phone?: string;
   title?: string;
   internalNotes?: string;
   identityPublicationConsent?: boolean;
@@ -94,10 +97,17 @@ export type AdminContentRecord = {
   featuredImage?: string;
   designation: string;
   expertise: string;
+  state: string;
+  country: string;
   education: string;
   enrolment: string;
+  credentials: string;
+  linkedinProfile: string;
+  twitterProfile: string;
   jurisdiction: string;
   imagePlaceholder: string;
+  email: string;
+  phone: string;
 };
 
 export type AdminEditableContentRecord = Omit<AdminContentRecord, "sectionType"> & {
@@ -153,6 +163,7 @@ type EnquiryRow = {
   subject: string;
   created_at: string;
   status: EnquiryStatus;
+  follow_up_date?: string | null;
   company: string;
   form_type: string;
   message: string;
@@ -161,6 +172,33 @@ type EnquiryRow = {
   updated_at: string | null;
 };
 const text = (value: unknown) => typeof value === "string" ? value : "";
+
+async function readAdminApiResponse(response: Response, endpoint: string) {
+  const contentType = response.headers.get("content-type") || "unknown content type";
+  const body = await response.text();
+  let payload: Record<string, unknown>;
+  try {
+    const parsed: unknown = JSON.parse(body);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      throw new Error("Invalid response shape");
+    }
+    payload = parsed as Record<string, unknown>;
+  } catch {
+    const redirectedTo = response.url ? new URL(response.url).pathname : "";
+    const redirectNote = redirectedTo && redirectedTo !== endpoint ? ` Redirected to ${redirectedTo}.` : "";
+    throw new Error(
+      `${endpoint} returned a non-JSON response (HTTP ${response.status}, ${contentType}).${redirectNote} Check the Admin sign-in state and local server logs.`,
+    );
+  }
+  if (!response.ok) {
+    throw new Error(
+      typeof payload.error === "string"
+        ? `${endpoint} (HTTP ${response.status}): ${payload.error}`
+        : `${endpoint} returned HTTP ${response.status}.`,
+    );
+  }
+  return payload;
+}
 
 const initialSnapshot: AdminSnapshot = {
   sidebarCollapsed: false,
@@ -237,7 +275,10 @@ function setContentRecords(value: SetStateAction<AdminContentRecord[]>) {
 
 export function AdminStateProvider({ children }: { children: ReactNode }) {
   const state = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const pathname = usePathname();
+  const router = useRouter();
   useEffect(() => {
+    if (pathname === "/admin/login") return;
     let active = true;
     const load = async () => {
       try {
@@ -245,16 +286,44 @@ export function AdminStateProvider({ children }: { children: ReactNode }) {
           fetch("/api/admin/data?collection=all", { cache: "no-store" }),
           fetch("/api/admin/data?collection=enquiries", { cache: "no-store" }),
         ]);
-        const contentPayload = await contentResponse.json();
-        const enquiryPayload = await enquiryResponse.json();
-        if (!contentResponse.ok) throw new Error(contentPayload.error || "Could not load CMS content.");
-        if (!enquiryResponse.ok) throw new Error(enquiryPayload.error || "Could not load enquiries.");
+        const contentPayload = await readAdminApiResponse(contentResponse, "/api/admin/data?collection=all");
+        const enquiryPayload = await readAdminApiResponse(enquiryResponse, "/api/admin/data?collection=enquiries");
         if (!active) return;
         const contentRows: CmsRow[] = Array.isArray(contentPayload.records) ? contentPayload.records : [];
         const toStatus = (status: string) => status === "published" ? "Published" : status === "archived" ? "Archived" : "Draft";
         const validCollections: AdminContentSection[] = ["pages", "services", "industries", "professionals", "global-presence", "technology"];
-        const contentRecords: AdminContentRecord[] = contentRows.filter((row) => validCollections.includes(row.collection as AdminContentSection))
-          .map((row) => ({ ...row.data, id: row.id, sourceDefined: row.source_defined === true || row.data.sourceDefined === true, sectionType: row.collection as AdminContentSection, title: text(row.data.title), slug: row.slug, sourcePath: text(row.data.sourcePath), category: text(row.data.category), status: toStatus(row.status), updated: row.updated_at ?? "", description: text(row.data.description), content: text(row.data.content), seoTitle: text(row.data.seoTitle), seoDescription: text(row.data.seoDescription), featuredImage: text(row.data.featuredImage), designation: text(row.data.designation), expertise: text(row.data.expertise), education: text(row.data.education), enrolment: text(row.data.enrolment), jurisdiction: text(row.data.jurisdiction), imagePlaceholder: text(row.data.imagePlaceholder) }));
+        const contentRecords: AdminContentRecord[] = contentRows
+          .filter((row) => validCollections.includes(row.collection as AdminContentSection))
+          .map((row) => ({
+            ...row.data,
+            id: row.id,
+            sourceDefined: row.source_defined === true || row.data.sourceDefined === true,
+            sectionType: row.collection as AdminContentSection,
+            title: text(row.data.title),
+            slug: row.slug,
+            sourcePath: text(row.data.sourcePath),
+            category: text(row.data.category),
+            status: toStatus(row.status),
+            updated: row.updated_at ?? "",
+            description: text(row.data.description),
+            content: text(row.data.content),
+            seoTitle: text(row.data.seoTitle),
+            seoDescription: text(row.data.seoDescription),
+            featuredImage: text(row.data.featuredImage),
+            designation: text(row.data.designation),
+            expertise: text(row.data.expertise),
+            state: text(row.data.state),
+            country: text(row.data.country),
+            education: text(row.data.education),
+            enrolment: text(row.data.enrolment),
+            credentials: text(row.data.credentials),
+            linkedinProfile: text(row.data.linkedinProfile),
+            twitterProfile: text(row.data.twitterProfile),
+            jurisdiction: text(row.data.jurisdiction),
+            imagePlaceholder: text(row.data.imagePlaceholder),
+            email: text(row.data.email),
+            phone: text(row.data.phone),
+          }));
         const insights: AdminInsight[] = contentRows.filter((row) => row.collection === "insights").map((row) => ({
           id: row.id, sourceDefined: row.source_defined === true || row.data.sourceDefined === true, title: text(row.data.title), slug: row.slug, category: text(row.data.category), description: text(row.data.description),
           content: text(row.data.content), author: text(row.data.author), status: toStatus(row.status), updatedAt: row.updated_at ?? "",
@@ -265,6 +334,7 @@ export function AdminStateProvider({ children }: { children: ReactNode }) {
         }));
         const testimonials: AdminTestimonial[] = contentRows.filter((row) => row.collection === "testimonials").map((row) => ({
           id: row.id, sourceDefined: row.source_defined === true || row.data.sourceDefined === true, name: text(row.data.name), email: text(row.data.email), title: text(row.data.title),
+          phone: text(row.data.phone),
           text: text(row.data.text), excerpt: text(row.data.excerpt), company: text(row.data.company), designation: text(row.data.designation), service: text(row.data.service), date: row.created_at ?? "",
           consentStatus: row.data.consent === true && row.data.identityPublicationConsent === true ? "Granted" : "Not granted",
           approvalStatus: row.status === "published" || row.status === "approved" ? "Approved" : row.status === "rejected" ? "Rejected" : row.status === "archived" ? "Archived" : "Pending",
@@ -285,7 +355,7 @@ export function AdminStateProvider({ children }: { children: ReactNode }) {
         const enquiryRows: EnquiryRow[] = Array.isArray(enquiryPayload.records) ? enquiryPayload.records : [];
         const enquiries: AdminEnquiry[] = enquiryRows.map((row) => ({
           id: row.id, name: row.name, email: row.email, subject: row.subject, date: row.created_at,
-          status: row.status, company: row.company, formType: row.form_type, message: row.message,
+          status: row.status, followUpDate: row.follow_up_date || "", company: row.company, formType: row.form_type, message: row.message,
           phone: text(row.data.phone), internalNotes: row.internal_notes, data: row.data, updatedAt: row.updated_at ?? "",
         }));
         snapshot = {
@@ -301,6 +371,11 @@ export function AdminStateProvider({ children }: { children: ReactNode }) {
         notify();
       } catch (error) {
         if (!active) return;
+        const message = error instanceof Error ? error.message : "";
+        if (/HTTP 401/.test(message) || /Authentication required/.test(message)) {
+          router.replace("/admin/login");
+          return;
+        }
         snapshot = {
           ...snapshot,
           loadState: "error",
@@ -312,7 +387,7 @@ export function AdminStateProvider({ children }: { children: ReactNode }) {
     };
     void load();
     return () => { active = false; };
-  }, []);
+  }, [pathname, router]);
   const value = useMemo(
     () => ({ ...state, setSidebarCollapsed, setFeedback, setInsights, setEnquiries, setTestimonials, setContentRecords }),
     [state],

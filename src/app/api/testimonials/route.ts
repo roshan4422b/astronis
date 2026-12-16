@@ -16,6 +16,7 @@ import {
   uploadTestimonialMedia,
 } from "@/lib/testimonial-media.server";
 import { SupabaseServiceConfigurationError } from "@/lib/supabase/service";
+import { isSameOriginRequest } from "@/lib/request-origin";
 
 function hasValidMediaSignature(type: string, bytes: Uint8Array) {
   if (type === "image/jpeg") return bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
@@ -28,8 +29,7 @@ function hasValidMediaSignature(type: string, bytes: Uint8Array) {
 }
 
 export async function POST(request: Request) {
-  const origin = request.headers.get("origin");
-  if (origin && origin !== new URL(request.url).origin)
+  if (!isSameOriginRequest(request))
     return Response.json(
       { message: "This request is not permitted." },
       { status: 403 },
@@ -66,7 +66,8 @@ export async function POST(request: Request) {
     ["name", "email", "company", "designation", "phone", "service"].some(
       (k) => get(k).length > 200,
     ) ||
-    get("message").length > 180
+    get("title").length > 160 ||
+    get("message").length > (format === "written" ? 180 : 5000)
   )
     return Response.json(
       {
@@ -81,7 +82,8 @@ export async function POST(request: Request) {
       { status: 400 },
     );
   const video = data.get("video"),
-    photo = data.get("photo");
+    photo = data.get("photo"),
+    thumbnail = data.get("thumbnail");
   if (
     format === "video" &&
     (!(video instanceof File) ||
@@ -172,6 +174,7 @@ export async function POST(request: Request) {
   const uploadedPaths: string[] = [];
   let imagePath = "";
   let videoPath = "";
+  let thumbnailPath = "";
   const cleanupUploadedMedia = async () => {
     if (!uploadedPaths.length) return;
     const { error } = await serviceClient.storage.from(testimonialMediaBucket).remove(uploadedPaths);
@@ -199,6 +202,15 @@ export async function POST(request: Request) {
       videoPath = await uploadTestimonialMedia(serviceClient, video, submissionId);
       uploadedPaths.push(videoPath);
     }
+    if (thumbnail instanceof File && thumbnail.size) {
+      const thumbnailBytes = new Uint8Array(await thumbnail.arrayBuffer());
+      if (!hasValidMediaSignature("image/jpeg", thumbnailBytes)) {
+        await cleanupUploadedMedia();
+        return Response.json({ message: "The generated thumbnail is invalid." }, { status: 415 });
+      }
+      thumbnailPath = await uploadTestimonialMedia(serviceClient, thumbnail, submissionId);
+      uploadedPaths.push(thumbnailPath);
+    }
   } catch (error) {
     await cleanupUploadedMedia();
     console.error("[testimonials] Private media upload failed.", {
@@ -211,6 +223,7 @@ export async function POST(request: Request) {
   }
   if (imagePath) data.set("imagePath", imagePath);
   if (videoPath) data.set("videoPath", videoPath);
+  if (thumbnailPath) data.set("thumbnailPath", thumbnailPath);
   const videoSource = videoPath
     ? get("videoSource") === "recorded" ? "recorded" : "uploaded"
     : "";
@@ -218,13 +231,16 @@ export async function POST(request: Request) {
   const testimonial = {
     name: get("name"),
     email: get("email"),
+    phone: get("phone"),
     company: get("company"),
     designation: get("designation"),
     service: get("service"),
+    title: get("title"),
     rating: Number(get("rating")),
     format,
     text: get("message"),
     excerpt: get("message").slice(0, 240),
+    submittedAt: consentAcceptedAt,
     consent: true,
     identityPublicationConsent: get("identityPublicationConsent") === "yes",
     consentAcceptedAt,
@@ -234,6 +250,7 @@ export async function POST(request: Request) {
     photoPublicationConsent: get("photoPublicationConsent") === "yes",
     imagePath,
     videoPath,
+    thumbnailPath,
     videoSource,
     mediaSubmitted: Boolean((video instanceof File && video.size) || (photo instanceof File && photo.size)),
   };

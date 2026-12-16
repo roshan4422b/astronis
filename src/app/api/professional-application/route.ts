@@ -56,25 +56,34 @@ export async function POST(request: Request) {
 
   const declaredLength = Number(request.headers.get("content-length") || 0);
   const limit = fileLimit();
-  if (declaredLength > limit + 1024 * 1024) return response("The application upload is too large.", 413);
+  if (declaredLength > limit + 6 * 1024 * 1024) return response("The application upload is too large.", 413);
   let form: FormData;
   try { form = await request.formData(); } catch { return response("The application could not be read. Please try again.", 400); }
   if (form.get("website")) return response("The application could not be accepted.", 400);
   const raw = form.get("application");
   const cv = form.get("cv");
+  const profilePhoto = form.get("profilePhoto");
   if (typeof raw !== "string" || !(cv instanceof File)) return response("Complete the required application fields and attach your CV.", 400);
+  if (profilePhoto !== null) {
+    if (!(profilePhoto instanceof File) || profilePhoto.size < 1 || profilePhoto.size > 5 * 1024 * 1024 || !["image/jpeg", "image/png", "image/webp"].includes(profilePhoto.type)) return response("Upload a JPG, PNG or WEBP profile photo no larger than 5 MB.", 400);
+    const signature = new Uint8Array(await profilePhoto.slice(0, 12).arrayBuffer());
+    const validImage = profilePhoto.type === "image/jpeg" ? signature[0] === 0xff && signature[1] === 0xd8 && signature[2] === 0xff
+      : profilePhoto.type === "image/png" ? signature.slice(0, 8).join(",") === "137,80,78,71,13,10,26,10"
+      : new TextDecoder().decode(signature.slice(0, 4)) === "RIFF" && new TextDecoder().decode(signature.slice(8, 12)) === "WEBP";
+    if (!validImage) return response("The profile photo is not a valid JPG, PNG or WEBP image.", 400);
+  }
 
   let app: Record<string, unknown>;
   try { app = JSON.parse(raw) as Record<string, unknown>; } catch { return response("Application details are invalid.", 400); }
   const applicant = app.applicant as Record<string, unknown> | undefined;
   const categoryData = app.category as { code?: string } | undefined;
-  const hierarchyData = app.hierarchy as { code?: string } | undefined;
+  const hierarchyData = app.hierarchy as { code?: string; label?: string } | undefined;
   const positionData = app.position as { code?: string } | undefined;
   const categoryCode = categoryData?.code as CategoryCode;
   const hierarchyCode = hierarchyData?.code || "";
   const category = categories.find((item) => item.code === categoryCode);
-  const hierarchy = hierarchiesFor(categoryCode).find((item) => item.code === hierarchyCode);
-  const position = positionsFor(categoryCode, hierarchyCode).find((item) => item.code === positionData?.code);
+  const hierarchy = hierarchiesFor(categoryCode).find((item) => item.code === hierarchyCode && item.label === hierarchyData?.label);
+  const position = hierarchy ? positionsFor(categoryCode, hierarchy.value).find((item) => item.code === positionData?.code) : undefined;
   if (!category || !hierarchy || !position) return response("Select a valid category, hierarchy and position.", 400);
   if (!validText(applicant?.fullName, 120) || !validText(applicant?.email, 180) || !/^\S+@\S+\.\S+$/.test(String(applicant?.email))) return response("Enter a valid name and email address.", 400);
 
@@ -99,7 +108,7 @@ export async function POST(request: Request) {
   const marketCountry = market?.countryCode ? countries.find((entry) => entry.code === market.countryCode) : undefined;
   if (categoryCode === "GN" && !marketCountry) return response("Select the market for this network application.", 400);
   const selectedEngagement = app.engagement as { code?: string } | undefined;
-  const engagement = engagementOptions(categoryCode, position, process.env.PROFESSIONAL_INTERN_RECRUITMENT_OPEN === "true").find((entry) => entry.code === selectedEngagement?.code);
+  const engagement = engagementOptions(process.env.PROFESSIONAL_INTERN_RECRUITMENT_OPEN === "true").find((entry) => entry.code === selectedEngagement?.code);
   if (!engagement) return response("Select a valid engagement type.", 400);
   const profileUrl = app.professionalProfileUrl;
   if (profileUrl !== undefined) {
@@ -115,6 +124,11 @@ export async function POST(request: Request) {
       String(applicant?.email),
       String(form.get("captchaToken") || "").trim(),
       String(form.get("emailVerificationToken") || "").trim(),
+      {
+        allowTestToken: true,
+        allowProxyHostnames: true,
+        exposeRetryableCaptchaFailure: true,
+      },
     ),
   );
   if (verificationResponse) return verificationResponse;
@@ -145,6 +159,7 @@ export async function POST(request: Request) {
       engagement: { code: engagement.code, label: engagement.label },
     },
     cv: { filename, mediaType: cv.type, size: cv.size, base64: Buffer.from(await cv.arrayBuffer()).toString("base64") },
+    profilePhoto: profilePhoto instanceof File ? { filename: profilePhoto.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-120) || "profile-photo", mediaType: profilePhoto.type, size: profilePhoto.size, base64: Buffer.from(await profilePhoto.arrayBuffer()).toString("base64") } : undefined,
   };
   try {
     const upstream = await fetch(webhookUrl, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify(payload), signal: AbortSignal.timeout(20_000), cache: "no-store" });

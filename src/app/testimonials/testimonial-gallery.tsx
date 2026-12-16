@@ -19,8 +19,8 @@ export default function TestimonialGallery({
   const cmsIds = new Set(cmsTestimonials.map((item) => item.id));
   const suppressedIds = new Set(suppressedSourceIds);
   const approved = [
-    ...testimonials.filter((item) => !cmsIds.has(item.id) && !suppressedIds.has(item.id)),
     ...cmsTestimonials,
+    ...testimonials.filter((item) => !cmsIds.has(item.id) && !suppressedIds.has(item.id)),
   ]
     .filter((item) => item.status === "approved" && item.publicationConsent);
 
@@ -44,7 +44,9 @@ export default function TestimonialGallery({
         <Heading title="Voices of Trust. Stories of Impact." text="Hear from the businesses, professionals and organisations we support." />
         <div className="testimonial-columns">
           {["Written Testimonials", "Video Testimonials"].map((title, index) => {
-            const items = approved.filter((item) => index ? !!item.videoUrl : !!item.quote);
+            const items = approved.filter((item) => index
+              ? Boolean(item.videoUrl)
+              : !item.videoUrl && Boolean(item.quote));
             return (
               <div key={title}>
                 <h3 className="testimonial-column-title">{title}</h3>
@@ -58,6 +60,25 @@ export default function TestimonialGallery({
                         height={52}
                         className="testimonial-customer-image"
                       />
+                    ) : (
+                      <span className="testimonial-customer-placeholder" role="img" aria-label={`${item.name} profile image unavailable`}>
+                        <Icon name="user" />
+                      </span>
+                    )}
+                    {index && item.videoUrl ? (
+                      <button
+                        type="button"
+                        className="testimonial-video-thumbnail"
+                        onClick={() => setSelected(item)}
+                        aria-label={`Watch ${item.name}'s video testimonial`}
+                      >
+                        {item.thumbnailUrl ? (
+                          <Image src={item.thumbnailUrl} alt="" fill sizes="(max-width: 600px) 100vw, 50vw" unoptimized />
+                        ) : (
+                          <video src={item.videoUrl} preload="metadata" muted playsInline aria-hidden="true" />
+                        )}
+                        <span className="testimonial-video-play"><Icon name="play" /></span>
+                      </button>
                     ) : null}
                     <h3>{item.name}</h3>
                     <p>{[item.designation, item.company].filter(Boolean).join(" · ")}</p>

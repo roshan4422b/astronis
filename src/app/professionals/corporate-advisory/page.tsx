@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Image from "../../_components/asset-image";
 import Icon from "../../_components/icon";
-import { professionals } from "../leadership";
+import { getPublicProfessionals } from "@/lib/cms/professionals";
 import ProfessionalDirectory from "./professional-directory";
 import styles from "./corporate-advisory.module.css";
 
@@ -32,7 +32,8 @@ const regulators = [
   ["globe", "CBIC", "Central Board of Indirect Taxes & Customs"], ["scale", "FSSAI", "Food Safety and Standards Authority of India"],
 ] as const;
 
-export default function CorporateAdvisoryProfessionals() {
+export default async function CorporateAdvisoryProfessionals() {
+  const professionals = await getPublicProfessionals();
   return <div className={styles.page}>
     <section className={styles.hero} aria-labelledby="corporate-title"><Image src="/corporate-regulatory-hero.png" alt="" fill preload sizes="100vw" /><div className={`container ${styles.heroInner}`}><span className={styles.eyebrow}>Corporate & regulatory professionals</span><h1 id="corporate-title">Navigate Regulation.<br />Enable Growth.</h1><p>Our corporate and regulatory professionals advise businesses on complex legal, regulatory and compliance matters with a practical, solution-oriented approach.</p><div className={styles.heroActions}><a href="#find" className={styles.button}>Find a Professional <Icon name="arrow" /></a><Link href="/services/corporate-advisory" className={styles.outlineButton}>Our Corporate Advisory Services</Link></div><a className={styles.heroNote} href="#expertise-title"><Icon name="shield" /><span>Compliance<br />Structure<br />Strategy<br />Opportunity</span><small>Explore our expertise <Icon name="arrow" /></small></a></div></section>
     <main>

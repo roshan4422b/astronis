@@ -1,11 +1,55 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
+import { getSupabaseQueryErrorDiagnostics } from "../src/lib/supabase/query-diagnostics.ts";
 
 process.env.UPSTASH_REDIS_REST_URL = "https://redis.test";
 process.env.UPSTASH_REDIS_REST_TOKEN = "test-token";
 process.env.EMAIL_OTP_SECRET = "test-only-signing-secret-with-at-least-32-characters";
 process.env.TURNSTILE_SECRET_KEY = "test-turnstile-secret";
+
+test("classifies Supabase booking lookup failures without logging provider messages", () => {
+  assert.deepEqual(getSupabaseQueryErrorDiagnostics("42P01"), {
+    code: "42P01",
+    missingTable: true,
+    missingColumn: false,
+    permissionDenied: false,
+  });
+  assert.deepEqual(getSupabaseQueryErrorDiagnostics("PGRST204"), {
+    code: "PGRST204",
+    missingTable: false,
+    missingColumn: true,
+    permissionDenied: false,
+  });
+  assert.deepEqual(getSupabaseQueryErrorDiagnostics("42501"), {
+    code: "42501",
+    missingTable: false,
+    missingColumn: false,
+    permissionDenied: true,
+  });
+  assert.deepEqual(getSupabaseQueryErrorDiagnostics("token=secret"), {
+    code: "unknown",
+    missingTable: false,
+    missingColumn: false,
+    permissionDenied: false,
+  });
+});
+
+test("passes professional state and country through to the homepage team cards", async () => {
+  const [homeProfessionals, professionalsPage, leadership, publicContentMigration] = await Promise.all([
+    readFile(new URL("../src/app/home/professionals.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/app/professionals/page.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/app/professionals/leadership.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../supabase/migrations/202612150001_expose_professional_locations.sql", import.meta.url), "utf8"),
+  ]);
+  assert.match(homeProfessionals, /getProfessionalLocation\(item\.data\.state,\s*item\.data\.country,\s*sourceLocations\.get\(item\.slug\)\)/);
+  assert.match(professionalsPage, /getProfessionalLocation\(item\.data\.state,\s*item\.data\.country,\s*sourceLocations\.get\(item\.slug\)\)/);
+  assert.match(leadership, /export function getProfessionalLocation\(state: unknown, country: unknown, fallback = ""\)/);
+  assert.match(leadership, /p\.location\s*&&\s*<small className=\{styles\.professionalLocation\}>\{p\.location\}<\/small>/);
+  const professionalProjection = publicContentMigration.split("when 'professionals' then")[1]?.split("when 'global-presence' then")[0] || "";
+  assert.match(professionalProjection, /'state', case when pg_catalog\.jsonb_typeof\(content\.data->'state'\) = 'string'/);
+  assert.match(professionalProjection, /'country', case when pg_catalog\.jsonb_typeof\(content\.data->'country'\) = 'string'/);
+});
 
 const entries = new Map();
 const realNow = Date.now;
@@ -72,9 +116,15 @@ globalThis.fetch = async (input, init = {}) => {
   if (url === "https://challenges.cloudflare.com/turnstile/v0/siteverify") {
     const body = new URLSearchParams(String(init.body));
     const token = body.get("response");
+    const secret = body.get("secret");
+    const officialTestToken = token === "XXXX.DUMMY.TOKEN.XXXX" &&
+      secret === "1x0000000000000000000000000000000AA";
     return Response.json({
-      success: token === "valid-captcha" || token === "foreign-host-token",
-      hostname: token === "foreign-host-token" ? "untrusted.example" : "astronis.test",
+      success: token === "valid-captcha" || token === "foreign-host-token" || officialTestToken,
+      hostname: officialTestToken ? "example.com"
+        : token === "foreign-host-token" ? "untrusted.example"
+          : token === "production-host-captcha" ? "www.astronisglobal.com"
+            : "astronis.test",
       "error-codes": token === "invalid-captcha"
         ? ["invalid-input-response"]
         : token === "expired-captcha"
@@ -94,14 +144,54 @@ const {
   sendEmailOtp,
   verifyEmailOtp,
   verifyTurnstile,
+  verifyTurnstileResult,
+  isTurnstileTestMode,
   createVerifiedTestimonialEmailProof,
   isVerifiedTestimonialEmail,
 } = await import("../src/lib/form-verification.server.ts");
 const { getFormVerification } = await import("../src/lib/form-verification.client.ts");
+const { isSameOriginRequest } = await import("../src/lib/request-origin.ts");
 const {
   isSupportedTestimonialVideoUrl,
   isTestimonialMediaPath,
 } = await import("../src/lib/testimonial-media.ts");
+const { getCountryDisplayName } = await import("../src/lib/country-display-name.ts");
+
+test("renders stable English calling-code country names", () => {
+  assert.equal(getCountryDisplayName("Falkland Islands (Islas Malvinas)", "fk"), "Falkland Islands");
+  assert.equal(
+    getCountryDisplayName("Congo (DRC) (Jamhuri ya Kidemokrasia ya Kongo)", "cd"),
+    "Congo (DRC)",
+  );
+  assert.equal(getCountryDisplayName("Congo (Republic) (Congo-Brazzaville)", "cg"), "Congo (Republic)");
+});
+
+test("same-origin validation accepts the public host behind local and forwarded hosts only", () => {
+  const request = (url, origin, headers = {}) => new Request(url, {
+    headers: { origin, ...headers },
+  });
+
+  assert.equal(isSameOriginRequest(request(
+    "http://localhost:3000/api/verification/send-enquiry-otp",
+    "http://localhost:3000",
+  )), true);
+  assert.equal(isSameOriginRequest(request(
+    "http://localhost:3000/api/verification/send-enquiry-otp",
+    "http://127.0.0.1:3000",
+    { host: "127.0.0.1:3000" },
+  )), true);
+  assert.equal(isSameOriginRequest(request(
+    "http://internal:3000/api/verification/send-enquiry-otp",
+    "https://preview.example",
+    { host: "internal:3000", "x-forwarded-host": "preview.example", "x-forwarded-proto": "https" },
+  )), true);
+  assert.equal(isSameOriginRequest(request(
+    "http://localhost:3000/api/verification/send-enquiry-otp",
+    "https://attacker.example",
+    { host: "localhost:3000" },
+  )), false);
+  assert.equal(isSameOriginRequest(new Request("http://localhost:3000/api/verification/send-enquiry-otp")), true);
+});
 
 test("public testimonial persistence is OTP-gated and unavailable to anonymous database inserts", async () => {
   const [route, form, otpComponent, sendOtpRoute, verifyOtpRoute, migration] = await Promise.all([
@@ -121,7 +211,15 @@ test("public testimonial persistence is OTP-gated and unavailable to anonymous d
   assert.match(route, /await consumeEmailVerification\(get\("email"\), get\("emailVerificationToken"\)\)/);
   assert.doesNotMatch(route, /consumeFormVerification|captchaToken/);
   assert.match(form, /<EmailOtpVerification captchaDisplayOnly onVerificationChange=\{setEmailVerified\} \/>/);
-  assert.match(form, /disabled=\{busy \|\| recording \|\| !emailVerified \|\| !formValid\}/);
+  assert.match(form, /disabled=\{busy \|\| recording \|\| cameraStarting \|\| !emailVerified \|\| !formValid\}/);
+  assert.match(form, /async function openRecorder\(\)/);
+  assert.match(form, /function startRecording\(\)/);
+  assert.match(form, /Start Recording/);
+  assert.match(form, /Pause Recording/);
+  assert.match(form, /Resume Recording/);
+  assert.match(form, /Stop Recording/);
+  const recorderOpening = form.slice(form.indexOf("async function openRecorder()"), form.indexOf("function startRecording()"));
+  assert.doesNotMatch(recorderOpening, /\.start\(/);
   assert.doesNotMatch(form, /captchaToken/);
   assert.match(route, /missingConfiguration/);
   assert.match(route, /"NEXT_PUBLIC_SUPABASE_URL"/);
@@ -131,9 +229,10 @@ test("public testimonial persistence is OTP-gated and unavailable to anonymous d
   assert.match(form, /request\.open\("POST", new URL\("\/api\/testimonials", window\.location\.origin\)\.toString\(\)\)/);
   assert.match(otpComponent, /fetch\(new URL\("\/api\/verification\/send-enquiry-otp", window\.location\.origin\)/);
   assert.match(otpComponent, /fetch\(new URL\("\/api\/verification\/verify-otp", window\.location\.origin\)/);
-  assert.match(route, /origin !== new URL\(request\.url\)\.origin/);
-  assert.match(sendOtpRoute, /origin !== new URL\(request\.url\)\.origin/);
-  assert.match(verifyOtpRoute, /origin !== new URL\(request\.url\)\.origin/);
+  assert.match(route, /isSameOriginRequest\(request\)/);
+  assert.match(sendOtpRoute, /isSameOriginRequest\(request\)/);
+  assert.match(verifyOtpRoute, /isSameOriginRequest\(request\)/);
+  assert.match(otpComponent, /!\s*captchaDisplayOnly\s*&&\s*\(/);
   assert.match(route, /data\.set\("status", "pending-review"\)/);
   assert.match(route, /serviceClient\.from\("cms_content"\)\.insert\(\{\s*collection: "testimonials"/);
   assert.match(route, /emailVerified: true/);
@@ -170,6 +269,25 @@ test("testimonial ratings and public approved-state projection stay aligned", as
   assert.match(migration, /content\.data->'identityPublicationConsent' = 'true'::jsonb/);
 });
 
+test("public testimonial submissions preserve optional video details and profile image metadata", async () => {
+  const [form, submission, adminUi] = await Promise.all([
+    readFile(new URL("../src/app/testimonials/testimonial-form.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/app/api/testimonials/route.ts", import.meta.url), "utf8"),
+    readFile(new URL("../src/app/admin/_components/admin-engagement.tsx", import.meta.url), "utf8"),
+  ]);
+  assert.match(form, /Testimonial Description \(optional\)/);
+  assert.match(form, /name="photo"/);
+  assert.match(form, /name="photoPublicationConsent"/);
+  assert.match(submission, /phone: get\("phone"\)/);
+  assert.match(submission, /title: get\("title"\)/);
+  assert.match(submission, /submittedAt: consentAcceptedAt/);
+  assert.match(submission, /imagePath,\s*videoPath,/);
+  assert.match(submission, /status: "pending"/);
+  assert.match(adminUi, /options=\{\["All testimonial types", "Text testimonials", "Video testimonials", "Image \/ media"\]\}/);
+  assert.match(adminUi, /selectedVideoUrl = selected\?\.videoPath/);
+  assert.match(adminUi, /selected\.imageUrl/);
+});
+
 test("testimonial decisions require authorized transitions and idempotent email notification", async () => {
   const [adminRoute, notifier, retryRoute, adminUi] = await Promise.all([
     readFile(new URL("../src/app/api/admin/data/route.ts", import.meta.url), "utf8"),
@@ -178,9 +296,11 @@ test("testimonial decisions require authorized transitions and idempotent email 
     readFile(new URL("../src/app/admin/_components/admin-engagement.tsx", import.meta.url), "utf8"),
   ]);
   assert.match(adminRoute, /const auth = await getAuthorizedAdmin\(\)/);
-  assert.match(adminRoute, /currentStatus === "pending" && \(nextStatus === "approved" \|\| nextStatus === "published" \|\| nextStatus === "rejected"\)/);
+  assert.match(adminRoute, /currentStatus === "pending" && \(nextStatus === "approved" \|\| nextStatus === "published" \|\| nextStatus === "rejected" \|\| nextStatus === "archived"\)/);
+  assert.match(adminRoute, /currentStatus === "rejected" && \(nextStatus === "approved" \|\| nextStatus === "published" \|\| nextStatus === "archived"\)/);
   assert.match(adminUi, /pendingDecision\.status === "Approved" \? "published"/);
-  assert.match(adminRoute, /if \(collection === "testimonials"\) \{ revalidatePath\("\/"\); revalidatePath\("\/insights-events"\); \}/);
+  assert.match(adminRoute, /if \(collection === "testimonials"\)/);
+  assert.match(adminRoute, /revalidatePath\("\/testimonials"\)/);
   assert.match(adminRoute, /testimonials: "\/testimonials"/);
   assert.match(adminRoute, /A rejection reason between 3 and 1000 characters is required/);
   assert.match(adminRoute, /moderationDecisionAt: new Date\(\)\.toISOString\(\)/);
@@ -192,7 +312,12 @@ test("testimonial decisions require authorized transitions and idempotent email 
   assert.match(notifier, /Your Testimonial Has Been Approved – Astronis Global/);
   assert.match(notifier, /Update Regarding Your Testimonial – Astronis Global/);
   assert.match(retryRoute, /getAuthorizedAdmin\(\)/);
-  assert.match(retryRoute, /Only a failed notification can be retried/);
+  assert.match(retryRoute, /This notification was already sent/);
+  assert.match(retryRoute, /delivery\?\.delivery_status === "failed" \? \{ retry: true \} : \{\}/);
+  assert.match(retryRoute, /if \(code === "42P01" \|\| code === "PGRST205"\)/);
+  assert.match(retryRoute, /sendTestimonialModerationEmail/);
+  assert.match(adminRoute, /email notification status is unavailable \(\$\{code\}\)/);
+  assert.match(adminUi, /"Send email notification"/);
   assert.match(adminUi, /Reason for rejection/);
   assert.match(adminUi, /Retry email notification/);
 });
@@ -208,11 +333,27 @@ test("admin testimonial records remain visible when notification status lookup f
     adminRoute.indexOf("return NextResponse.json({ records: hydratedRecords"),
   );
   assert.match(notificationLookup, /Notification status query failed/);
-  assert.match(notificationLookup, /warning = "Testimonials loaded/);
+  assert.match(notificationLookup, /warning = `Testimonials loaded/);
   assert.doesNotMatch(notificationLookup, /return errorResponse/);
   assert.match(adminRoute, /return NextResponse\.json\(\{ records: hydratedRecords, \.\.\.\(warning \? \{ warning \} : \{\}\) \}\)/);
   assert.match(adminState, /loadWarning: text\(contentPayload\.warning\)/);
   assert.match(adminWorkspace, /loadState === "ready" && loadWarning/);
+});
+
+test("testimonial moderation email sends even when notification ledger storage is missing", async () => {
+  const [notification, retryRoute, migration] = await Promise.all([
+    readFile(new URL("../src/lib/testimonial-notifications.server.ts", import.meta.url), "utf8"),
+    readFile(new URL("../src/app/api/admin/testimonials/[id]/notification/retry/route.ts", import.meta.url), "utf8"),
+    readFile(new URL("../supabase/migrations/202611060002_ensure_testimonial_notification_storage.sql", import.meta.url), "utf8"),
+  ]);
+
+  assert.match(notification, /isMissingNotificationLedger/);
+  assert.match(notification, /ledgerAvailable = false/);
+  assert.match(notification, /if \(!ledgerAvailable\) return "sent-unrecorded"/);
+  assert.match(retryRoute, /if \(code === "42P01" \|\| code === "PGRST205"\)/);
+  assert.match(retryRoute, /sendTestimonialModerationEmail/);
+  assert.match(migration, /create table if not exists public\.cms_testimonial_notification_deliveries/);
+  assert.match(migration, /enable row level security/);
 });
 
 test("reports missing testimonial Supabase service configuration without exposing credentials", async () => {
@@ -241,23 +382,24 @@ test("reports missing testimonial Supabase service configuration without exposin
   assert.match(route, /await consumeEmailVerification\(get\("email"\), get\("emailVerificationToken"\)\)/);
 });
 
-test("keeps Turnstile visible but non-blocking in testimonial forms", async () => {
+test("keeps Turnstile optional and hides the unverified display-only widget", async () => {
   const [widget, form, sendRoute, verifyRoute] = await Promise.all([
     readFile(new URL("../src/components/TurnstileWidget.tsx", import.meta.url), "utf8"),
     readFile(new URL("../src/app/testimonials/testimonial-form.tsx", import.meta.url), "utf8"),
     readFile(new URL("../src/app/api/verification/send-enquiry-otp/route.ts", import.meta.url), "utf8"),
     readFile(new URL("../src/app/api/verification/verify-otp/route.ts", import.meta.url), "utf8"),
   ]);
-  assert.match(widget, /"expired-callback": \(\) => \{\s*reportError\("The CAPTCHA expired\.[\s\S]*?window\.turnstile\?\.reset\(idRef\.current\)/);
+  assert.match(widget, /"expired-callback": \(\) => \{\s*if \(autoRecover\) cb\.current\(""\);\s*else reportError\("The CAPTCHA expired\.[\s\S]*?window\.turnstile\?\.reset\(idRef\.current/);
   assert.match(form, /<EmailOtpVerification captchaDisplayOnly onVerificationChange=\{setEmailVerified\} \/>/);
   assert.doesNotMatch(form, /captchaToken|CAPTCHA expired/);
   const verification = await readFile(new URL("../src/app/_components/email-otp-verification.tsx", import.meta.url), "utf8");
-  assert.match(verification, /captchaDisplayOnly \? \(\) => \{\} : updateCaptchaToken/);
-  assert.match(verification, /captchaDisplayOnly \? undefined : setStatus/);
+  assert.match(verification, /!\s*captchaDisplayOnly\s*&&\s*\(/);
+  assert.match(verification, /onToken=\{updateCaptchaToken\}/);
+  assert.match(verification, /onError=\{setStatus\}/);
   assert.match(verification, /!captchaDisplayOnly && <input type="hidden" name="captchaToken"/);
-  assert.match(verification, /const captchaRequiredForOtp = !captchaOptional && !captchaDisplayOnly/);
-  assert.match(verification, /captchaRequiredForOtp && !captchaToken/);
-  assert.match(verification, /disabled=\{busy \|\| cooldownLeft > 0 \|\| \(captchaRequiredForOtp && !captchaToken\)\}/);
+  assert.match(verification, /const captchaRequiredForOtp = \(captchaPerRequest \|\| !captchaOptional\) && !captchaDisplayOnly/);
+  assert.match(verification, /captchaRequiredForOtp && !activeCaptchaToken/);
+  assert.match(verification, /disabled=\{busy \|\| cooldownLeft > 0 \|\| \(captchaTokenMissing && captchaMode !== "invisible"\)\}/);
   assert.match(verification, /fetch\(new URL\("\/api\/verification\/send-enquiry-otp", window\.location\.origin\)/);
   assert.match(verification, /JSON\.stringify\(\{ email: nextEmail \}\)/);
   assert.match(sendRoute, /await sendEmailOtp\(email\)/);
@@ -273,12 +415,140 @@ test("keeps Turnstile visible but non-blocking in testimonial forms", async () =
   const [globalEnquiryRoute, applicationRoute, meetingRoute] = await Promise.all([
     readFile(new URL("../src/app/api/global-enquiry/route.ts", import.meta.url), "utf8"),
     readFile(new URL("../src/app/api/professional-application/route.ts", import.meta.url), "utf8"),
-    readFile(new URL("../src/app/api/schedule-meeting/route.ts", import.meta.url), "utf8"),
+    readFile(new URL("../src/app/api/schedule-meeting/order/route.ts", import.meta.url), "utf8"),
   ]);
   for (const route of [globalEnquiryRoute, applicationRoute, meetingRoute]) {
     assert.match(route, /consumeFormVerification\(/);
     assert.match(route, /verificationFailure\(/);
   }
+  const legacyMeetingRoute = await readFile(new URL("../src/app/api/schedule-meeting/route.ts", import.meta.url), "utf8");
+  assert.match(legacyMeetingRoute, /status: 410/);
+  assert.match(legacyMeetingRoute, /require verified online payment/);
+});
+
+test("keeps the professional application widget visible and uses fresh server-validated Turnstile tokens", async () => {
+  const [widget, verification, form, sendRoute, verifyRoute, applicationRoute, captchaConfigRoute, verificationServer, contactForm] = await Promise.all([
+    readFile(new URL("../src/components/TurnstileWidget.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/app/_components/email-otp-verification.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/app/professionals/submit-profile/professional-application-form.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/app/api/professional-application/send-otp/route.ts", import.meta.url), "utf8"),
+    readFile(new URL("../src/app/api/professional-application/verify-otp/route.ts", import.meta.url), "utf8"),
+    readFile(new URL("../src/app/api/professional-application/route.ts", import.meta.url), "utf8"),
+    readFile(new URL("../src/app/api/professional-application/captcha-config/route.ts", import.meta.url), "utf8"),
+    readFile(new URL("../src/lib/form-verification.server.ts", import.meta.url), "utf8"),
+    readFile(new URL("../src/components/forms/HomeEnquiryForm.tsx", import.meta.url), "utf8"),
+  ]);
+
+  assert.match(widget, /mode = "visible"/);
+  assert.match(widget, /testMode = false/);
+  assert.match(widget, /1x00000000000000000000AA/);
+  assert.match(widget, /autoRecover = false/);
+  assert.match(widget, /retry: autoRecover \? "never" : "auto"/);
+  assert.match(widget, /\[100, 300, 600\]\.includes\(errorFamily\)/);
+  assert.match(widget, /automaticRecoveries\.current >= 2/);
+  assert.match(widget, /window\.turnstile\.reset\(widgetId\)/);
+  assert.match(widget, /window\.turnstile\.execute\(widgetId\)/);
+  assert.match(widget, /pending\.resolve\(token\)/);
+  assert.match(widget, /readyCb\.current\?\.\(requestToken\)/);
+  assert.match(verification, /const requestCaptchaForOtp = captchaMode === "invisible" \|\| captchaPerRequest/);
+  assert.match(verification, /requestCaptchaForOtp \? await requestCaptchaToken\(\) : undefined/);
+  assert.match(verification, /captchaPerRequest/);
+  assert.match(verification, /autoRecover=\{captchaPerRequest\}/);
+  assert.match(verification, /sendOtpEndpoint/);
+  assert.match(verification, /verifyOtpEndpoint/);
+  assert.match(verification, /captchaTestModeWidget/);
+  assert.match(verification, /result\.retryable && attempt === 0/);
+  assert.match(verificationServer, /TURNSTILE_SECRET_KEY\)\?\.trim\(\)/);
+  assert.match(verificationServer, /expectedHostnames: \[\.\.\.hostnames\]/);
+  assert.match(verification, /setCaptchaReset\(\(current\) => current \+ 1\)/);
+  assert.match(form, /captchaMode="visible"/);
+  assert.match(form, /captchaPerRequest/);
+  assert.match(form, /captchaTestModeCheck/);
+  assert.match(form, /captchaTestModeWidget/);
+  assert.match(form, /api\/professional-application\/captcha-config/);
+  assert.match(form, /setCaptchaResetKey\(\(current\) => current \+ 1\)/);
+  assert.match(form, /sendOtpEndpoint="\/api\/professional-application\/send-otp"/);
+  assert.match(form, /verifyOtpEndpoint="\/api\/professional-application\/verify-otp"/);
+  assert.match(form, /await requestCaptchaToken\(\)/);
+  assert.match(form, /getFormVerification\(form, captchaToken\)/);
+  assert.match(form, /result\.retryable && attempt === 0/);
+  assert.match(captchaConfigRoute, /testMode: isTurnstileTestMode\(\)/);
+  assert.match(contactForm, /<EmailOtpVerification captchaOptional \/>/);
+  assert.doesNotMatch(contactForm, /captchaTestModeCheck|captchaTestModeWidget/);
+  assert.match(sendRoute, /verifyTurnstileResult\(captchaToken, request, \{[\s\S]*allowTestToken: true,[\s\S]*allowProxyHostnames: true/);
+  assert.match(verifyRoute, /verifyTurnstileResult\(captchaToken, request, \{[\s\S]*allowTestToken: true,[\s\S]*allowProxyHostnames: true/);
+  assert.ok(sendRoute.indexOf("await sendEmailOtp(email)") > sendRoute.indexOf("verifyTurnstileResult(captchaToken, request"));
+  assert.ok(verifyRoute.indexOf("await verifyEmailOtp(email, code)") > verifyRoute.indexOf("verifyTurnstileResult(captchaToken, request"));
+  assert.match(sendRoute, /isSameOriginRequest\(request\)/);
+  assert.match(verifyRoute, /isSameOriginRequest\(request\)/);
+  assert.match(applicationRoute, /await consumeFormVerification\(/);
+  assert.match(applicationRoute, /allowTestToken: true/);
+});
+
+test("uses a labelled Cloudflare test-mode CAPTCHA placeholder only for Schedule Meeting outside Production", async () => {
+  const [modal, emailVerification, paymentConfigRoute, professionalForm, verificationServer] = await Promise.all([
+    readFile(new URL("../src/app/_components/schedule-meeting-modal.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/app/_components/email-otp-verification.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/app/api/schedule-meeting/payment-config/route.ts", import.meta.url), "utf8"),
+    readFile(new URL("../src/app/professionals/submit-profile/professional-application-form.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/lib/form-verification.server.ts", import.meta.url), "utf8"),
+  ]);
+  assert.match(modal, /captchaTestModeCheck captchaTestMode=\{paymentConfig\?\.captchaTestMode\}/);
+  assert.match(modal, /typeof config\.captchaTestMode !== "boolean"/);
+  assert.match(paymentConfigRoute, /captchaTestMode: isTurnstileTestMode\(\)/);
+  assert.match(emailVerification, /CAPTCHA test mode/);
+  assert.match(emailVerification, /TURNSTILE_TEST_TOKEN = "XXXX\.DUMMY\.TOKEN\.XXXX"/);
+  assert.match(verificationServer, /TURNSTILE_TEST_SECRET = "1x0000000000000000000000000000000AA"/);
+  assert.match(verificationServer, /process\.env\.VERCEL_ENV === "preview"/);
+  assert.match(verificationServer, /hostname === "example\.com"/);
+  assert.match(verificationServer, /options\.allowTestToken === true/);
+  assert.match(professionalForm, /captchaTestModeCheck/);
+  assert.match(professionalForm, /captchaTestMode=\{captchaTestMode\}/);
+  assert.match(modal, /captchaTestModeCheck captchaTestMode=\{paymentConfig\?\.captchaTestMode\}/);
+});
+
+test("validates Schedule Meeting proofs server-side before its direct hosted payment redirect", async () => {
+  const [orderRoute, verifyRoute, webhookRoute, hostedPaymentRoute, modal, config, razorpayServer, razorpayConfigPolicy, envExample] = await Promise.all([
+    readFile(new URL("../src/app/api/schedule-meeting/order/route.ts", import.meta.url), "utf8"),
+    readFile(new URL("../src/app/api/schedule-meeting/verify/route.ts", import.meta.url), "utf8"),
+    readFile(new URL("../src/app/api/schedule-meeting/webhook/route.ts", import.meta.url), "utf8"),
+    readFile(new URL("../src/app/api/schedule-meeting/hosted-payment/route.ts", import.meta.url), "utf8"),
+    readFile(new URL("../src/app/_components/schedule-meeting-modal.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../next.config.ts", import.meta.url), "utf8"),
+    readFile(new URL("../src/lib/razorpay.server.ts", import.meta.url), "utf8"),
+    readFile(new URL("../src/lib/razorpay-config.ts", import.meta.url), "utf8"),
+    readFile(new URL("../.env.example", import.meta.url), "utf8"),
+  ]);
+  assert.match(hostedPaymentRoute, /await consumeFormVerification\(/);
+  assert.match(hostedPaymentRoute, /raw\.consent !== true/);
+  assert.match(hostedPaymentRoute, /raw\.enquiryAgreementAccepted !== "yes"/);
+  assert.match(hostedPaymentRoute, /paymentPageUrl: config\.paymentPageUrl/);
+  assert.doesNotMatch(hostedPaymentRoute, /createRazorpayOrder|createSupabaseServiceClient|cms_meeting_bookings/);
+  assert.match(modal, /fetch\("\/api\/schedule-meeting\/hosted-payment"/);
+  assert.doesNotMatch(modal, /api\/schedule-meeting\/order|api\/schedule-meeting\/verify|loadRazorpayCheckout|window\.Razorpay/);
+  assert.match(modal, /getFormVerification\(dialog\.current!\)/);
+  assert.match(modal, /window\.location\.assign\(paymentPageUrl\)/);
+  assert.match(modal, /result\.paymentPageUrl !== paymentPageUrl/);
+  assert.doesNotMatch(modal, /if \(!config\.configured \|\| !config\.paymentPageUrl\) setMessage/);
+  assert.match(orderRoute, /createRazorpayOrder\(config/);
+  assert.match(verifyRoute, /verifyRazorpayCheckoutSignature\(/);
+  assert.match(verifyRoute, /payment\.status === "captured" && order\.status === "paid"/);
+  assert.match(verifyRoute, /booking_status: "confirmed"/);
+  assert.match(webhookRoute, /verifyRazorpayWebhookSignature\(/);
+  assert.match(webhookRoute, /cms_meeting_payment_events/);
+  assert.match(razorpayServer, /getRazorpayConfigReadiness\(/);
+  assert.match(razorpayServer, /process\.env\.RAZORPAY_MODE\?\.trim\(\)\.toLowerCase\(\) \|\| ""/);
+  assert.doesNotMatch(razorpayServer, /RAZORPAY_MODE\s*\|\|\s*"test"/);
+  assert.match(razorpayConfigPolicy, /normalizedMode !== "live" \|\| livePaymentsOptedIn/);
+  assert.match(razorpayServer, /keyId: readiness\.configured \? readinessInput\.keyId \|\| null : null/);
+  assert.match(razorpayServer, /CONSULTATION_FEE_SUBUNITS = 50_000/);
+  assert.doesNotMatch(razorpayServer, /RAZORPAY_CONSULTATION_FEE_SUBUNITS/);
+  assert.match(razorpayServer, /RAZORPAY_PAYMENT_PAGE_URL/);
+  assert.match(razorpayServer, /configured: readiness\.configured \|\| Boolean\(paymentPageUrl\)/);
+  assert.doesNotMatch(envExample, /RAZORPAY_CONSULTATION_FEE_SUBUNITS/);
+  assert.match(envExample, /RAZORPAY_PAYMENT_PAGE_URL=/);
+  assert.match(modal, /Proceed to Payment/);
+  assert.match(config, /https:\/\/checkout\.razorpay\.com/);
 });
 
 test("protects source-defined CMS testimonials and shared media from deletion", async () => {
@@ -437,6 +707,19 @@ test("rejects expired CAPTCHA without consuming email proof, then accepts a fres
     status: 400,
     message: "Please complete the CAPTCHA verification and try again.",
   });
+  const retryable = await consumeFormVerification(
+    request,
+    email,
+    "expired-captcha",
+    verified.proof,
+    { allowTestToken: true, exposeRetryableCaptchaFailure: true },
+  );
+  assert.deepEqual(retryable, {
+    ok: false,
+    status: 409,
+    message: "Please complete the CAPTCHA verification and try again.",
+    retryable: true,
+  });
   const accepted = await consumeFormVerification(request, email, "valid-captcha", verified.proof);
   assert.equal(accepted.ok, true);
 });
@@ -446,6 +729,116 @@ test("checks Turnstile hostname against the forwarded public host", async () => 
     headers: { "x-forwarded-host": "astronis.test" },
   });
   assert.equal(await verifyTurnstile("valid-captcha", proxiedRequest), true);
+});
+
+test("normalizes the Turnstile secret and accepts a same-origin production host behind a proxy", async () => {
+  const previousNodeEnv = process.env.NODE_ENV;
+  const previousVercelEnv = process.env.VERCEL_ENV;
+  const previousSecret = process.env.TURNSTILE_SECRET_KEY;
+  const previousFetch = globalThis.fetch;
+  const usedSecrets = [];
+  process.env.NODE_ENV = "production";
+  process.env.VERCEL_ENV = "production";
+  process.env.TURNSTILE_SECRET_KEY = " test-turnstile-secret ";
+  globalThis.fetch = async (_input, init = {}) => {
+    usedSecrets.push(new URLSearchParams(String(init.body)).get("secret"));
+    return Response.json({
+      success: true,
+      hostname: "www.astronisglobal.com",
+      "error-codes": [],
+    });
+  };
+  try {
+    const proxiedRequest = new Request("https://internal.vercel.invalid/api/professional-application/send-otp", {
+      method: "POST",
+      headers: {
+        host: "www.astronisglobal.com",
+        "x-forwarded-host": "internal.vercel.invalid",
+        origin: "https://www.astronisglobal.com",
+      },
+    });
+    assert.deepEqual(
+      await verifyTurnstileResult("production-host-captcha", proxiedRequest, { allowProxyHostnames: true }),
+      { valid: true },
+    );
+    assert.deepEqual(usedSecrets, ["test-turnstile-secret"]);
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = previousNodeEnv;
+    if (previousVercelEnv === undefined) delete process.env.VERCEL_ENV;
+    else process.env.VERCEL_ENV = previousVercelEnv;
+    if (previousSecret === undefined) delete process.env.TURNSTILE_SECRET_KEY;
+    else process.env.TURNSTILE_SECRET_KEY = previousSecret;
+  }
+});
+
+test("uses configured Turnstile credentials and checks hostnames in development", async () => {
+  const previousNodeEnv = process.env.NODE_ENV;
+  const previousFetch = globalThis.fetch;
+  const usedSecrets = [];
+  process.env.NODE_ENV = "development";
+  globalThis.fetch = async (_input, init = {}) => {
+    usedSecrets.push(new URLSearchParams(String(init.body)).get("secret"));
+    return Response.json({
+      success: true,
+      hostname: usedSecrets.length === 1 ? "astronis.test" : "example.com",
+    });
+  };
+  try {
+    assert.equal(await verifyTurnstile("valid-captcha", request), true);
+    assert.equal(await verifyTurnstile("foreign-host-token", request), false);
+    assert.deepEqual(usedSecrets, ["test-turnstile-secret", "test-turnstile-secret"]);
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = previousNodeEnv;
+  }
+});
+
+test("accepts Cloudflare's official dummy token only in local and Preview environments", async () => {
+  const previousNodeEnv = process.env.NODE_ENV;
+  const previousVercelEnv = process.env.VERCEL_ENV;
+  const previousFetch = globalThis.fetch;
+  const usedSecrets = [];
+  globalThis.fetch = async (_input, init = {}) => {
+    const body = new URLSearchParams(String(init.body));
+    usedSecrets.push(body.get("secret"));
+    const isOfficialTestPair = body.get("response") === "XXXX.DUMMY.TOKEN.XXXX" &&
+      body.get("secret") === "1x0000000000000000000000000000000AA";
+    return Response.json({
+      success: isOfficialTestPair,
+      hostname: isOfficialTestPair ? "example.com" : "astronis.test",
+    });
+  };
+  try {
+    process.env.NODE_ENV = "development";
+    delete process.env.VERCEL_ENV;
+    assert.equal(isTurnstileTestMode(), true);
+    assert.equal(await verifyTurnstile("XXXX.DUMMY.TOKEN.XXXX", request, { allowTestToken: true }), true);
+
+    process.env.NODE_ENV = "production";
+    process.env.VERCEL_ENV = "preview";
+    assert.equal(isTurnstileTestMode(), true);
+    assert.equal(await verifyTurnstile("XXXX.DUMMY.TOKEN.XXXX", request, { allowTestToken: true }), true);
+
+    process.env.VERCEL_ENV = "production";
+    assert.equal(isTurnstileTestMode(), false);
+    assert.equal(await verifyTurnstile("XXXX.DUMMY.TOKEN.XXXX", request, { allowTestToken: true }), false);
+    assert.equal(await verifyTurnstile("XXXX.DUMMY.TOKEN.XXXX", request), false);
+    assert.deepEqual(usedSecrets, [
+      "1x0000000000000000000000000000000AA",
+      "1x0000000000000000000000000000000AA",
+      "test-turnstile-secret",
+      "test-turnstile-secret",
+    ]);
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = previousNodeEnv;
+    if (previousVercelEnv === undefined) delete process.env.VERCEL_ENV;
+    else process.env.VERCEL_ENV = previousVercelEnv;
+  }
 });
 
 test("uses the freshly fetched CAPTCHA token instead of a cached hidden-field token", () => {

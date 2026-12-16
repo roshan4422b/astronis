@@ -8,6 +8,7 @@ import Link from "next/link";
 import { professionals } from "@/app/professionals/leadership";
 import { useState, type FormEvent } from "react";
 import styles from "./expertise-page.module.css";
+import { notifyFormSubmission } from "@/app/_components/form-submission-notice";
 
 const practiceAreas = [
   { title: "Corporate & Commercial", image: "/images/services/corporate-and-commercial-advisory.webp", description: "Structuring | Contracts | Transactions | M&A | Joint Ventures | Governance" },
@@ -110,6 +111,7 @@ export default function ExpertisePage() {
       const result = await response.json();
       if (!response.ok || !result.success) throw new Error(result.message || "We couldn't submit your enquiry.");
       setFormStatus(result.message);
+      notifyFormSubmission();
       form.reset();
       setEnquiryAgreementAccepted(false);
     } catch (error) {
@@ -201,9 +203,9 @@ export default function ExpertisePage() {
             <h3>Tell us about your requirement.</h3>
             <p>Share a few details and our team will get in touch to discuss your needs.</p>
             <form className={styles.enquiryForm} onSubmit={sendEnquiry}>
-              <label>Name *<input name="name" autoComplete="name" placeholder="Your Name" required /></label><label>Organisation *<input name="organisation" autoComplete="organization" placeholder="Company / Organisation" required /></label><label>Email *<input name="email" type="email" autoComplete="email" placeholder="Your Email" required /></label><label>Phone *<input name="phone" type="tel" autoComplete="tel" placeholder="Your Phone" required /></label>
-              <label>Expertise Required *<select name="expertise" required defaultValue=""><option value="" disabled>Select Expertise</option>{practiceAreas.map((area) => <option key={area.title}>{area.title}</option>)}</select></label><label>Service<select name="service" required defaultValue=""><option value="" disabled>Select Service</option>{serviceOptions.map((option) => <option key={option}>{option}</option>)}</select></label><label>Industry<select name="industry" defaultValue=""><option value="">Select Industry</option>{industryOptions.map((option) => <option key={option}>{option}</option>)}</select></label><label>Jurisdiction<select name="jurisdiction" defaultValue=""><option value="" disabled>Select Jurisdiction</option>{jurisdictionOptions.map((option) => <option key={option}>{option}</option>)}</select></label>
-              <label className={styles.requirementField}>Brief Description of Requirement *<textarea name="message" placeholder="Tell us about your requirement" required minLength={10} /></label><label className={styles.uploadField}>Upload Supporting Document<input name="upload" type="file" accept=".pdf,.doc,.docx" /><small>PDF, DOC, image · Max 5 MB</small></label>
+              <label><span>Name *</span><input name="name" autoComplete="name" placeholder="Your Name" required /></label><label><span>Organisation *</span><input name="organisation" autoComplete="organization" placeholder="Company / Organisation" required /></label><label><span>Email *</span><input name="email" type="email" autoComplete="email" placeholder="Your Email" required /></label><label><span>Phone *</span><input name="phone" type="tel" autoComplete="tel" placeholder="Your Phone" required /></label>
+              <label><span>Expertise Required *</span><select name="expertise" required defaultValue=""><option value="" disabled>Select Expertise</option>{practiceAreas.map((area) => <option key={area.title}>{area.title}</option>)}</select></label><label><span>Service</span><select name="service" required defaultValue=""><option value="" disabled>Select Service</option>{serviceOptions.map((option) => <option key={option}>{option}</option>)}</select></label><label><span>Industry</span><select name="industry" defaultValue=""><option value="">Select Industry</option>{industryOptions.map((option) => <option key={option}>{option}</option>)}</select></label><label><span>Jurisdiction</span><select name="jurisdiction" defaultValue=""><option value="" disabled>Select Jurisdiction</option>{jurisdictionOptions.map((option) => <option key={option}>{option}</option>)}</select></label>
+              <label className={styles.requirementField}><span>Brief Description of Requirement *</span><textarea name="message" placeholder="Tell us about your requirement" required minLength={10} /></label><label className={styles.uploadField}>Upload Supporting Document<input name="upload" type="file" accept=".pdf,.doc,.docx" /><small>PDF, DOC, image · Max 5 MB</small></label>
               <input name="website" type="text" tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ position: "absolute", left: "-10000px" }} />
               <EnquiryAgreementCheckbox accepted={enquiryAgreementAccepted} onChange={(accepted) => { setEnquiryAgreementAccepted(accepted); setEnquiryAgreementError(false); }} error={enquiryAgreementError ? enquiryAgreementMessage : ""} errorId="expertise-enquiry-agreement-error" onInvalid={() => setEnquiryAgreementError(true)} /><EmailOtpVerification captchaOptional /><button className={styles.navyButton} type="submit" disabled={submitting}>{submitting ? "Submitting..." : "Submit Enquiry"} <Arrow /></button>
               {formStatus && <p className={styles.formStatus} role="status">{formStatus}</p>}

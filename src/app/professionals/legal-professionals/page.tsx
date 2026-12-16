@@ -2,6 +2,7 @@ import Link from "next/link";
 import Image from "@/app/_components/asset-image";
 import Icon from "@/app/_components/icon";
 import LegalDirectory from "./legal-directory";
+import { getPublicProfessionals } from "@/lib/cms/professionals";
 import styles from "./legal-professionals.module.css";
 
 export const metadata = {
@@ -37,11 +38,12 @@ const industries = [
   ["E-commerce & Consumer", "e-commerce", "/Retail & E-Commerce .png"],
 ] as const;
 
-export default function LegalProfessionalsPage() {
+export default async function LegalProfessionalsPage() {
+  const professionals = await getPublicProfessionals();
   return <div className={styles.page}>
     <section className={styles.hero} aria-labelledby="legal-title"><Image src="/legal-professionals-hero.png" alt="" fill preload sizes="100vw" className={styles.heroImage} /><div className={styles.heroShade} /><div className={styles.wrap}><nav className={styles.breadcrumb} aria-label="Breadcrumb"><Link href="/">Home</Link><span>›</span><Link href="/professionals">Professionals</Link><span>›</span><span aria-current="page">Legal Professionals</span></nav><div className={styles.heroCopy}><h1 id="legal-title">Legal Professionals</h1><p className={styles.heroTagline}>Trusted Advocacy. Practical Solutions.</p><p>A dedicated team delivering strategic, effective and result-oriented solutions across legal advisory and dispute resolution.</p><div className={styles.heroActions}><a className={styles.button} href="#find">Find a Legal Professional <Icon name="arrow" /></a><a className={styles.outlineButton} href="#practice-areas">Explore Our Legal Expertise</a></div></div><a className={styles.heroWords} href="#practice-areas"><Icon name="scale" /><span>Rights<br />Remedies<br />Results</span><span className={styles.heroWordsLink}>Explore legal expertise <Icon name="arrow" /></span></a></div></section>
 
-    <div className={styles.wrap}><LegalDirectory />
+    <div className={styles.wrap}><LegalDirectory people={professionals} />
       <section className={styles.practiceSection} id="practice-areas" aria-labelledby="practice-title"><div className={styles.sectionHeading}><span className={styles.kicker} id="practice-title">Our Legal Practice Areas</span><Link href="/services">View All Legal Practices <Icon name="arrow" /></Link></div><div className={styles.practiceGrid}>{practices.map(([icon,title,caption,href]) => <Link href={href} key={title}><Icon name={icon} /><strong>{title}</strong><small>{caption}</small></Link>)}</div></section>
 
       <section className={styles.panels} aria-label="Legal advisory capabilities"><article><h2>Courts, Tribunals & Forums</h2><div className={styles.panelBody}><Icon name="building" /><ul><li>Supreme Court of India</li><li>High Courts</li><li>District & Sessions Courts</li><li>NCLT / NCLAT</li><li>DRT / DRAT</li><li>Consumer Forums</li></ul></div></article><article className={styles.darkPanel}><h2>Strategic Litigation.<br />Measured Approach.<br /><span>Better Outcomes.</span></h2><Icon name="scale" /></article><article><h2>Alternative Dispute Resolution</h2><div className={styles.panelBody}><Icon name="handshake" /><ul><li>Arbitration</li><li>Conciliation</li><li>Mediation</li><li>Settlement advisory</li></ul></div><Link href="/services/arbitration-and-conciliation">Explore ADR Expertise <Icon name="arrow" /></Link></article></section>

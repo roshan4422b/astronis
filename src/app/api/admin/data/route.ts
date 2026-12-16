@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { isEnquiryStatus, isValidFollowUpDate } from "@/lib/admin/enquiry-status";
 import { revalidatePath } from "next/cache";
 import { getAuthorizedAdmin } from "@/lib/supabase/server";
 import { getSourceContentRecords } from "@/lib/cms/source-content";
@@ -49,6 +50,22 @@ function revalidateContent(collection: string, slug: string, sourcePath?: string
     seo: `/${slug.replace(/^\/+/, "")}`,
   };
   if (paths[collection]) revalidatePath(paths[collection]);
+  if (collection === "insights") revalidatePath("/insights-events");
+  if (collection === "professionals") {
+    revalidatePath("/");
+    revalidatePath("/about");
+    revalidatePath("/about/leadership-and-professionals");
+    revalidatePath("/professionals");
+    revalidatePath("/professionals/leadership-team");
+    revalidatePath("/professionals/corporate-advisory");
+    revalidatePath("/professionals/business-financial-advisors");
+    revalidatePath("/professionals/governance-secretarial");
+    revalidatePath("/professionals/legal-professionals");
+    revalidatePath("/professionals/industry-and-subject-matter-experts");
+    revalidatePath("/professionals/experts-by-service");
+    revalidatePath("/professionals/experts-by-jurisdiction");
+    revalidatePath("/professionals/insights-by-professional");
+  }
   if (["services", "industries", "professionals", "global-presence", "technology", "insights"].includes(collection)) {
     const listings: Record<string, string> = {
       services: "/services", industries: "/industries", professionals: "/professionals",
@@ -56,10 +73,22 @@ function revalidateContent(collection: string, slug: string, sourcePath?: string
     };
     revalidatePath(listings[collection]);
   }
-  if (collection === "testimonials") { revalidatePath("/"); revalidatePath("/insights-events"); }
+  if (collection === "testimonials") {
+    revalidatePath("/");
+    revalidatePath("/testimonials");
+    revalidatePath("/insights-events");
+  }
 }
 function publicPageData(data: Record<string, unknown>) {
   return Object.fromEntries(Object.entries(data).filter(([key]) => pageDataFields.has(key)));
+}
+
+function isValidOptionalEmail(value: unknown) {
+  if (value === undefined || value === null) return true;
+  if (typeof value !== "string") return false;
+  if (!value.trim()) return true;
+  const email = value.trim();
+  return email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
 
 async function hydrateTestimonialMedia<T extends { collection?: string; data?: Record<string, unknown> }>(
@@ -108,6 +137,7 @@ async function cleanupUnreferencedTestimonialMedia(
 }
 
 export async function GET(request: Request) {
+  try {
   const auth = await getAuthorizedAdmin();
   if (!auth.configured) return errorResponse("Supabase is not configured.", 503);
   if (!auth.user || !auth.supabase) return errorResponse("Authentication required.", 401);
@@ -140,7 +170,16 @@ export async function GET(request: Request) {
   for (const row of getSourceContentRecords(collection === "all" ? undefined : collection)) {
     merged.set(`${row.collection}:${row.slug}`, row);
   }
-  for (const row of data ?? []) merged.set(`${row.collection}:${row.slug}`, row);
+  for (const row of data ?? []) {
+    const key = `${row.collection}:${row.slug}`;
+    const sourceRecord = merged.get(key);
+    merged.set(
+      key,
+      row.collection === "professionals" && sourceRecord
+        ? { ...row, data: { ...sourceRecord.data, ...row.data } }
+        : row,
+    );
+  }
   const records = [...merged.values()].filter((row) => !status || row.status === status);
   const hydratedRecords = await Promise.all(records.map((record) => hydrateTestimonialMedia(auth.supabase!, record)));
   const testimonialRows = hydratedRecords.filter((record) => record.collection === "testimonials");
@@ -154,21 +193,37 @@ export async function GET(request: Request) {
       .select("testimonial_id, event_status, delivery_status")
       .in("testimonial_id", persistedTestimonials.map((record) => record.id));
     if (deliveryError) {
+      const code = deliveryError.code || "unknown";
       console.error("[admin-testimonials] Notification status query failed.", {
-        code: deliveryError.code || "unknown",
+        code,
       });
-      warning = "Testimonials loaded, but email notification status is unavailable. Check that the testimonial notification migration and admin permissions are configured.";
+      const cause = code === "42P01" || code === "PGRST205"
+        ? "The optional notification table is missing; emails can still be sent, while delivery status tracking is unavailable."
+        : code === "42501"
+          ? "The admin account lacks access to the notification table; check its admin RLS policy and grants."
+          : "Check the testimonial notification migration and admin permissions.";
+      warning = `Testimonials loaded, but email notification status is unavailable (${code}). ${cause}`;
     } else {
       const deliveryByEvent = new Map(
         (deliveries ?? []).map((delivery) => [`${delivery.testimonial_id}:${delivery.event_status}`, delivery.delivery_status]),
       );
       for (const record of persistedTestimonials) {
-        const eventStatus = record.status === "rejected" ? "rejected" : "published";
-        record.notification_status = deliveryByEvent.get(`${record.id}:${eventStatus}`);
+        const eventStatus = record.status === "rejected"
+          ? "rejected"
+          : record.status === "approved" || record.status === "published"
+            ? "published"
+            : "";
+        if (eventStatus) record.notification_status = deliveryByEvent.get(`${record.id}:${eventStatus}`);
       }
     }
   }
   return NextResponse.json({ records: hydratedRecords, ...(warning ? { warning } : {}) });
+  } catch (error) {
+    console.error("[admin-cms] Data request failed.", {
+      error: error instanceof Error ? error.name : "UnknownError",
+    });
+    return errorResponse("Could not load CMS data. Check the local server logs for details.", 500);
+  }
 }
 
 export async function POST(request: Request) {
@@ -184,14 +239,23 @@ export async function POST(request: Request) {
     const name = typeof data.name === "string" ? data.name.trim().slice(0, 120) : "";
     const email = typeof data.email === "string" ? data.email.trim().slice(0, 254) : "";
     if (name.length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return errorResponse("A valid name and email are required.", 400);
-    const status = typeof body.status === "string" && ["New", "In Progress", "Responded", "Closed"].includes(body.status) ? body.status : "New";
+    const status = body.status === undefined ? "New" : body.status;
+    if (!isEnquiryStatus(status)) return errorResponse("Invalid enquiry status.", 400);
+    const followUpDate = body.follow_up_date;
+    if (
+      followUpDate !== undefined &&
+      followUpDate !== null &&
+      (typeof followUpDate !== "string" || !isValidFollowUpDate(followUpDate))
+    ) return errorResponse("Follow-up date must be a valid calendar date.", 400);
+    if (status !== "Follow-up" && followUpDate) return errorResponse("A follow-up date can only be saved for Follow-up status.", 400);
     const createdAt = typeof data.date === "string" && !Number.isNaN(Date.parse(data.date)) ? new Date(data.date).toISOString() : undefined;
     const { data: row, error } = await auth.supabase.from("cms_enquiries").insert({
       name, email, company: typeof data.company === "string" ? data.company.slice(0, 200) : "",
       subject: typeof data.subject === "string" ? data.subject.slice(0, 300) : "",
       message: typeof data.message === "string" ? data.message.slice(0, 5000) : "",
       form_type: typeof data.formType === "string" ? data.formType.slice(0, 80) : "admin",
-      status, internal_notes: typeof data.internalNotes === "string" ? data.internalNotes.slice(0, 5000) : "",
+      status, follow_up_date: status === "Follow-up" && typeof followUpDate === "string" ? followUpDate : null,
+      internal_notes: typeof data.internalNotes === "string" ? data.internalNotes.slice(0, 5000) : "",
       data: { phone: typeof data.phone === "string" ? data.phone.slice(0, 80) : "" },
       ...(createdAt ? { created_at: createdAt } : {}),
     }).select("*").single();
@@ -305,6 +369,9 @@ export async function PATCH(request: Request) {
         sourceDefined: true,
       };
     const status = typeof updates.status === "string" ? updates.status : sourceRecord.status;
+    if (sourceRecord.collection === "testimonials" && !isValidOptionalEmail(sourceData.email)) {
+      return errorResponse("Enter a valid contributor email address.", 400);
+    }
     if (sourceRecord.collection === "testimonials" &&
       status === "published" &&
       (sourceData.consent !== true || sourceData.identityPublicationConsent !== true)) {
@@ -373,7 +440,8 @@ export async function PATCH(request: Request) {
         (imagePath && !isTestimonialMediaPath(imagePath)) ||
         (imagePath && !photoPublicationConsent) ||
         (videoPath && !isTestimonialMediaPath(videoPath)) ||
-        (submittedData.videoUrl !== undefined && videoUrl && !isSupportedTestimonialVideoUrl(videoUrl))
+        (submittedData.videoUrl !== undefined && videoUrl && !isSupportedTestimonialVideoUrl(videoUrl)) ||
+        !isValidOptionalEmail(data.email)
       ) {
         return errorResponse("A testimonial requires valid content and supported media.", 400);
       }
@@ -412,8 +480,9 @@ export async function PATCH(request: Request) {
     const currentStatus = existingRecord.status;
     const nextStatus = updates.status;
     const allowedTransition =
-      currentStatus === "pending" && (nextStatus === "approved" || nextStatus === "published" || nextStatus === "rejected") ||
+      currentStatus === "pending" && (nextStatus === "approved" || nextStatus === "published" || nextStatus === "rejected" || nextStatus === "archived") ||
       (currentStatus === "approved" || currentStatus === "published") && nextStatus === "archived" ||
+      currentStatus === "rejected" && (nextStatus === "approved" || nextStatus === "published" || nextStatus === "archived") ||
       currentStatus === "archived" && (nextStatus === "approved" || nextStatus === "published");
     if (!allowedTransition) {
       return errorResponse("This testimonial status transition is not permitted.", 409);

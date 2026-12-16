@@ -514,14 +514,21 @@
 }
 
 .profileButton {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 4px 0 4px 3px;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  padding: 0;
   border: 0;
+  border-radius: 50%;
   background: transparent;
   cursor: pointer;
-  text-align: left;
+}
+
+.profileButton:focus-visible,
+.profileLogoutButton:focus-visible {
+  outline: 2px solid #0751db;
+  outline-offset: 3px;
 }
 
 .profileAvatar {
@@ -535,35 +542,35 @@
   background: #edf3fc;
 }
 
-.profileCopy strong,
-.profileCopy small {
-  display: inline;
-  line-height: 1.3;
-  white-space: nowrap;
+.profileButton:hover .profileAvatar {
+  border-color: #c5d5ea;
+  background: #e2ebf8;
 }
 
-.profileCopy {
-  display: flex;
-  align-items: center;
-  gap: 5px;
+.profilePopover {
+  display: grid;
+  width: auto;
+  min-width: 56px;
+  place-items: center;
+  padding: 8px;
 }
 
-.profileCopy strong {
-  color: #28364e;
-  font-size: 16px;
-  font-weight: 600;
+.profileLogoutButton {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border: 1px solid #dce6f6;
+  border-radius: 8px;
+  color: #355a93;
+  background: #edf3fc;
+  cursor: pointer;
 }
 
-.profileCopy small {
-  margin-top: 0;
-  color: #8994a5;
-  font-size: 12px;
-}
-
-.chevron {
-  padding-left: 2px;
-  color: #8792a2;
-  font-size: 13px;
+.profileLogoutButton:hover {
+  border-color: #c5d5ea;
+  color: #174e8b;
+  background: #e2ebf8;
 }
 
 .mobileToggle,
@@ -650,13 +657,6 @@
   }
   .topSearch {
     width: 100px;
-  }
-  .profileCopy,
-  .chevron {
-    display: none;
-  }
-  .profileButton {
-    padding: 0;
   }
 }
 
@@ -844,6 +844,242 @@
     margin-top: 3px;
     color: #657187;
     font-size: 16px;
+  }
+
+  .root .content :global(.admin-dashboard-charts) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin-top: 20px;
+  }
+
+  .root .content :global(.admin-chart-card) {
+    min-width: 0;
+    padding: 18px 20px 16px;
+    border: 1px solid rgba(255, 255, 255, .22);
+    border-radius: 12px;
+    background: #2874e8;
+    box-shadow: 0 8px 22px rgba(23, 73, 145, .16);
+  }
+
+  .root .content :global(.admin-chart-heading) {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  .root .content :global(.admin-chart-heading h2) {
+    margin: 0;
+    color: #fff;
+    font-size: 20px;
+    font-weight: 650;
+  }
+
+  .root .content :global(.admin-chart-heading p),
+  .root .content :global(.admin-chart-footnote) {
+    margin: 4px 0 0;
+    color: rgba(255, 255, 255, .88);
+    font-size: 15px;
+  }
+
+  .root .content :global(.admin-chart-heading > strong) {
+    flex: 0 0 auto;
+    color: #fff;
+    font-size: 24px;
+    font-weight: 650;
+    text-align: right;
+  }
+
+  .root .content :global(.admin-chart-heading > strong span) {
+    display: block;
+    margin-top: 2px;
+    color: rgba(255, 255, 255, .88);
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  .root .content :global(.admin-trend-svg) {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  .root .content :global(.admin-chart-gridline) {
+    stroke: rgba(255, 255, 255, .26);
+    stroke-dasharray: 4 5;
+    stroke-width: 1;
+  }
+
+  .root .content :global(.admin-chart-axis-label),
+  .root .content :global(.admin-chart-month-label) {
+    fill: #fff;
+    font-family: inherit;
+    font-size: 14px;
+    opacity: .95;
+  }
+
+  .root .content :global(.admin-chart-area) {
+    fill: url("#admin-enquiry-gradient");
+    opacity: .12;
+  }
+
+  .root .content :global(.admin-chart-line) {
+    fill: none;
+    stroke: #fff;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 3;
+  }
+
+  .root .content :global(.admin-chart-point) {
+    fill: #2874e8;
+    stroke: #fff;
+    stroke-width: 3.5;
+  }
+
+  .root .content :global(.admin-category-chart) {
+    display: grid;
+    gap: 18px;
+    padding-top: 5px;
+  }
+
+  .root .content :global(.admin-category-chart-row) {
+    min-width: 0;
+  }
+
+  .root .content :global(.admin-category-chart-label) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 6px;
+    color: #fff;
+    font-size: 16px;
+  }
+
+  .root .content :global(.admin-category-chart-label span) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #fff;
+  }
+
+  .root .content :global(.admin-category-chart-label strong) {
+    flex: 0 0 auto;
+    color: #fff;
+    font-size: 15px;
+    font-weight: 650;
+  }
+
+  .root .content :global(.admin-category-chart-track) {
+    height: 10px;
+    overflow: hidden;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, .25);
+  }
+
+  .root .content :global(.admin-category-chart-track span) {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: #fff;
+  }
+
+  .root .content :global(.admin-chart-footnote) {
+    margin-top: 0;
+  }
+
+  .root .content :global(.admin-chart-empty) {
+    display: grid;
+    min-height: 190px;
+    place-items: center;
+    margin: 0;
+    color: #fff;
+    font-size: 15px;
+    text-align: center;
+  }
+
+  .root .content :global(.admin-enquiry-status-summary) {
+    margin-top: 12px;
+    padding-top: 14px;
+    border-top: 1px solid rgba(255, 255, 255, .25);
+  }
+
+  .root .content :global(.admin-enquiry-status-heading) {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  .root .content :global(.admin-enquiry-status-heading h3) {
+    margin: 0;
+    color: #fff;
+    font-size: 17px;
+    font-weight: 650;
+  }
+
+  .root .content :global(.admin-enquiry-status-heading p) {
+    margin: 3px 0 0;
+    color: rgba(255, 255, 255, .84);
+    font-size: 13px;
+  }
+
+  .root .content :global(.admin-enquiry-status-heading > strong) {
+    flex: 0 0 auto;
+    color: #fff;
+    font-size: 16px;
+    font-weight: 650;
+    text-align: right;
+  }
+
+  .root .content :global(.admin-enquiry-status-heading > strong span) {
+    color: rgba(255, 255, 255, .88);
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  .root .content :global(.admin-enquiry-status-list) {
+    display: grid;
+    gap: 11px;
+  }
+
+  .root .content :global(.admin-enquiry-status-label) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 5px;
+    color: #fff;
+    font-size: 14px;
+  }
+
+  .root .content :global(.admin-enquiry-status-label span) {
+    color: #fff;
+  }
+
+  .root .content :global(.admin-enquiry-status-label strong) {
+    color: #fff;
+    font-size: 14px;
+    font-weight: 650;
+  }
+
+  .root .content :global(.admin-enquiry-status-track) {
+    height: 7px;
+    overflow: hidden;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, .25);
+  }
+
+  .root .content :global(.admin-enquiry-status-track span) {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: #fff;
   }
 
   :global(.admin-dashboard-grid) {
@@ -1456,6 +1692,46 @@
   :global(.admin-content-dialog-heading h2) {
     color: #0751db;
     font-size: 14px;
+  }
+
+  :global(.admin-professional-application-backdrop) {
+    z-index: 30;
+    place-items: start center;
+    overflow-y: auto;
+    padding: 18px;
+  }
+
+  :global(.admin-professional-application-dialog) {
+    width: min(100%, 1500px);
+    max-height: calc(100dvh - 36px);
+    overflow-y: auto;
+    border: 1px solid #e6eaf0;
+    border-radius: 12px;
+    background: #f4f7fa;
+    box-shadow: 0 20px 60px rgba(4, 19, 46, .2);
+  }
+
+  :global(.admin-professional-application-heading) {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 20px;
+    border-bottom: 1px solid #e6eaf0;
+    background: #fff;
+  }
+
+  :global(.admin-professional-application-heading h2) {
+    margin: 0;
+    color: #0751db;
+    font-size: 16px;
+  }
+
+  :global(.admin-professional-application-content) {
+    min-width: 0;
   }
 
   :global(.admin-content-form) {
@@ -2196,12 +2472,24 @@
   :global(.admin-dashboard-grid) {
     grid-template-columns: 1fr;
   }
+  .root .content :global(.admin-dashboard-charts) {
+    grid-template-columns: 1fr;
+  }
   :global(.admin-quick-panel) {
     grid-column: 1;
     grid-row: auto;
   }
   :global(.admin-form-layout) {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 620px) {
+  .root .content :global(.admin-chart-card) {
+    padding: 15px 13px 13px;
+  }
+  .root .content :global(.admin-chart-heading > strong) {
+    font-size: 21px;
   }
 }
 
@@ -2240,6 +2528,15 @@
   :global(.admin-stat-card > strong) {
     margin-top: 7px;
     font-size: 19px;
+  }
+  :global(.admin-dashboard-stat-grid) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  :global(.admin-dashboard-stat-grid > .admin-stat-card) {
+    width: 100%;
+    min-width: 0;
+    min-height: 132px;
+    aspect-ratio: auto;
   }
   :global(.admin-toolbar) {
     align-items: stretch;
@@ -2412,13 +2709,6 @@
   .topSearchWrap:focus-within .topSearch input {
     display: block;
   }
-  .profileCopy,
-  .chevron {
-    display: none;
-  }
-  .profileButton {
-    padding: 0;
-  }
   .breadcrumb {
     gap: 6px;
     font-size: 9px;
@@ -2492,7 +2782,6 @@
 .root :global(.admin-login-return),
 .root :global(.admin-search-preview p),
 .root :global(.breadcrumb),
-.root :global(.profileCopy small),
 .root :global(.actionPopover p),
 .root :global(.actionPopover a) {
   font-size: 15px;
@@ -2586,22 +2875,26 @@
 }
 
 .root .brandCaption {
-  font-size: 14px;
+  font-size: 12px;
   letter-spacing: .08em;
   white-space: nowrap;
 }
 
+.root .sidebarCaption,
 .root .navGroupLabel,
 .root .navLink,
 .root .logoutLink {
-  color: #fff;
-  font-size: 20px;
+  font-size: 18px;
+}
+
+.root .logoutError {
+  font-size: 8px;
 }
 
 .root .previewLabel,
 .root .sidebarFootnote {
   color: #fff;
-  font-size: 15px;
+  font-size: 13px;
 }
 
 .root :global(.admin-stat-card > strong) {
@@ -2632,10 +2925,35 @@
   font-size: 20px;
 }
 
+.root :global(.admin-stat-card) {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  aspect-ratio: 2.8 / 1;
+  border-color: #2874e8;
+  background: #2874e8;
+}
+
+.root :global(.admin-stat-card-action) {
+  background: #2874e8;
+}
+
+.root :global(.admin-stat-top),
+.root :global(.admin-stat-card > strong),
+.root :global(.admin-stat-card > small) {
+  color: #fff;
+}
+
+.root :global(.admin-stat-icon) {
+  border-color: #fff;
+  color: #0751db;
+  background: #fff;
+}
+
 .root :global(.admin-stat-card-action) {
   border: 1px solid #e6eaf0;
   color: inherit;
-  background: #fff;
+  background: #2874e8;
   font-family: inherit;
   text-align: left;
   cursor: pointer;
@@ -2646,13 +2964,17 @@
   outline-offset: 3px;
 }
 
+.root :global(.admin-stat-card-action[aria-pressed="true"]) {
+  outline: none;
+  box-shadow: inset 0 0 0 2px rgba(255,255,255,.9);
+}
+
 .root :global(.admin-dashboard-return) {
   margin-bottom: 14px;
 }
 
 .root :global(.admin-button),
-.root :global(.admin-toolbar label),
-.root :global(.profileCopy strong) {
+.root :global(.admin-toolbar label) {
   font-size: 15px;
 }
 
@@ -2693,6 +3015,41 @@
 .root .content h6 {
   color: #0751db;
   font-size: 20px;
+}
+
+.root .content :global(.admin-stat-top *),
+.root .content :global(.admin-stat-card > strong),
+.root .content :global(.admin-stat-card > small) {
+  color: #fff;
+}
+
+.root .content :global(.admin-stat-icon) {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  border-color: rgba(255,255,255,.85);
+  color: #fff;
+  background: #1559b8;
+  box-shadow: 0 0 0 2px rgba(255,255,255,.18);
+}
+
+.root .content :global(.admin-stat-icon svg) {
+  width: 23px;
+  height: 23px;
+  color: #fff;
+  stroke-width: 2.2;
+}
+
+@media (max-width: 620px) {
+  .root :global(.admin-stat-card) {
+    min-height: 140px;
+    aspect-ratio: 1.35 / 1;
+  }
+  .root :global(.admin-dashboard-stat-grid > .admin-stat-card) {
+    min-height: 132px;
+    aspect-ratio: auto;
+  }
 }
 
 .root .content :global(.admin-button:not(.admin-button-secondary)) {
@@ -2851,6 +3208,34 @@
 
 .root :global(.admin-engagement-stats) {
   grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.root :global(.admin-engagement-stats.admin-engagement-stats-selected) {
+  grid-template-columns: minmax(0, 360px);
+}
+
+.root :global(.admin-engagement-stats[hidden]) {
+  display: none;
+}
+
+.root :global(.admin-engagement-stats) :global(.admin-stat-card) {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 130px;
+  aspect-ratio: auto;
+}
+
+.root :global(.admin-engagement-stats) :global(.admin-stat-top) {
+  width: 100%;
+  min-width: 0;
+  gap: 8px;
+}
+
+.root :global(.admin-engagement-stats) :global(.admin-stat-top > span:first-child) {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .root :global(.admin-engagement-toolbar) {
@@ -2865,6 +3250,69 @@
   flex: 0 0 auto;
 }
 
+.root :global(.admin-engagement-toolbar .admin-date-filter input) {
+  width: 150px;
+  max-width: 150px;
+}
+
+.root :global(.admin-follow-up-date-actions) {
+  display: flex;
+  justify-content: flex-end;
+  margin: -8px 20px 0;
+}
+
+.root :global(.admin-enquiry-email-form) {
+  display: grid;
+  gap: 14px;
+}
+
+.root :global(.admin-enquiry-email-form .admin-field) {
+  margin: 0;
+}
+
+.root :global(.admin-enquiry-email-form textarea) {
+  min-height: 180px;
+  resize: vertical;
+}
+
+.root :global(.admin-enquiry-email-actions) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.root :global(.admin-email-attachment-list) {
+  display: grid;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.root :global(.admin-email-attachment-list li) {
+  align-items: center;
+  background: #f7f9fc;
+  border: 1px solid #dfe5ee;
+  border-radius: 8px;
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  min-width: 0;
+  padding: 8px 10px;
+}
+
+.root :global(.admin-email-attachment-list li span) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.root :global(.admin-email-attachment-list .admin-button) {
+  flex: 0 0 auto;
+  min-height: 34px;
+  padding: 6px 10px;
+}
+
 .root :global(.admin-enquiry-export-actions) {
   display: flex;
   flex-wrap: wrap;
@@ -2872,116 +3320,41 @@
   gap: 8px;
 }
 
-.enquiryNameTrigger {
-  width: 100%;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-  text-align: left;
+.root :global(.admin-print-button svg) {
+  color: #fff;
+  stroke: #fff;
 }
 
-.enquiryNameTrigger:focus-visible {
-  outline: 2px solid #0751db;
-  outline-offset: 3px;
-}
-
-.enquiryHoverCard {
-  position: fixed;
-  z-index: 2200;
-  width: min(380px, calc(100vw - 24px));
-  max-height: min(520px, calc(100vh - 24px));
-  overflow: auto;
-  padding: 16px;
-  border: 1px solid #dce4ef;
-  border-radius: 10px;
-  color: #17243b;
-  background: #fff;
-  box-shadow: 0 12px 34px rgba(7, 28, 79, .2);
-  font: 14px/1.45 Arial, Helvetica, sans-serif;
-}
-
-.enquiryHoverHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 12px;
-  color: #071c4f;
-  font-size: 13px;
-}
-
-.enquiryHoverHeader button,
-.enquiryHoverState button,
-.enquiryHoverActions button,
-.enquiryHoverActions a {
-  border: 0;
-  border-radius: 5px;
-  color: #0751db;
-  background: #f0f5ff;
-  cursor: pointer;
-  font: inherit;
-  text-decoration: none;
-}
-
-.enquiryHoverHeader button {
-  width: 28px;
-  height: 28px;
-  font-size: 18px;
-  line-height: 1;
-}
-
-.enquiryHoverDetails {
-  display: grid;
-  gap: 9px;
-  margin: 0;
-}
-
-.enquiryHoverDetails > div {
-  display: grid;
-  grid-template-columns: 90px minmax(0, 1fr);
-  gap: 10px;
-}
-
-.enquiryHoverDetails dt {
-  color: #63718a;
-  font-weight: 600;
-}
-
-.enquiryHoverDetails dd {
-  min-width: 0;
-  margin: 0;
-  overflow-wrap: anywhere;
-  white-space: pre-wrap;
-}
-
-.enquiryHoverMessage dd {
-  max-height: 120px;
-  overflow: auto;
-}
-
-.enquiryHoverState {
-  color: #5b687b;
-}
-
-.enquiryHoverState button {
-  margin-top: 8px;
-  padding: 6px 10px;
-}
-
-.enquiryHoverActions {
+.root :global(.admin-testimonial-export-actions) {
   display: flex;
   flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 8px;
-  margin-top: 14px;
-  padding-top: 12px;
-  border-top: 1px solid #e8edf4;
 }
 
-.enquiryHoverActions button,
-.enquiryHoverActions a {
-  padding: 7px 10px;
-  font-weight: 600;
+.root :global(.admin-testimonial-export-actions .admin-button) {
+  white-space: nowrap;
+}
+
+@media (max-width: 620px) {
+  .root :global(.admin-enquiry-export-actions),
+  .root :global(.admin-testimonial-export-actions) {
+    justify-content: flex-start;
+    width: 100%;
+  }
+}
+
+.root :global(.admin-enquiry-export-actions .admin-button),
+.root :global(.admin-testimonial-export-actions .admin-button) {
+  width: auto;
+}
+
+.enquiryPrintSummary {
+  display: none;
+}
+
+.testimonialPrintSummary {
+  display: none;
 }
 
 .root :global(.admin-engagement-email) {
@@ -2996,6 +3369,10 @@
   flex-wrap: nowrap;
   gap: 8px;
   white-space: nowrap;
+}
+
+.root :global(.admin-enquiry-actions) {
+  gap: 5px;
 }
 
 .root :global(.admin-reject-action) {
@@ -3399,6 +3776,133 @@
   line-height: 1.3;
 }
 
+@media print {
+  :global(body:has(.admin-root)) {
+    overflow: visible !important;
+  }
+
+  .root {
+    position: static;
+    inset: auto;
+    display: block;
+    height: auto;
+    overflow: visible;
+    color: #000;
+    background: #fff;
+  }
+
+  .sidebar,
+  .topbar {
+    display: none !important;
+  }
+
+  .mainColumn {
+    display: block;
+    height: auto;
+    overflow: visible;
+  }
+
+  .content {
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+    padding: 0;
+  }
+
+  .enquiryPrintView :global(.admin-heading-actions),
+  .enquiryPrintView :global(.admin-stat-grid),
+  .enquiryPrintView :global(.admin-engagement-toolbar),
+  .enquiryPrintView :global(.admin-table-footer),
+  .enquiryPrintView :global(.admin-insight-feedback) {
+    display: none !important;
+  }
+
+  .enquiryPrintSummary {
+    display: block;
+    margin: 0 0 12px;
+    color: #000;
+    font-size: 10pt;
+  }
+
+  .enquiryPrintView :global(.admin-list-panel) {
+    overflow: visible;
+    border: 0;
+    box-shadow: none;
+  }
+
+  .enquiryPrintView :global(.admin-table-wrap) {
+    overflow: visible;
+  }
+
+  .enquiryPrintView :global(.admin-table) {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .enquiryPrintView :global(.admin-table th),
+  .enquiryPrintView :global(.admin-table td) {
+    padding: 6px;
+    color: #000 !important;
+    background: #fff !important;
+    font-size: 9pt !important;
+  }
+
+  .enquiryPrintView :global(.admin-row-actions) {
+    display: none;
+  }
+
+  .enquiryPrintView :global(.admin-table tr) {
+    break-inside: avoid;
+  }
+
+  .testimonialPrintView :global(.admin-heading-actions),
+  .testimonialPrintView :global(.admin-stat-grid),
+  .testimonialPrintView :global(.admin-engagement-toolbar),
+  .testimonialPrintView :global(.admin-table-footer),
+  .testimonialPrintView :global(.admin-insight-feedback) {
+    display: none !important;
+  }
+
+  .testimonialPrintSummary {
+    display: block;
+    margin: 0 0 12px;
+    color: #000;
+    font-size: 10pt;
+  }
+
+  .testimonialPrintView :global(.admin-list-panel) {
+    overflow: visible;
+    border: 0;
+    box-shadow: none;
+  }
+
+  .testimonialPrintView :global(.admin-table-wrap) {
+    overflow: visible;
+  }
+
+  .testimonialPrintView :global(.admin-table) {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .testimonialPrintView :global(.admin-table th:last-child),
+  .testimonialPrintView :global(.admin-table td:last-child) {
+    display: none;
+  }
+
+  .testimonialPrintView :global(.admin-table th),
+  .testimonialPrintView :global(.admin-table td) {
+    padding: 6px;
+    color: #000 !important;
+    background: #fff !important;
+    font-size: 9pt !important;
+  }
+
+  .testimonialPrintView :global(.admin-table tr) {
+    break-inside: avoid;
+  }
+}
+
 .loginRoot :global(.admin-login-field) {
   margin-bottom: 8px;
   font-size: 10px;
@@ -3456,8 +3960,9 @@
   padding-top: 7px;
 }
 
-@media (max-width: 620px) {
-  .loginRoot :global(.admin-login-card) {
-    padding: 14px 18px 12px;
-  }
+.loginRoot .loginFrame {
+  width: 100%;
+  min-height: 100%;
+  max-height: none;
+  overflow: visible;
 }

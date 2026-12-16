@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import fixWebmDuration from "fix-webm-duration";
 import { practices } from "@/content/site";
 import Icon from "../_components/icon";
 import EmailOtpVerification from "../_components/email-otp-verification";
@@ -10,6 +11,7 @@ import {
   testimonialImageTypes,
   testimonialVideoMaxBytes,
   testimonialVideoTypes,
+  createTestimonialVideoThumbnail,
 } from "@/lib/testimonial-media";
 export default function TestimonialForm({
   initialFormat = "written",
@@ -22,6 +24,12 @@ export default function TestimonialForm({
     [emailVerified, setEmailVerified] = useState(false),
     [formValid, setFormValid] = useState(false),
     [recording, setRecording] = useState(false),
+    [recordingPaused, setRecordingPaused] = useState(false),
+    [cameraStarting, setCameraStarting] = useState(false),
+    [cameraReady, setCameraReady] = useState(false),
+    [preparingRecording, setPreparingRecording] = useState(false),
+    [recordDialogOpen, setRecordDialogOpen] = useState(false),
+    [recordingSeconds, setRecordingSeconds] = useState(0),
     [video, setVideo] = useState<Blob | null>(null),
     [recorded, setRecorded] = useState(false),
     [preview, setPreview] = useState(""),
@@ -33,6 +41,9 @@ export default function TestimonialForm({
   const recorder = useRef<MediaRecorder | null>(null),
     stream = useRef<MediaStream | null>(null),
     live = useRef<HTMLVideoElement>(null),
+    recordDialog = useRef<HTMLDialogElement>(null),
+    recordingStartedAt = useRef(0),
+    recordingElapsedBeforePause = useRef(0),
     formElement = useRef<HTMLFormElement>(null),
     photoInput = useRef<HTMLInputElement>(null),
     videoInput = useRef<HTMLInputElement>(null),
@@ -57,6 +68,30 @@ export default function TestimonialForm({
       form.removeEventListener("reset", updateValidityAfterReset);
     };
   }, [format, photoSelected, testimonialText, video]);
+  useEffect(() => {
+    const dialog = recordDialog.current;
+    if (!dialog) return;
+    if (recordDialogOpen && !dialog.open) dialog.showModal();
+    if (!recordDialogOpen && dialog.open) dialog.close();
+  }, [recordDialogOpen]);
+  useEffect(() => {
+    const videoElement = live.current;
+    const cameraStream = stream.current;
+    if (!recordDialogOpen || !cameraReady || !videoElement || !cameraStream) return;
+    videoElement.srcObject = cameraStream;
+    void videoElement.play().catch(() => undefined);
+    return () => {
+      if (videoElement.srcObject === cameraStream) videoElement.srcObject = null;
+    };
+  }, [recordDialogOpen, cameraReady]);
+  useEffect(() => {
+    if (!recording || recordingPaused) return;
+    const timer = window.setInterval(() => {
+      const currentSegment = recordingStartedAt.current ? performance.now() - recordingStartedAt.current : 0;
+      setRecordingSeconds(Math.floor((recordingElapsedBeforePause.current + currentSegment) / 1000));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [recording, recordingPaused]);
   useEffect(
     () => () => {
       recordingAttempt.current += 1;
@@ -70,9 +105,19 @@ export default function TestimonialForm({
     },
     [preview],
   );
-  async function start() {
+  async function openRecorder() {
     setStatus("");
+    setRecordDialogOpen(true);
+    setCameraStarting(true);
+    setCameraReady(false);
+    setRecording(false);
+    setRecordingPaused(false);
+    setPreparingRecording(false);
+    setRecordingSeconds(0);
+    recordingElapsedBeforePause.current = 0;
     const attempt = ++recordingAttempt.current;
+    stream.current?.getTracks().forEach((track) => track.stop());
+    stream.current = null;
     try {
       if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder)
         throw new Error("unsupported");
@@ -91,6 +136,33 @@ export default function TestimonialForm({
         return;
       }
       stream.current = cameraStream;
+      setCameraReady(true);
+      setCameraStarting(false);
+    } catch (error) {
+      if (attempt !== recordingAttempt.current) return;
+      stream.current?.getTracks().forEach((track) => track.stop());
+      stream.current = null;
+      setCameraReady(false);
+      setCameraStarting(false);
+      setStatus(
+        error instanceof Error && error.message === "unsupported"
+          ? "This browser does not support video recording. You can upload an MP4, MOV or WebM video instead."
+          : "Camera or microphone access is unavailable. You can upload an existing video instead.",
+      );
+    }
+  }
+  function startRecording() {
+    const cameraStream = stream.current;
+    if (!cameraStream) {
+      setStatus("Camera or microphone access is unavailable. Try opening the recorder again.");
+      return;
+    }
+    setStatus("");
+    setRecordingSeconds(0);
+    recordingElapsedBeforePause.current = 0;
+    discardRecording.current = false;
+    const attempt = recordingAttempt.current;
+    try {
       const preferredType = [
         "video/webm;codecs=vp9,opus",
         "video/webm;codecs=vp8,opus",
@@ -102,48 +174,126 @@ export default function TestimonialForm({
       r.ondataavailable = (e) => {
         if (e.data.size) chunks.push(e.data);
       };
-      r.onstop = () => {
-        const blob = new Blob(chunks, { type: r.mimeType });
+      r.onstop = async () => {
+        const activeSegment = recordingStartedAt.current ? performance.now() - recordingStartedAt.current : 0;
+        const elapsed = Math.max(1, recordingElapsedBeforePause.current + activeSegment);
+        recordingStartedAt.current = 0;
+        const firstChunkType = chunks[0] instanceof Blob ? chunks[0].type : "";
+        let blob = new Blob(chunks, { type: r.mimeType || firstChunkType });
         setRecording(false);
+        setRecordingPaused(false);
+        setCameraStarting(false);
+        setRecordingSeconds(Math.ceil(elapsed / 1000));
+        setPreparingRecording(true);
         stream.current?.getTracks().forEach((t) => t.stop());
+        stream.current = null;
         if (live.current) live.current.srcObject = null;
-        if (discardRecording.current) {
+        setCameraReady(false);
+        if (discardRecording.current || attempt !== recordingAttempt.current) {
           discardRecording.current = false;
+          setPreparingRecording(false);
           return;
         }
         if (!testimonialVideoTypes.has(blob.type.split(";")[0]) || !blob.size || blob.size > testimonialVideoMaxBytes) {
           setStatus("The recording format is unsupported or the video exceeds 20 MB. Please record again or choose an MP4, MOV or WebM file.");
+          setPreparingRecording(false);
+          return;
+        }
+        if (blob.type.split(";")[0] === "video/webm") {
+          try {
+            blob = await fixWebmDuration(blob, elapsed);
+          } catch {
+            if (attempt === recordingAttempt.current) {
+              setStatus("The recording could not be prepared for preview. Please record again or upload an existing video.");
+            }
+            setPreparingRecording(false);
+            return;
+          }
+        }
+        if (attempt !== recordingAttempt.current || discardRecording.current) {
+          discardRecording.current = false;
+          setPreparingRecording(false);
+          return;
+        }
+        if (blob.size > testimonialVideoMaxBytes) {
+          setStatus("The recording exceeds 20 MB. Please record a shorter video or choose an existing video.");
+          setPreparingRecording(false);
           return;
         }
         setVideo(blob);
         setRecorded(true);
         setVideoName("Recorded video");
         setPreview(URL.createObjectURL(blob));
+        setPreparingRecording(false);
       };
-      r.start();
+      recordingStartedAt.current = performance.now();
+      r.start(1000);
       setRecording(true);
-      if (live.current) {
-        live.current.srcObject = stream.current;
-        await live.current.play();
+      setRecordingPaused(false);
+      setCameraStarting(false);
+    } catch {
+      const activeRecorder = recorder.current;
+      if (activeRecorder?.state === "recording" || activeRecorder?.state === "paused") {
+        discardRecording.current = true;
+        activeRecorder.stop();
       }
-    } catch (error) {
-      if (recorder.current?.state === "recording") recorder.current.stop();
       setRecording(false);
+      setRecordingPaused(false);
+      setCameraStarting(false);
       stream.current?.getTracks().forEach((t) => t.stop());
-      setStatus(
-        error instanceof Error && error.message === "unsupported"
-          ? "This browser does not support video recording. You can upload an MP4, MOV or WebM video instead."
-          : "Camera or microphone access is unavailable. You can upload an existing video instead.",
-      );
+      stream.current = null;
+      setCameraReady(false);
+      setPreparingRecording(false);
+      recordingStartedAt.current = 0;
+      setStatus("Video recording could not be started. Please try again or upload an existing video.");
     }
+  }
+  function pauseRecording() {
+    const currentRecorder = recorder.current;
+    if (currentRecorder?.state !== "recording") return;
+    recordingElapsedBeforePause.current += performance.now() - recordingStartedAt.current;
+    recordingStartedAt.current = 0;
+    currentRecorder.pause();
+    setRecordingSeconds(Math.floor(recordingElapsedBeforePause.current / 1000));
+    setRecordingPaused(true);
+  }
+  function resumeRecording() {
+    const currentRecorder = recorder.current;
+    if (currentRecorder?.state !== "paused") return;
+    currentRecorder.resume();
+    recordingStartedAt.current = performance.now();
+    setRecordingPaused(false);
+  }
+  function stopRecording() {
+    const currentRecorder = recorder.current;
+    if (currentRecorder?.state === "recording" || currentRecorder?.state === "paused") currentRecorder.stop();
+  }
+  function dismissRecorder() {
+    recordingAttempt.current += 1;
+    if (recorder.current?.state === "recording" || recorder.current?.state === "paused") {
+      discardRecording.current = true;
+      recorder.current.stop();
+    }
+    stream.current?.getTracks().forEach((track) => track.stop());
+    stream.current = null;
+    setCameraStarting(false);
+    setCameraReady(false);
+    setRecording(false);
+    setRecordingPaused(false);
+    setPreparingRecording(false);
+    setRecordDialogOpen(false);
   }
   function changeFormat(next: string) {
     if (next === format) return;
     recordingAttempt.current += 1;
-    if (recorder.current?.state === "recording") discardRecording.current = true;
-    if (recorder.current?.state === "recording") recorder.current.stop();
+    if (recorder.current?.state === "recording" || recorder.current?.state === "paused") discardRecording.current = true;
+    if (recorder.current?.state === "recording" || recorder.current?.state === "paused") recorder.current.stop();
     else stream.current?.getTracks().forEach((t) => t.stop());
+    stream.current = null;
     setFormat(next);
+    setRecordDialogOpen(false);
+    setCameraStarting(false);
+    setCameraReady(false);
     setVideo(null);
     setRecorded(false);
     setPreview("");
@@ -178,6 +328,12 @@ export default function TestimonialForm({
     if (upload instanceof File && (!testimonialVideoTypes.has(upload.type.split(";")[0]) || upload.size > testimonialVideoMaxBytes)) {
       setStatus("Please use a video smaller than 20 MB.");
       return;
+    }
+    if (upload instanceof File && upload.size) {
+      const thumbnail = await createTestimonialVideoThumbnail(upload);
+      if (thumbnail) {
+        data.set("thumbnail", new File([thumbnail], "testimonial-thumbnail.jpg", { type: "image/jpeg" }));
+      }
     }
     const photo = data.get("photo");
     if (photo instanceof File && photo.size && (!testimonialImageTypes.has(photo.type) || photo.size > testimonialImageMaxBytes)) {
@@ -258,53 +414,58 @@ export default function TestimonialForm({
         <form ref={formElement} className="enquiry-form" onSubmit={submit}>
           <div className="form-grid">
             <label>
-              Name *
+              <span>Name *</span>
               <input
                 name="name"
                 required
                 minLength={2}
                 maxLength={100}
                 autoComplete="name"
+                placeholder="Your full name"
               />
             </label>
             <label>
-              Email *
+              <span>Email *</span>
               <input
                 name="email"
                 type="email"
                 required
                 maxLength={180}
                 autoComplete="email"
+                placeholder="you@company.com"
               />
             </label>
             <label>
-              Company / Organisation *
+              <span>Company / Organisation *</span>
               <input
                 name="company"
                 required
                 maxLength={160}
                 autoComplete="organization"
+                placeholder="Company / organisation"
               />
             </label>
             <label>
-              Designation
+              <span>Designation</span>
               <input
                 name="designation"
                 maxLength={100}
                 autoComplete="organization-title"
+                placeholder="Your designation"
               />
             </label>
             <label>
-              Phone
+              <span>Phone</span>
               <input
                 name="phone"
                 type="tel"
                 maxLength={30}
                 autoComplete="tel"
+                placeholder="Include country code, e.g. +91 98765 43210"
               />
             </label>
             <label>
-              Service / Matter *
+              <span>Service / Matter *</span>
               <select name="service" required defaultValue="">
                 <option value="" disabled>
                   Select a service
@@ -315,7 +476,7 @@ export default function TestimonialForm({
               </select>
             </label>
             <label>
-              Your Rating *
+              <span>Your Rating *</span>
               <select name="rating" required defaultValue="5">
                 <option value="5">5 — Excellent</option>
                 <option value="4">4 — Very good</option>
@@ -327,7 +488,7 @@ export default function TestimonialForm({
             {format === "written" ? (
               <>
                 <label className="full">
-                  Your Testimonial *
+                  <span>Your Testimonial *</span>
                   <textarea
                     name="message"
                     rows={5}
@@ -336,91 +497,41 @@ export default function TestimonialForm({
                     maxLength={180}
                     value={testimonialText}
                     onChange={(event) => setTestimonialText(event.target.value)}
+                    placeholder="Share your experience"
                   />
                   <small className={styles.fieldHint}>20–180 characters · {testimonialText.length}/180</small>
                 </label>
-                <label className="full">
-                  Photograph (optional · JPG/PNG · maximum 3 MB)
-                  <input
-                    ref={photoInput}
-                    name="photo"
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp,image/avif"
-                    onChange={(event) => {
-                      const file = event.target.files?.[0];
-                      if (!file) {
-                        setPhotoSelected(false);
-                        setPhotoName("");
-                        return;
-                      }
-                      if (!testimonialImageTypes.has(file.type) || file.size > testimonialImageMaxBytes) {
-                        event.target.value = "";
-                        setPhotoSelected(false);
-                        setPhotoName("");
-                        setStatus("Please choose a supported JPG, PNG, WebP or AVIF photograph up to 3 MB.");
-                        return;
-                      }
-                      setPhotoSelected(true);
-                      setPhotoName(file.name);
-                      setStatus("");
-                    }}
-                  />
-                  {photoName && <span className={styles.uploadSuccess} role="status">✓ {photoName} selected</span>}
-                </label>
-                {photoSelected && (
-                  <label className="consent full">
-                    <input
-                      name="photoPublicationConsent"
-                      type="checkbox"
-                      value="yes"
-                      required
-                      onInvalid={() => setStatus("Please authorise publication of the submitted photograph or remove the photograph.")}
-                    />
-                    <span>I authorise publication of the photograph I submitted with my testimonial.</span>
-                  </label>
-                )}
               </>
             ) : (
               <div className="full">
-                <div className="record-controls">
-                  <button
-                    type="button"
-                    className="button"
-                    disabled={recording}
-                    onClick={start}
-                  >
-                    <Icon name="play" />
-                    {recorded ? "Record Again" : "Record Video Testimonial"}
-                  </button>
-                  {recording && (
-                    <button
-                      type="button"
-                      className="button secondary"
-                      onClick={() => recorder.current?.stop()}
-                    >
-                      Stop Recording
-                    </button>
-                  )}
-                </div>
-                <video
-                  className="video-preview"
-                  ref={live}
-                  muted
-                  playsInline
-                  autoPlay
-                  hidden={!recording}
-                  aria-label="Live camera preview"
-                />
-                {preview && !recording && (
+                <label className="full">
+                  Testimonial Description (optional)
+                  <textarea
+                    name="message"
+                    rows={4}
+                    maxLength={5000}
+                    value={testimonialText}
+                    onChange={(event) => setTestimonialText(event.target.value)}
+                  />
+                </label>
+                <button
+                  type="button"
+                  className="button"
+                  onClick={openRecorder}
+                >
+                  <Icon name="play" />
+                  {recorded ? "Record Again" : "Record Video Testimonial"}
+                </button>
+                {preview && !recording && !recordDialogOpen && (
                   <video
-                    className="video-preview"
+                    className={styles.videoPreview}
                     src={preview}
                     controls
                     playsInline
                     aria-label={recorded ? "Preview your recorded video testimonial" : "Preview the selected video testimonial"}
                   />
                 )}
-                {preview && !recording && (
+                {preview && !recording && !recordDialogOpen && (
                   <button type="button" className="button secondary" onClick={() => {
                     setVideo(null);
                     setRecorded(false);
@@ -460,6 +571,46 @@ export default function TestimonialForm({
                 </label>
               </div>
             )}
+            <label className="full">
+              Profile Photograph (optional · JPG, PNG, WebP or AVIF · maximum 3 MB)
+              <input
+                ref={photoInput}
+                name="photo"
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/avif"
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  if (!file) {
+                    setPhotoSelected(false);
+                    setPhotoName("");
+                    return;
+                  }
+                  if (!testimonialImageTypes.has(file.type) || file.size > testimonialImageMaxBytes) {
+                    event.target.value = "";
+                    setPhotoSelected(false);
+                    setPhotoName("");
+                    setStatus("Please choose a supported JPG, PNG, WebP or AVIF photograph up to 3 MB.");
+                    return;
+                  }
+                  setPhotoSelected(true);
+                  setPhotoName(file.name);
+                  setStatus("");
+                }}
+              />
+              {photoName && <span className={styles.uploadSuccess} role="status">✓ {photoName} selected</span>}
+            </label>
+            {photoSelected && (
+              <label className="consent full">
+                <input
+                  name="photoPublicationConsent"
+                  type="checkbox"
+                  value="yes"
+                  required
+                  onInvalid={() => setStatus("Please authorise publication of the submitted photograph or remove the photograph.")}
+                />
+                <span>I authorise publication of the photograph I submitted with my testimonial.</span>
+              </label>
+            )}
             <label className="honey" aria-hidden="true">
               Website
               <input name="website" tabIndex={-1} autoComplete="off" />
@@ -498,7 +649,7 @@ export default function TestimonialForm({
             </label>
           </div>
           <EmailOtpVerification captchaDisplayOnly onVerificationChange={setEmailVerified} />
-          <button className="button" type="submit" disabled={busy || recording || !emailVerified || !formValid}>
+          <button className="button" type="submit" disabled={busy || recording || cameraStarting || !emailVerified || !formValid}>
             {busy ? "Submitting…" : "Submit for Review"}
             <Icon name="arrow" />
           </button>
@@ -511,6 +662,107 @@ export default function TestimonialForm({
             </div>
           )}
         </form>
+        <dialog
+          ref={recordDialog}
+          className={styles.recordDialog}
+          aria-labelledby="record-dialog-title"
+          onCancel={(event) => {
+            event.preventDefault();
+            dismissRecorder();
+          }}
+          onClose={() => setRecordDialogOpen(false)}
+          onClick={(event) => {
+            if (event.target === event.currentTarget) dismissRecorder();
+          }}
+        >
+          <div className={styles.recordDialogContent}>
+            <header className={styles.recordDialogHeader}>
+              <h2 id="record-dialog-title">Record Video Testimonial</h2>
+              <button type="button" className="button secondary" onClick={dismissRecorder}>
+                Close
+              </button>
+            </header>
+            {recording ? (
+              <p className={styles.recordingStatus} aria-live="polite">
+                <span className={recordingPaused ? styles.recordingPaused : undefined} />
+                {recordingPaused ? "Paused" : "Recording"} {Math.floor(recordingSeconds / 60)}:{String(recordingSeconds % 60).padStart(2, "0")}
+              </p>
+            ) : null}
+            <video
+              className={styles.videoPreview}
+              ref={live}
+              muted
+              playsInline
+              autoPlay
+              hidden={!cameraReady && !recording}
+              aria-label="Live camera preview"
+            />
+            {preview && !recording ? (
+              <video
+                key={preview}
+                className={styles.videoPreview}
+                src={preview}
+                controls
+                playsInline
+                preload="metadata"
+                aria-label="Preview your recorded video testimonial"
+              />
+            ) : null}
+            {cameraStarting ? <p role="status">Connecting to your camera and microphone…</p> : null}
+            {preparingRecording ? <p role="status">Preparing your recording for preview…</p> : null}
+            {!cameraStarting && !cameraReady && !recording && !preview && !status ? (
+              <p>Allow camera and microphone access to record your testimonial.</p>
+            ) : null}
+            {status ? <p className={styles.recordingError} role="alert">{status}</p> : null}
+            <div className={styles.recordDialogActions}>
+              {cameraReady && !recording && !preparingRecording ? (
+                <button type="button" className="button" onClick={startRecording}>
+                  Start Recording
+                </button>
+              ) : null}
+              {recording && !recordingPaused ? (
+                <button type="button" className="button secondary" onClick={pauseRecording}>
+                  Pause Recording
+                </button>
+              ) : null}
+              {recording && recordingPaused ? (
+                <button type="button" className="button" onClick={resumeRecording}>
+                  Resume Recording
+                </button>
+              ) : null}
+              {recording ? (
+                <button type="button" className="button secondary" onClick={stopRecording}>
+                  Stop Recording
+                </button>
+              ) : null}
+              {preview && !recording ? (
+                <>
+                  <button type="button" className="button" onClick={() => setRecordDialogOpen(false)}>
+                    Use This Video
+                  </button>
+                  <button type="button" className="button secondary" onClick={openRecorder}>
+                    Record Again
+                  </button>
+                  <button type="button" className="button secondary" onClick={() => {
+                    setVideo(null);
+                    setRecorded(false);
+                    setPreview("");
+                    setVideoName("");
+                    if (videoInput.current) videoInput.current.value = "";
+                    setRecordDialogOpen(false);
+                  }}>
+                    Discard Video
+                  </button>
+                </>
+              ) : null}
+              {!cameraStarting && !cameraReady && !recording && !preview && !preparingRecording ? (
+                <button type="button" className="button" onClick={openRecorder}>
+                  Try Again
+                </button>
+              ) : null}
+            </div>
+          </div>
+        </dialog>
       </div>
     </section>
   );

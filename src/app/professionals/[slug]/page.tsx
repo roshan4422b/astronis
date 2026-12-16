@@ -4,6 +4,7 @@ import { professionals, type ProfessionalRecord } from "../leadership";
 import ProfessionalCollaboration from "../professional-collaboration";
 import ProfessionalProfileTemplate from "./profile-template";
 import { getPublishedContent, getPublishedContentMetadata, getUnpublishedSourceContentSlugs } from "@/lib/supabase/server";
+import { getPublicProfessionals } from "@/lib/cms/professionals";
 export const dynamic = "force-dynamic";
 
 function textField(data: Record<string, unknown>, key: string, fallback = "") {
@@ -35,14 +36,17 @@ function toProfessionalRecord(
     code: textField(data, "code", source?.code),
     hierarchy: textField(data, "hierarchy", source?.hierarchy),
     role: textField(data, "designation", source?.role || "Professional"),
-    location: textField(data, "location", textField(data, "jurisdiction", source?.location)),
+    location: [textField(data, "state"), textField(data, "country")].filter(Boolean).join(", ")
+      || textField(data, "location", textField(data, "jurisdiction", source?.location)),
     phones: phoneNumbers(data, source?.phones ?? []),
     email: textField(data, "email", source?.email),
     linkedinProfile: textField(data, "linkedinProfile", source?.linkedinProfile),
+    twitterProfile: textField(data, "twitterProfile", source?.twitterProfile),
     expertise: textField(data, "expertise", source?.expertise),
     description: textField(data, "content", textField(data, "description", source?.description)),
     education: textField(data, "education", source?.education),
     enrolment: textField(data, "enrolment", source?.enrolment),
+    credentials: textField(data, "credentials", source?.credentials),
   };
 }
 
@@ -64,13 +68,14 @@ export default async function Profile({ params }: { params: Promise<{ slug: stri
     getUnpublishedSourceContentSlugs("professionals"),
   ]);
   const cmsPerson = publishedPeople.find((item) => item.slug === slug);
+  const allProfessionals = await getPublicProfessionals();
   if (cmsPerson) {
     const sourcePerson = professionals.find((person) => person.slug === slug);
-    return <ProfessionalProfileTemplate person={toProfessionalRecord(slug, cmsPerson.data, sourcePerson)} />;
+    return <ProfessionalProfileTemplate person={toProfessionalRecord(slug, cmsPerson.data, sourcePerson)} people={allProfessionals} />;
   }
   if (slug === "partner-with-us") return <ProfessionalCollaboration />;
   if (suppressedSlugs.has(slug)) notFound();
   const person = professionals.find((record) => record.slug === slug);
   if (!person) notFound();
-  return <ProfessionalProfileTemplate person={person} />;
+  return <ProfessionalProfileTemplate person={allProfessionals.find((record) => record.slug === slug) || person} people={allProfessionals} />;
 }

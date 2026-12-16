@@ -1,7 +1,7 @@
 import Image from "@/app/_components/asset-image";
 import Icon from "@/app/_components/icon";
 import Link from "next/link";
-import { professionals } from "../leadership";
+import { getPublicProfessionals } from "@/lib/cms/professionals";
 import styles from "./leadership-team.module.css";
 
 export const metadata = {
@@ -9,8 +9,6 @@ export const metadata = {
   description: "Meet the professionals guiding Astronis Global's legal, regulatory and business advisory work.",
 };
 
-const founders = professionals.slice(0, 2);
-const team = professionals.slice(2);
 const values = [
   ["shield", "Integrity in action"],
   ["people", "Client-centred approach"],
@@ -32,7 +30,10 @@ const pathways = [
   ["people", "Find a professional", "Browse our team", "/professionals"],
 ];
 
-export default function LeadershipTeamPage() {
+export default async function LeadershipTeamPage() {
+  const professionals = await getPublicProfessionals();
+  const founders = professionals.slice(0, 2);
+  const team = professionals.slice(2);
   return <div className={styles.page}>
     <section className={styles.hero} aria-labelledby="leadership-title">
       <Image src="/PR1 Banner .png" alt="" fill sizes="100vw" preload className={styles.heroImage} />

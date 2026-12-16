@@ -1,14 +1,23 @@
 import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import { MailtrapClient } from "mailtrap";
+import type { Attachment } from "mailtrap";
 
 const OTP_TTL_SECONDS = 300;
 const OTP_COOLDOWN_SECONDS = 60;
 const PROOF_TTL_SECONDS = 600;
 const MAX_OTP_ATTEMPTS = 5;
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const TURNSTILE_TEST_TOKEN = "XXXX.DUMMY.TOKEN.XXXX";
+const TURNSTILE_TEST_SECRET = "1x0000000000000000000000000000000AA";
+
+export function isTurnstileTestMode() {
+  return process.env.VERCEL_ENV === "preview" ||
+    (process.env.VERCEL_ENV !== "production" && process.env.NODE_ENV !== "production");
+}
 
 type RedisResponse = { result?: unknown; error?: string };
-type VerificationResult = { ok: true } | { ok: false; status: number; message: string };
+type VerificationResult = { ok: true } | { ok: false; status: number; message: string; retryable?: boolean };
+type TurnstileResult = { valid: true } | { valid: false; retryable: boolean };
 type EmailOtpFailureStage = "configuration" | "storage" | "provider";
 
 class RedisStorageError extends Error {
@@ -238,7 +247,7 @@ export function isValidVerificationEmail(email: string) {
   return email.length <= 254 && emailPattern.test(email);
 }
 
-export async function sendMailtrapTransactionalEmail(email: string, subject: string, text: string) {
+export async function sendMailtrapTransactionalEmail(email: string, subject: string, text: string, attachments: Attachment[] = []) {
   const apiKey = process.env.MAILTRAP_API_KEY?.trim();
   const from = process.env.MAILTRAP_FROM_EMAIL?.trim();
   if (!apiKey || !from) {
@@ -254,6 +263,7 @@ export async function sendMailtrapTransactionalEmail(email: string, subject: str
     to: [{ email }],
     subject,
     text,
+    ...(attachments.length ? { attachments } : {}),
   });
 }
 
@@ -272,15 +282,23 @@ async function sendOtpWithMailtrap(email: string, code: string) {
   }
 }
 
-export async function verifyTurnstile(token: string, request: Request): Promise<boolean> {
-  const secret = process.env.TURNSTILE_SECRET_KEY;
+export async function verifyTurnstileResult(
+  token: string,
+  request: Request,
+  options: { allowTestToken?: boolean; allowProxyHostnames?: boolean } = {},
+): Promise<TurnstileResult> {
+  const usingTestToken = options.allowTestToken === true &&
+    isTurnstileTestMode() &&
+    token === TURNSTILE_TEST_TOKEN;
+  const secret = (usingTestToken ? TURNSTILE_TEST_SECRET : process.env.TURNSTILE_SECRET_KEY)?.trim();
   if (!secret) {
     console.error("Cloudflare Turnstile verification unavailable: TURNSTILE_SECRET_KEY is missing.");
     throw new Error("Cloudflare Turnstile is not configured.");
   }
-  if (!token || token.length > 2048) return false;
+  const responseToken = token.trim();
+  if (!responseToken || responseToken.length > 2048) return { valid: false, retryable: false };
 
-  const body = new URLSearchParams({ secret, response: token });
+  const body = new URLSearchParams({ secret, response: responseToken });
   const remoteIp = request.headers.get("cf-connecting-ip");
   if (remoteIp) body.set("remoteip", remoteIp);
 
@@ -308,26 +326,59 @@ export async function verifyTurnstile(token: string, request: Request): Promise<
     hostname?: string;
     "error-codes"?: unknown;
   };
-  const forwardedHost = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
-  const expectedHostname = new URL(
-    forwardedHost ? `https://${forwardedHost}` : request.url,
-  ).hostname.toLowerCase();
+  const hostnames = new Set<string>();
+  const addHostname = (value: string | null | undefined, isUrl = false) => {
+    if (!value) return;
+    try {
+      const url = new URL(isUrl || value.includes("://") ? value : `https://${value}`);
+      if (!url.username && !url.password && (isUrl || url.pathname === "/") && !url.search && !url.hash) {
+        hostnames.add(url.hostname.toLowerCase());
+      }
+    } catch {
+      // Ignore malformed proxy headers and continue with other trusted host sources.
+    }
+  };
+  if (options.allowProxyHostnames) {
+    addHostname(request.url, true);
+    addHostname(request.headers.get("host"));
+    addHostname(request.headers.get("x-forwarded-host")?.split(",")[0]?.trim());
+    for (const hostname of (process.env.TURNSTILE_ALLOWED_HOSTNAMES || "").split(",")) {
+      addHostname(hostname.trim());
+    }
+  } else {
+    const forwardedHost = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
+    addHostname(forwardedHost ? `https://${forwardedHost}` : request.url, true);
+  }
   const hostname = typeof result.hostname === "string" ? result.hostname.toLowerCase() : "";
   const errorCodes = Array.isArray(result["error-codes"])
     ? result["error-codes"].filter(
         (code): code is string => typeof code === "string" && /^[a-z0-9-]{1,64}$/i.test(code),
       )
     : [];
-  if (result.success !== true || hostname !== expectedHostname) {
+  const validTestHostname = usingTestToken && hostname === "example.com";
+  const hostnameMatches = hostnames.has(hostname) || validTestHostname;
+  if (result.success !== true || !hostnameMatches) {
     console.warn("Cloudflare Turnstile verification rejected.", {
       errorCodes,
       hostname: hostname || null,
-      expectedHostname,
-      reason: result.success === true ? "hostname-mismatch" : "provider-rejected",
+      expectedHostnames: [...hostnames],
+      reason: result.success === true && !hostnameMatches ? "hostname-mismatch" : "provider-rejected",
     });
-    return false;
+    return {
+      valid: false,
+      retryable: result.success !== true &&
+        errorCodes.some((code) => code === "timeout-or-duplicate" || code === "internal-error"),
+    };
   }
-  return true;
+  return { valid: true };
+}
+
+export async function verifyTurnstile(
+  token: string,
+  request: Request,
+  options: { allowTestToken?: boolean; allowProxyHostnames?: boolean } = {},
+): Promise<boolean> {
+  return (await verifyTurnstileResult(token, request, options)).valid;
 }
 
 export async function sendEmailOtp(
@@ -477,19 +528,29 @@ export async function consumeFormVerification(
   emailValue: string,
   captchaToken: string,
   verificationToken: string,
+  options: { allowTestToken?: boolean; allowProxyHostnames?: boolean; exposeRetryableCaptchaFailure?: boolean } = {},
 ): Promise<VerificationResult> {
-  let captchaValid: boolean;
+  let captchaResult: TurnstileResult;
   try {
-    captchaValid = await verifyTurnstile(captchaToken, request);
+    captchaResult = await verifyTurnstileResult(captchaToken, request, options);
   } catch {
     return { ok: false, status: 503, message: "Verification is temporarily unavailable. Please try again." };
   }
-  if (!captchaValid) {
-    return { ok: false, status: 400, message: "Please complete the CAPTCHA verification and try again." };
+  if (!captchaResult.valid) {
+    return {
+      ok: false,
+      status: options.exposeRetryableCaptchaFailure && captchaResult.retryable ? 409 : 400,
+      message: "Please complete the CAPTCHA verification and try again.",
+      ...(options.exposeRetryableCaptchaFailure && captchaResult.retryable ? { retryable: true } : {}),
+    };
   }
   return consumeEmailVerification(emailValue, verificationToken);
 }
 
 export function verificationFailure(result: VerificationResult) {
-  return result.ok ? null : Response.json({ success: false, message: result.message }, { status: result.status });
+  return result.ok ? null : Response.json({
+    success: false,
+    message: result.message,
+    ...("retryable" in result && result.retryable ? { retryable: true } : {}),
+  }, { status: result.status });
 }

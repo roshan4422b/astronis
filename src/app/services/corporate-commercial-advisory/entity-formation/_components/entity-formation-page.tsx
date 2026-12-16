@@ -144,6 +144,7 @@ export default function EntityFormationPage({ data }: { data: EntityFormationPag
     ?? data.categoryHref?.split("/")[2]
     ?? parentService?.canonicalSlug;
   const heroImage = data.heroImage ?? getServiceChildHeroImage(data.slug, heroServiceSlug) ?? data.image;
+  const compactHeroPage = ["gst-refunds", "payment-systems", "posh-advisory"].includes(data.slug);
 
   return (
     <div className={styles.page}>

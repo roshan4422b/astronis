@@ -6,6 +6,7 @@ import styles from "./page.module.css";
 import EnquiryAgreementCheckbox, { enquiryAgreementMessage } from "@/app/_components/enquiry-agreement-checkbox";
 import EmailOtpVerification from "@/app/_components/email-otp-verification";
 import { getEmailVerification } from "@/lib/form-verification.client";
+import { notifyFormSubmission } from "@/app/_components/form-submission-notice";
 
 const interests = ["Referral Partnership", "Strategic Alliance", "Co-Counsel Arrangement", "Knowledge Collaboration", "Other Partnership Opportunity"];
 
@@ -71,6 +72,7 @@ export default function PartnershipForm() {
       }
       setStatus(data.message || "Your enquiry has been submitted successfully.");
       setSuccess(true);
+      notifyFormSubmission();
       form.reset();
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "We could not send your enquiry. Please try again or email advisory@astronisglobal.com.");

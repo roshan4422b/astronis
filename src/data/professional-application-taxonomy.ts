@@ -1,6 +1,7 @@
 export type CategoryCode = "CA" | "RA" | "LA" | "BA" | "GN";
 export type HierarchyCode = `AG-${string}` | `GN-${string}`;
 export type TaxonomyOption = { code: string; label: string; active?: boolean };
+export type HierarchyOption = TaxonomyOption & { code: HierarchyCode; value: string };
 export type PositionOption = TaxonomyOption & { category: CategoryCode; hierarchyCode: HierarchyCode; hierarchyLabel: string; dynamicCountry?: boolean; seniorReview?: boolean };
 
 export const categories: TaxonomyOption[] = [
@@ -8,7 +9,7 @@ export const categories: TaxonomyOption[] = [
   { code: "RA", label: "Regulatory Advisory" },
   { code: "LA", label: "Legal Advisory" },
   { code: "BA", label: "Business Advisory" },
-  { code: "GN", label: "Global Network & International" },
+  { code: "GN", label: "Global Network" },
 ];
 
 export const professionalExpertiseOptions = categories.map(({ label, code }) => `${label} (${code})`);
@@ -59,7 +60,7 @@ const masterHierarchies: Record<string, string> = {
   "AG-04": "Director", "AG-05": "Principal", "AG-06": "Senior Advisory", "AG-07": "Management",
   "AG-08": "Professional / Specialist", "AG-09": "Associate Track", "AG-10": "Entry / Analyst Track",
   "AG-09P": "Associate Track - Principal", "AG-09S": "Associate Track - Senior", "AG-09A": "Associate Track",
-  "GN-01": "Global Network Leadership", "GN-02": "Director / Regional Leadership", "GN-03": "Country Leadership",
+  "GN-01": "Global Network Leadership", "GN-02": "Director", "GN-03": "Country Leadership",
   "GN-04": "International Advisory", "GN-05": "Independent Network",
 };
 
@@ -104,7 +105,7 @@ export const positions: PositionOption[] = [
   ...addPositions("LA", "AG-05", ["Principal Attorney"]),
   ...addPositions("LA", "AG-06", ["Senior Legal Advisor"]),
   ...addPositions("LA", "AG-08", ["Legal Advisor - Legal Metrology & FSSAI"]),
-  ...addPositions("LA", "AG-08", ["Counsel - Arbitration & ADR", "Counsel - Corporate & Commercial Litigation", "Counsel - Banking & Finance", "Counsel - Insolvency & Restructuring", "Counsel - Intellectual Property", "Counsel - Employment & Labour", "Counsel - Real Estate & RERA", "Counsel - Tax & GST Litigation", "Counsel - White Collar & Investigations", "Counsel - Competition & Regulatory Law", "Counsel - International & Cross-Border Matters"], { label: "Professional / Specialist" }),
+  ...addPositions("LA", "AG-08", ["Counsel - Arbitration & ADR", "Counsel - Corporate & Commercial Litigation", "Counsel - Banking & Finance", "Counsel - Insolvency & Restructuring", "Counsel - Intellectual Property", "Counsel - Employment & Labour", "Counsel - Real Estate & RERA", "Counsel - Tax & GST Litigation", "Counsel - White Collar & Investigations", "Counsel - Competition & Regulatory Law", "Counsel - International & Cross-Border Matters"], { label: "Counsel / Specialist" }),
   ...addPositions("LA", "AG-09P", ["Principal Associate"]),
   ...addPositions("LA", "AG-09S", ["Senior Associate"]),
   ...addPositions("LA", "AG-09A", ["Associate"]),
@@ -122,20 +123,28 @@ export const positions: PositionOption[] = [
 
   ...addPositions("GN", "GN-01", ["Head - Global Markets & Relationships"]),
   ...addPositions("GN", "GN-02", ["Director - International Business", "Director - Cross-Border Advisory"]),
-  ...addPositions("GN", "GN-02", ["Regional Director - Asia Pacific", "Regional Director - Middle East & Africa", "Regional Director - Europe", "Regional Director - Americas"], { label: "Director / Regional Leadership" }),
+  ...addPositions("GN", "GN-02", ["Regional Director - Asia Pacific", "Regional Director - Middle East & Africa", "Regional Director - Europe", "Regional Director - Americas"], { label: "Regional Leadership" }),
   ...addPositions("GN", "GN-03", ["Country Head - [Country]"]),
   ...addPositions("GN", "GN-04", ["International Business Advisor", "Cross-Border Advisor"]),
   ...addPositions("GN", "GN-05", ["Independent Country Advisor - Professional", "International Associate - [Country]"]),
 ];
 
-export function hierarchiesFor(category: CategoryCode): TaxonomyOption[] {
-  const unique = new Map<string, TaxonomyOption>();
-  for (const position of positions) if (position.category === category) unique.set(position.hierarchyCode, { code: position.hierarchyCode, label: position.hierarchyLabel });
+export function hierarchiesFor(category: CategoryCode): HierarchyOption[] {
+  const unique = new Map<string, HierarchyOption>();
+  for (const position of positions) {
+    if (position.category !== category) continue;
+    const value = `${position.hierarchyCode}::${position.hierarchyLabel}`;
+    unique.set(value, { code: position.hierarchyCode, label: position.hierarchyLabel, value });
+  }
   return [...unique.values()];
 }
 
 export function positionsFor(category: CategoryCode, hierarchy: string) {
-  return positions.filter((position) => position.active !== false && position.category === category && position.hierarchyCode === hierarchy);
+  const selectedHierarchy = hierarchiesFor(category).find((option) => option.value === hierarchy);
+  return positions.filter((position) => position.active !== false
+    && position.category === category
+    && position.hierarchyCode === (selectedHierarchy?.code ?? hierarchy)
+    && (!selectedHierarchy || position.hierarchyLabel === selectedHierarchy.label));
 }
 
 export type Specialisation = TaxonomyOption & { category: CategoryCode };
@@ -196,20 +205,36 @@ export const regions = [...new Set(countries.map(({ region }) => region))];
 
 export const indianStates = ["Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chhattisgarh", "Goa", "Gujarat", "Haryana", "Himachal Pradesh", "Jharkhand", "Karnataka", "Kerala", "Madhya Pradesh", "Maharashtra", "Manipur", "Meghalaya", "Mizoram", "Nagaland", "Odisha", "Punjab", "Rajasthan", "Sikkim", "Tamil Nadu", "Telangana", "Tripura", "Uttar Pradesh", "Uttarakhand", "West Bengal", "Andaman and Nicobar Islands", "Chandigarh", "Dadra and Nagar Haveli and Daman and Diu", "Delhi", "Jammu and Kashmir", "Ladakh", "Lakshadweep", "Puducherry"];
 
-export const applicantDeclaration = "I confirm that the information provided in this application is true and complete to the best of my knowledge. I understand that selection of a category, hierarchy or position does not constitute an appointment, offer, partnership, employment, association or professional designation. Any engagement with Astronis Global is subject to assessment, verification of qualifications and experience, applicable professional and regulatory requirements, and formal written confirmation.";
-export const applicationSteps = ["Professional Pathway", "Professional Background", "Experience & Location", "CV & Profile", "Review & Declaration"];
+export const countrySubdivisionOptions: Record<string, string[]> = {
+  India: indianStates,
+  "United States": [
+    "Alabama", "Alaska", "Arizona", "Arkansas", "California", "Colorado", "Connecticut", "Delaware",
+    "District of Columbia", "Florida", "Georgia", "Hawaii", "Idaho", "Illinois", "Indiana", "Iowa",
+    "Kansas", "Kentucky", "Louisiana", "Maine", "Maryland", "Massachusetts", "Michigan", "Minnesota",
+    "Mississippi", "Missouri", "Montana", "Nebraska", "Nevada", "New Hampshire", "New Jersey",
+    "New Mexico", "New York", "North Carolina", "North Dakota", "Ohio", "Oklahoma", "Oregon",
+    "Pennsylvania", "Rhode Island", "South Carolina", "South Dakota", "Tennessee", "Texas", "Utah",
+    "Vermont", "Virginia", "Washington", "West Virginia", "Wisconsin", "Wyoming",
+  ],
+  Canada: [
+    "Alberta", "British Columbia", "Manitoba", "New Brunswick", "Newfoundland and Labrador",
+    "Nova Scotia", "Ontario", "Prince Edward Island", "Quebec", "Saskatchewan",
+    "Northwest Territories", "Nunavut", "Yukon",
+  ],
+  Australia: ["Australian Capital Territory", "New South Wales", "Northern Territory", "Queensland", "South Australia", "Tasmania", "Victoria", "Western Australia"],
+  "United Kingdom": ["England", "Northern Ireland", "Scotland", "Wales"],
+  "United Arab Emirates": ["Abu Dhabi", "Ajman", "Dubai", "Fujairah", "Ras Al Khaimah", "Sharjah", "Umm Al Quwain"],
+};
+
+export const applicantDeclaration = "I confirm that the information provided in this application is true and complete to the best of my knowledge. I understand that selection of a category, hierarchy or position does not constitute an appointment, offer, partnership, employment, association or professional designation.";
+export const applicationSteps = ["Professional Background", "Professional Pathway", "Experience & Location", "CV & Profile", "Review & Declaration"];
 
 export function positionDisplayLabel(position: PositionOption, countryName?: string) {
   return position.dynamicCountry ? position.label.replace("[Country]", countryName || "Select a country") : position.label;
 }
 
-export function engagementOptions(category: CategoryCode, position?: PositionOption, internRecruitmentOpen = false) {
-  return engagementTypes.filter((item) => {
-    if (item.code === "ET-08") return internRecruitmentOpen;
-    if (item.code === "ET-05" || item.code === "ET-06") return category === "GN";
-    if (item.code === "ET-07") return category === "LA" && Boolean(position?.label.includes("Counsel"));
-    return true;
-  });
+export function engagementOptions(internRecruitmentOpen = false) {
+  return engagementTypes.filter((item) => item.code !== "ET-08" || internRecruitmentOpen);
 }
 
 export const subdivisionCountryCodes = new Set(["IN", "US", "CA", "AU", "BR", "MX", "AR", "JP", "CN", "DE", "ES", "FR", "IT", "GB", "RU", "ZA", "NG", "PK", "MY", "ID"]);
