@@ -170,20 +170,25 @@ export default function EmailOtpVerification({
       setBusy(true);
       setStatus("");
       setEmail(nextEmail);
-      const captcha = requestCaptchaForOtp ? await requestCaptchaToken() : undefined;
-      const response = requestCaptchaForOtp
-        ? await fetch(new URL(sendOtpEndpoint, window.location.origin), {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ email: nextEmail, captchaToken: captcha }),
-          })
-        : await fetch(new URL("/api/verification/send-enquiry-otp", window.location.origin), {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ email: nextEmail }),
-          });
-      const result = (await response.json()) as { message?: string; retryAfter?: number };
-      if (!response.ok) throw new Error(result.message || "We could not send your verification code.");
+      let result: { message?: string; retryAfter?: number; retryable?: boolean } = {};
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        const captcha = requestCaptchaForOtp ? await requestCaptchaToken() : undefined;
+        const response = requestCaptchaForOtp
+          ? await fetch(new URL(sendOtpEndpoint, window.location.origin), {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ email: nextEmail, captchaToken: captcha }),
+            })
+          : await fetch(new URL("/api/verification/send-enquiry-otp", window.location.origin), {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ email: nextEmail }),
+            });
+        result = await response.json() as typeof result;
+        if (!response.ok && result.retryable && attempt === 0) continue;
+        if (!response.ok) throw new Error(result.message || "We could not send your verification code.");
+        break;
+      }
       setCodeSent(true);
       setVerificationToken("");
       onVerificationChange?.(false);
@@ -212,22 +217,28 @@ export default function EmailOtpVerification({
     setBusy(true);
     setStatus("");
     try {
-      const captcha = requestCaptchaForOtp ? await requestCaptchaToken() : undefined;
-      const response = requestCaptchaForOtp
-        ? await fetch(new URL(verifyOtpEndpoint, window.location.origin), {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ email, code, captchaToken: captcha }),
-          })
-        : await fetch(new URL("/api/verification/verify-otp", window.location.origin), {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ email, code }),
-          });
-      const result = (await response.json()) as { message?: string; verificationToken?: string };
-      if (!response.ok || !result.verificationToken) {
-        throw new Error(result.message || "We could not verify that code.");
+      let result: { message?: string; verificationToken?: string; retryable?: boolean } = {};
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        const captcha = requestCaptchaForOtp ? await requestCaptchaToken() : undefined;
+        const response = requestCaptchaForOtp
+          ? await fetch(new URL(verifyOtpEndpoint, window.location.origin), {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ email, code, captchaToken: captcha }),
+            })
+          : await fetch(new URL("/api/verification/verify-otp", window.location.origin), {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ email, code }),
+            });
+        result = await response.json() as typeof result;
+        if (!response.ok && result.retryable && attempt === 0) continue;
+        if (!response.ok || !result.verificationToken) {
+          throw new Error(result.message || "We could not verify that code.");
+        }
+        break;
       }
+      if (!result.verificationToken) throw new Error("We could not verify that code.");
       setVerificationToken(result.verificationToken);
       onVerificationChange?.(true);
       setStatus(result.message || "Your email address is verified.");

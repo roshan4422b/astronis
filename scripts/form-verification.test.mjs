@@ -121,7 +121,10 @@ globalThis.fetch = async (input, init = {}) => {
       secret === "1x0000000000000000000000000000000AA";
     return Response.json({
       success: token === "valid-captcha" || token === "foreign-host-token" || officialTestToken,
-      hostname: officialTestToken ? "example.com" : token === "foreign-host-token" ? "untrusted.example" : "astronis.test",
+      hostname: officialTestToken ? "example.com"
+        : token === "foreign-host-token" ? "untrusted.example"
+          : token === "production-host-captcha" ? "www.astronisglobal.com"
+            : "astronis.test",
       "error-codes": token === "invalid-captcha"
         ? ["invalid-input-response"]
         : token === "expired-captcha"
@@ -141,6 +144,7 @@ const {
   sendEmailOtp,
   verifyEmailOtp,
   verifyTurnstile,
+  verifyTurnstileResult,
   isTurnstileTestMode,
   createVerifiedTestimonialEmailProof,
   isVerifiedTestimonialEmail,
@@ -385,7 +389,7 @@ test("keeps Turnstile optional and hides the unverified display-only widget", as
     readFile(new URL("../src/app/api/verification/send-enquiry-otp/route.ts", import.meta.url), "utf8"),
     readFile(new URL("../src/app/api/verification/verify-otp/route.ts", import.meta.url), "utf8"),
   ]);
-  assert.match(widget, /"expired-callback": \(\) => \{\s*reportError\("The CAPTCHA expired\.[\s\S]*?window\.turnstile\?\.reset\(idRef\.current\)/);
+  assert.match(widget, /"expired-callback": \(\) => \{\s*if \(autoRecover\) cb\.current\(""\);\s*else reportError\("The CAPTCHA expired\.[\s\S]*?window\.turnstile\?\.reset\(idRef\.current/);
   assert.match(form, /<EmailOtpVerification captchaDisplayOnly onVerificationChange=\{setEmailVerified\} \/>/);
   assert.doesNotMatch(form, /captchaToken|CAPTCHA expired/);
   const verification = await readFile(new URL("../src/app/_components/email-otp-verification.tsx", import.meta.url), "utf8");
@@ -423,7 +427,7 @@ test("keeps Turnstile optional and hides the unverified display-only widget", as
 });
 
 test("keeps the professional application widget visible and uses fresh server-validated Turnstile tokens", async () => {
-  const [widget, verification, form, sendRoute, verifyRoute, applicationRoute, captchaConfigRoute, contactForm] = await Promise.all([
+  const [widget, verification, form, sendRoute, verifyRoute, applicationRoute, captchaConfigRoute, verificationServer, contactForm] = await Promise.all([
     readFile(new URL("../src/components/TurnstileWidget.tsx", import.meta.url), "utf8"),
     readFile(new URL("../src/app/_components/email-otp-verification.tsx", import.meta.url), "utf8"),
     readFile(new URL("../src/app/professionals/submit-profile/professional-application-form.tsx", import.meta.url), "utf8"),
@@ -431,6 +435,7 @@ test("keeps the professional application widget visible and uses fresh server-va
     readFile(new URL("../src/app/api/professional-application/verify-otp/route.ts", import.meta.url), "utf8"),
     readFile(new URL("../src/app/api/professional-application/route.ts", import.meta.url), "utf8"),
     readFile(new URL("../src/app/api/professional-application/captcha-config/route.ts", import.meta.url), "utf8"),
+    readFile(new URL("../src/lib/form-verification.server.ts", import.meta.url), "utf8"),
     readFile(new URL("../src/components/forms/HomeEnquiryForm.tsx", import.meta.url), "utf8"),
   ]);
 
@@ -438,6 +443,9 @@ test("keeps the professional application widget visible and uses fresh server-va
   assert.match(widget, /testMode = false/);
   assert.match(widget, /1x00000000000000000000AA/);
   assert.match(widget, /autoRecover = false/);
+  assert.match(widget, /retry: autoRecover \? "never" : "auto"/);
+  assert.match(widget, /\[100, 300, 600\]\.includes\(errorFamily\)/);
+  assert.match(widget, /automaticRecoveries\.current >= 2/);
   assert.match(widget, /window\.turnstile\.reset\(widgetId\)/);
   assert.match(widget, /window\.turnstile\.execute\(widgetId\)/);
   assert.match(widget, /pending\.resolve\(token\)/);
@@ -449,6 +457,9 @@ test("keeps the professional application widget visible and uses fresh server-va
   assert.match(verification, /sendOtpEndpoint/);
   assert.match(verification, /verifyOtpEndpoint/);
   assert.match(verification, /captchaTestModeWidget/);
+  assert.match(verification, /result\.retryable && attempt === 0/);
+  assert.match(verificationServer, /TURNSTILE_SECRET_KEY\)\?\.trim\(\)/);
+  assert.match(verificationServer, /expectedHostnames: \[\.\.\.hostnames\]/);
   assert.match(verification, /setCaptchaReset\(\(current\) => current \+ 1\)/);
   assert.match(form, /captchaMode="visible"/);
   assert.match(form, /captchaPerRequest/);
@@ -460,11 +471,14 @@ test("keeps the professional application widget visible and uses fresh server-va
   assert.match(form, /verifyOtpEndpoint="\/api\/professional-application\/verify-otp"/);
   assert.match(form, /await requestCaptchaToken\(\)/);
   assert.match(form, /getFormVerification\(form, captchaToken\)/);
+  assert.match(form, /result\.retryable && attempt === 0/);
   assert.match(captchaConfigRoute, /testMode: isTurnstileTestMode\(\)/);
   assert.match(contactForm, /<EmailOtpVerification captchaOptional \/>/);
   assert.doesNotMatch(contactForm, /captchaTestModeCheck|captchaTestModeWidget/);
-  assert.ok(sendRoute.indexOf("await verifyTurnstile(captchaToken, request, { allowTestToken: true })") < sendRoute.indexOf("await sendEmailOtp(email)"));
-  assert.ok(verifyRoute.indexOf("await verifyTurnstile(captchaToken, request, { allowTestToken: true })") < verifyRoute.indexOf("await verifyEmailOtp(email, code)"));
+  assert.match(sendRoute, /verifyTurnstileResult\(captchaToken, request, \{[\s\S]*allowTestToken: true,[\s\S]*allowProxyHostnames: true/);
+  assert.match(verifyRoute, /verifyTurnstileResult\(captchaToken, request, \{[\s\S]*allowTestToken: true,[\s\S]*allowProxyHostnames: true/);
+  assert.ok(sendRoute.indexOf("await sendEmailOtp(email)") > sendRoute.indexOf("verifyTurnstileResult(captchaToken, request"));
+  assert.ok(verifyRoute.indexOf("await verifyEmailOtp(email, code)") > verifyRoute.indexOf("verifyTurnstileResult(captchaToken, request"));
   assert.match(sendRoute, /isSameOriginRequest\(request\)/);
   assert.match(verifyRoute, /isSameOriginRequest\(request\)/);
   assert.match(applicationRoute, /await consumeFormVerification\(/);
@@ -693,6 +707,19 @@ test("rejects expired CAPTCHA without consuming email proof, then accepts a fres
     status: 400,
     message: "Please complete the CAPTCHA verification and try again.",
   });
+  const retryable = await consumeFormVerification(
+    request,
+    email,
+    "expired-captcha",
+    verified.proof,
+    { allowTestToken: true, exposeRetryableCaptchaFailure: true },
+  );
+  assert.deepEqual(retryable, {
+    ok: false,
+    status: 409,
+    message: "Please complete the CAPTCHA verification and try again.",
+    retryable: true,
+  });
   const accepted = await consumeFormVerification(request, email, "valid-captcha", verified.proof);
   assert.equal(accepted.ok, true);
 });
@@ -702,6 +729,48 @@ test("checks Turnstile hostname against the forwarded public host", async () => 
     headers: { "x-forwarded-host": "astronis.test" },
   });
   assert.equal(await verifyTurnstile("valid-captcha", proxiedRequest), true);
+});
+
+test("normalizes the Turnstile secret and accepts a same-origin production host behind a proxy", async () => {
+  const previousNodeEnv = process.env.NODE_ENV;
+  const previousVercelEnv = process.env.VERCEL_ENV;
+  const previousSecret = process.env.TURNSTILE_SECRET_KEY;
+  const previousFetch = globalThis.fetch;
+  const usedSecrets = [];
+  process.env.NODE_ENV = "production";
+  process.env.VERCEL_ENV = "production";
+  process.env.TURNSTILE_SECRET_KEY = " test-turnstile-secret ";
+  globalThis.fetch = async (_input, init = {}) => {
+    usedSecrets.push(new URLSearchParams(String(init.body)).get("secret"));
+    return Response.json({
+      success: true,
+      hostname: "www.astronisglobal.com",
+      "error-codes": [],
+    });
+  };
+  try {
+    const proxiedRequest = new Request("https://internal.vercel.invalid/api/professional-application/send-otp", {
+      method: "POST",
+      headers: {
+        host: "www.astronisglobal.com",
+        "x-forwarded-host": "internal.vercel.invalid",
+        origin: "https://www.astronisglobal.com",
+      },
+    });
+    assert.deepEqual(
+      await verifyTurnstileResult("production-host-captcha", proxiedRequest, { allowProxyHostnames: true }),
+      { valid: true },
+    );
+    assert.deepEqual(usedSecrets, ["test-turnstile-secret"]);
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = previousNodeEnv;
+    if (previousVercelEnv === undefined) delete process.env.VERCEL_ENV;
+    else process.env.VERCEL_ENV = previousVercelEnv;
+    if (previousSecret === undefined) delete process.env.TURNSTILE_SECRET_KEY;
+    else process.env.TURNSTILE_SECRET_KEY = previousSecret;
+  }
 });
 
 test("uses configured Turnstile credentials and checks hostnames in development", async () => {

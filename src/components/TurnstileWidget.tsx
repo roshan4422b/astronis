@@ -45,6 +45,7 @@ export default function TurnstileWidget({
   const readyCb = useRef(onReady);
   const pendingRef = useRef<PendingToken | null>(null);
   const automaticRecoveries = useRef(0);
+  const retryTimer = useRef<number | null>(null);
   const siteKey = testMode
     ? "1x00000000000000000000AA"
     : process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim();
@@ -112,6 +113,10 @@ export default function TurnstileWidget({
         : {}),
       callback: (token: string) => {
         automaticRecoveries.current = 0;
+        if (retryTimer.current !== null) {
+          window.clearTimeout(retryTimer.current);
+          retryTimer.current = null;
+        }
         cb.current(token);
         const pending = pendingRef.current;
         if (pending) {
@@ -126,7 +131,8 @@ export default function TurnstileWidget({
         }
       },
       "expired-callback": () => {
-        reportError("The CAPTCHA expired. Please try again.");
+        if (autoRecover) cb.current("");
+        else reportError("The CAPTCHA expired. Please try again.");
         window.turnstile?.reset(idRef.current ?? undefined);
       },
       "error-callback": (errorCode: unknown) => {
@@ -134,14 +140,27 @@ export default function TurnstileWidget({
           reportError(
             `CAPTCHA is not enabled for ${window.location.hostname}. Add this hostname to the Turnstile widget's allowed hostnames.`,
           );
-          return;
+          return true;
+        }
+        const errorFamily = Math.floor(Number(errorCode) / 1000);
+        if (autoRecover && [100, 300, 600].includes(errorFamily)) {
+          if (automaticRecoveries.current >= 2 || retryTimer.current !== null) {
+            if (automaticRecoveries.current >= 2) {
+              reportError("Security verification is temporarily unavailable. Please retry.");
+            }
+            return true;
+          }
+          automaticRecoveries.current += 1;
+          retryTimer.current = window.setTimeout(() => {
+            retryTimer.current = null;
+            if (idRef.current) window.turnstile?.reset(idRef.current);
+          }, 750 * automaticRecoveries.current);
+          return true;
         }
         reportError("Security verification failed. Please try again.");
-        if (autoRecover && automaticRecoveries.current < 1) {
-          automaticRecoveries.current += 1;
-          window.turnstile?.reset(idRef.current ?? undefined);
-        }
+        return autoRecover;
       },
+      retry: autoRecover ? "never" : "auto",
     });
     readyCb.current?.(requestToken);
   }, [autoRecover, isConfigured, mode, reportError, requestToken, siteKey]);
@@ -149,6 +168,10 @@ export default function TurnstileWidget({
   useEffect(() => {
     mount();
     return () => {
+      if (retryTimer.current !== null) {
+        window.clearTimeout(retryTimer.current);
+        retryTimer.current = null;
+      }
       rejectPending(new Error("Security verification was interrupted. Please retry."));
       readyCb.current?.(null);
       if (idRef.current) window.turnstile?.remove(idRef.current);

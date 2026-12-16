@@ -3,7 +3,7 @@ import {
   isValidVerificationEmail,
   logEmailOtpFailure,
   sendEmailOtp,
-  verifyTurnstile,
+  verifyTurnstileResult,
 } from "@/lib/form-verification.server";
 import { isSameOriginRequest } from "@/lib/request-origin";
 
@@ -33,14 +33,20 @@ export async function POST(request: Request) {
     return Response.json({ message: "Complete the security verification and try again." }, { status: 400 });
   }
 
-  let captchaValid: boolean;
+  let captchaResult: Awaited<ReturnType<typeof verifyTurnstileResult>>;
   try {
-    captchaValid = await verifyTurnstile(captchaToken, request, { allowTestToken: true });
+    captchaResult = await verifyTurnstileResult(captchaToken, request, {
+      allowTestToken: true,
+      allowProxyHostnames: true,
+    });
   } catch {
     return Response.json({ message: "Security verification is temporarily unavailable. Please retry." }, { status: 503 });
   }
-  if (!captchaValid) {
-    return Response.json({ message: "Security verification failed. Please retry." }, { status: 403 });
+  if (!captchaResult.valid) {
+    return Response.json({
+      message: "Security verification failed. Please retry.",
+      ...(captchaResult.retryable ? { retryable: true } : {}),
+    }, { status: captchaResult.retryable ? 409 : 403 });
   }
 
   try {
