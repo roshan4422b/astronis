@@ -1747,10 +1747,19 @@ function toPageData(config: ServiceDetailConfig): EntityFormationPageData {
     serviceHref,
     heroEyebrow: `${config.categoryTitle.toUpperCase()} · ${config.serviceTitle.toUpperCase()}`,
     introHeading: `Understanding ${config.title} in India`,
+    hideIntroPanel: config.slug === "gst-refunds",
+    hideBenefitImage: config.slug === "gst-refunds",
+    serviceCardsBlueHover: config.slug === "gst-refunds",
+    lowerHeroNote: config.slug === "gst-refunds",
+    hideStructureImage: config.slug === "gst-refunds",
     focusEyebrow: `${config.shortTitle.toUpperCase()} PERSPECTIVE`,
     focusTitle: "Plan the right approach for your business and legal objectives.",
     focusDescription: config.introduction,
-    ...(config.slug === "gst-refunds" ? {} : {
+    ...(config.slug === "gst-refunds" ? {
+      heroNoteEyebrow: "GST REFUNDS ADVISORY",
+      heroNoteTitle: "Understand the position. Plan the next step.",
+      heroNoteDescription: "Refund eligibility, documents and timelines depend on the claim category, tax period, transaction records and current law. Validate the underlying tax and supply data before filing and monitor any departmental communication.",
+    } : {
       heroNoteEyebrow: `${config.shortTitle.toUpperCase()} ADVISORY`,
       heroNoteTitle: "Understand the position. Plan the next step.",
       heroNoteDescription: config.introduction,

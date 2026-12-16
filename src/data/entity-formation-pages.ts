@@ -41,6 +41,10 @@ export type EntityFormationPageData = {
   introPanelEyebrow?: string;
   introPanelHeading?: string;
   introPanelDescription?: string;
+  hideIntroPanel?: boolean;
+  hideBenefitImage?: boolean;
+  serviceCardsBlueHover?: boolean;
+  lowerHeroNote?: boolean;
   structureHeading?: string;
   processHeading?: string;
   processDescription?: string;
@@ -155,6 +159,7 @@ export type EntityFormationPageData = {
   priceNote?: string | null;
   faqDescription?: string;
   hideStructure?: boolean;
+  hideStructureImage?: boolean;
   processNumbers?: boolean;
 };
 
@@ -189,6 +194,9 @@ export const entityFormationPages: EntityFormationPageData[] = [
     introduction: "The discussion should look beyond the immediate setup. Plans to introduce investors, share ownership or change the management model can affect the longer-term suitability of the structure. Eligibility and current procedural requirements should be reviewed for the particular applicant before proceeding.",
     image: "/business-financial-hero.png",
     imageAlt: "A founder-led business planning its next stage",
+    hideIntroPanel: true,
+    hideBenefitImage: true,
+    hideStructureImage: true,
     basicPrice: "₹7,999",
     comprehensivePrice: "₹14,999",
     benefits: [
