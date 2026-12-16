@@ -90,6 +90,7 @@ export default function ProfessionalApplicationForm({
   const [submitting, setSubmitting] = useState(false);
   const [emailVerified, setEmailVerified] = useState(false);
   const [status, setStatus] = useState("");
+  const [captchaResetKey, setCaptchaResetKey] = useState(0);
   const captchaRequest = useRef<(() => Promise<string>) | null>(null);
   const [successReference, setSuccessReference] = useState("");
   const [preferredCountryInput, setPreferredCountryInput] = useState("");
@@ -479,10 +480,15 @@ export default function ProfessionalApplicationForm({
       data.set("captchaToken", verification.captchaToken);
       const response = await fetch("/api/professional-application", { method: "POST", body: data });
       const result = await response.json() as { message?: string; applicationReference?: string };
-      if (!response.ok) { setStatus(result.message || "We couldn't submit your application. Please review it and try again."); return; }
+      if (!response.ok) {
+        setCaptchaResetKey((current) => current + 1);
+        setStatus(result.message || "We couldn't submit your application. Please review it and try again.");
+        return;
+      }
       notifyFormSubmission();
       setSuccessReference(result.applicationReference || "");
     } catch (error) {
+      setCaptchaResetKey((current) => current + 1);
       setStatus(error instanceof Error ? error.message : "We couldn't connect to the application service. Your information is still here; please try again.");
     } finally { setSubmitting(false); }
   }
@@ -558,7 +564,9 @@ export default function ProfessionalApplicationForm({
           <EmailOtpVerification
             emailAddress={answers.email}
             onVerificationChange={setEmailVerified}
-            captchaMode="invisible"
+            captchaMode="visible"
+            captchaPerRequest
+            resetKey={captchaResetKey}
             sendOtpEndpoint="/api/professional-application/send-otp"
             verifyOtpEndpoint="/api/professional-application/verify-otp"
             onCaptchaRequestReady={setCaptchaRequester}
