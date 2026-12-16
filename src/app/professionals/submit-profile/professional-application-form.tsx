@@ -593,14 +593,11 @@ export default function ProfessionalApplicationForm({
           <EmailOtpVerification
             emailAddress={answers.email}
             onVerificationChange={setEmailVerified}
-            captchaMode="visible"
-            captchaPerRequest
+            captchaOptional
             captchaTestModeCheck
             captchaTestMode={captchaTestMode}
             captchaTestModeWidget
             resetKey={captchaResetKey}
-            sendOtpEndpoint="/api/professional-application/send-otp"
-            verifyOtpEndpoint="/api/professional-application/verify-otp"
             onCaptchaRequestReady={setCaptchaRequester}
           />
         </div>}
