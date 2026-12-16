@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import countryTelephoneData from "country-telephone-data";
@@ -74,10 +74,13 @@ export default function ProfessionalApplicationForm({
   const [errors, setErrors] = useState<FormErrors>({});
   const [file, setFile] = useState<File | null>(null);
   const [profilePhoto, setProfilePhoto] = useState<File | null>(null);
+  const [photoPreviewUrl, setPhotoPreviewUrl] = useState("");
   const [cameraActive, setCameraActive] = useState(false);
   const [photoError, setPhotoError] = useState("");
   const cameraVideo = useRef<HTMLVideoElement>(null);
   const cameraStream = useRef<MediaStream | null>(null);
+  const cameraRequestId = useRef(0);
+  const photoPreviewObjectUrl = useRef("");
   const cvInput = useRef<HTMLInputElement>(null);
   const formTop = useRef<HTMLDivElement>(null);
   const photoInput = useRef<HTMLInputElement>(null);
@@ -108,9 +111,172 @@ export default function ProfessionalApplicationForm({
   const needsSubdivision = Boolean(answers.preferredCountry && subdivisionCountryCodes.has(answers.preferredCountry));
   const subdivisionsFromIndia = answers.preferredCountry === "IN";
   const currentCountry = getCountry(answers.currentCountry);
+  const indiaCitiesLoading = answers.contactCountry === "India"
+    && Object.keys(indiaCitiesByState).length === 0
+    && !indiaCitiesLoadFailed;
+  const contactCityOptions = answers.contactCountry === "India"
+    ? answers.contactState
+      ? indiaCitiesByState[answers.contactState]
+        ?? (indiaCitiesLoading ? [] : indianFallbackCitiesByState[answers.contactState] ?? [])
+      : []
+    : contactCitiesByCountry[answers.contactCountry];
+  const contactCityNeedsState = answers.contactCountry === "India" && !answers.contactState;
+  const contactCityValue = answers.contactCity === "__other__" ? answers.otherContactCity : answers.contactCity;
   const setCaptchaRequester = useCallback((requestToken: (() => Promise<string>) | null) => {
     captchaRequest.current = requestToken;
   }, []);
+
+  useEffect(() => {
+    if (answers.contactCountry !== "India" || Object.keys(indiaCitiesByState).length > 0) return;
+
+    let active = true;
+    void fetch("https://raw.githubusercontent.com/nshntarora/Indian-Cities-JSON/master/cities.json")
+      .then(async (response) => {
+        if (!response.ok) throw new Error("City list unavailable");
+        const rows: unknown = await response.json();
+        if (!Array.isArray(rows)) throw new Error("City list is invalid");
+
+        const byState: Record<string, string[]> = {};
+        for (const row of rows) {
+          if (
+            typeof row === "object" &&
+            row !== null &&
+            "state" in row &&
+            "name" in row &&
+            typeof row.state === "string" &&
+            typeof row.name === "string" &&
+            row.state.trim() &&
+            row.name.trim()
+          ) {
+            (byState[row.state] ??= []).push(row.name);
+          }
+        }
+        for (const state of Object.keys(byState)) {
+          byState[state] = [...new Set(byState[state])].sort((a, b) => a.localeCompare(b));
+        }
+        if (Object.keys(byState).length === 0) throw new Error("City list is empty");
+        if (active) {
+          setIndiaCitiesLoadFailed(false);
+          setIndiaCitiesByState(byState);
+        }
+      })
+      .catch(() => {
+        if (active) setIndiaCitiesLoadFailed(true);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [answers.contactCountry, indiaCitiesByState]);
+
+  useEffect(() => {
+    if (previousStep.current !== step) {
+      previousStep.current = step;
+      requestAnimationFrame(() => formTop.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+    }
+  }, [step]);
+
+  useEffect(() => () => {
+    cameraRequestId.current += 1;
+    cameraStream.current?.getTracks().forEach((track) => track.stop());
+    cameraStream.current = null;
+    if (photoPreviewObjectUrl.current) URL.revokeObjectURL(photoPreviewObjectUrl.current);
+  }, []);
+
+  useEffect(() => {
+    if (cameraVideo.current && cameraStream.current) {
+      cameraVideo.current.srcObject = cameraStream.current;
+    }
+  }, [cameraActive]);
+
+  function stopCamera() {
+    cameraRequestId.current += 1;
+    cameraStream.current?.getTracks().forEach((track) => track.stop());
+    cameraStream.current = null;
+    setCameraActive(false);
+  }
+
+  function setSelectedPhoto(photo: File | null) {
+    if (photoPreviewObjectUrl.current) URL.revokeObjectURL(photoPreviewObjectUrl.current);
+    photoPreviewObjectUrl.current = photo ? URL.createObjectURL(photo) : "";
+    setPhotoPreviewUrl(photoPreviewObjectUrl.current);
+    setProfilePhoto(photo);
+  }
+
+  function moveToStep(target: number) {
+    if (target !== 3) stopCamera();
+    setStep(target);
+  }
+
+  async function startCamera() {
+    setPhotoError("");
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setPhotoError("Camera access is unavailable in this browser. Upload a photo instead.");
+      return;
+    }
+
+    const requestId = ++cameraRequestId.current;
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "user" },
+        audio: false,
+      });
+      if (requestId !== cameraRequestId.current) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
+      cameraStream.current = stream;
+      setCameraActive(true);
+    } catch {
+      if (requestId === cameraRequestId.current) {
+        setPhotoError("Camera permission was denied or no camera is available. You can upload a photo instead.");
+      }
+    }
+  }
+
+  function capturePhoto() {
+    const video = cameraVideo.current;
+    if (!video?.videoWidth || !video.videoHeight) {
+      setPhotoError("The camera is not ready yet. Please wait and try again.");
+      return;
+    }
+
+    const canvas = document.createElement("canvas");
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const context = canvas.getContext("2d");
+    if (!context) {
+      setPhotoError("The photo could not be captured. Please upload a photo instead.");
+      return;
+    }
+    context.drawImage(video, 0, 0);
+    canvas.toBlob((blob) => {
+      if (!blob) {
+        setPhotoError("The photo could not be prepared. Please try again or upload a photo.");
+        return;
+      }
+      setPhotoError("");
+      setSelectedPhoto(new File([blob], "profile-photo.jpg", { type: "image/jpeg" }));
+      stopCamera();
+    }, "image/jpeg", 0.9);
+  }
+
+  function updatePhoto(event: ChangeEvent<HTMLInputElement>) {
+    const nextPhoto = event.target.files?.[0];
+    if (!nextPhoto) return;
+    if (
+      !["image/jpeg", "image/png", "image/webp"].includes(nextPhoto.type) ||
+      nextPhoto.size < 1 ||
+      nextPhoto.size > 5 * 1024 * 1024
+    ) {
+      setPhotoError("Choose a JPG, PNG or WEBP image no larger than 5 MB.");
+      event.target.value = "";
+      return;
+    }
+    setPhotoError("");
+    setSelectedPhoto(nextPhoto);
+    stopCamera();
+  }
 
   function update<K extends keyof Answers>(key: K, value: Answers[K]) {
     setAnswers((current) => ({ ...current, [key]: value }));
@@ -229,11 +395,9 @@ export default function ProfessionalApplicationForm({
     const nextErrors = validateStep(step);
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length) return;
-    setStep((current) => Math.min(current + 1, applicationSteps.length - 1));
+    moveToStep(Math.min(step + 1, applicationSteps.length - 1));
     setStatus("");
   }
-
-  function goToStep(target: number) { setStep(target); setErrors({}); setStatus(""); }
 
   function validateAll() {
     const all: FormErrors = {};
@@ -242,7 +406,7 @@ export default function ProfessionalApplicationForm({
   }
 
   function editStep(target: number) {
-    setStep(target); setErrors({}); setStatus("");
+    moveToStep(target); setErrors({}); setStatus("");
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -251,7 +415,7 @@ export default function ProfessionalApplicationForm({
     const nextErrors = validateAll();
     setErrors(nextErrors);
     const firstInvalidStep = applicationSteps.findIndex((_, index) => Object.keys(validateStep(index)).length > 0);
-    if (firstInvalidStep >= 0) { setStep(firstInvalidStep); return; }
+    if (firstInvalidStep >= 0) { moveToStep(firstInvalidStep); return; }
     if (!file) return;
 
     const chosenCategory = categories.find((item) => item.code === answers.category);
@@ -316,6 +480,7 @@ export default function ProfessionalApplicationForm({
       const response = await fetch("/api/professional-application", { method: "POST", body: data });
       const result = await response.json() as { message?: string; applicationReference?: string };
       if (!response.ok) { setStatus(result.message || "We couldn't submit your application. Please review it and try again."); return; }
+      notifyFormSubmission();
       setSuccessReference(result.applicationReference || "");
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "We couldn't connect to the application service. Your information is still here; please try again.");
