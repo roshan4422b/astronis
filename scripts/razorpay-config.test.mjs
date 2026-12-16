@@ -12,10 +12,12 @@ const credentials = {
 };
 
 test("accepts HTTPS Razorpay Payment Page URLs in production", () => {
-  for (const paymentPageUrl of [
+  const paymentPageUrls = [
     "https://rzp.io/l/astronis",
     "https://pages.razorpay.com/astronis",
-  ]) {
+    "https://rzp.io/rzp/5Dxl1eTg",
+  ];
+  for (const paymentPageUrl of paymentPageUrls) {
     assert.equal(getRazorpayPaymentPageUrl(paymentPageUrl, {
       nodeEnv: "production",
       vercelEnv: "production",
