@@ -24,6 +24,7 @@ export default function EmailOtpVerification({
   captchaDisplayOnly = false,
   compact = false,
   captchaMode = "visible",
+  captchaPerRequest = false,
   sendOtpEndpoint = "/api/verification/send-enquiry-otp",
   verifyOtpEndpoint = "/api/verification/verify-otp",
   onCaptchaRequestReady,
@@ -36,6 +37,7 @@ export default function EmailOtpVerification({
   captchaDisplayOnly?: boolean;
   compact?: boolean;
   captchaMode?: "visible" | "invisible";
+  captchaPerRequest?: boolean;
   sendOtpEndpoint?: string;
   verifyOtpEndpoint?: string;
   onCaptchaRequestReady?: (requestToken: (() => Promise<string>) | null) => void;
@@ -55,7 +57,8 @@ export default function EmailOtpVerification({
   const [cooldownUntil, setCooldownUntil] = useState(0);
   const [now, setNow] = useState(0);
   const cooldownLeft = Math.max(0, Math.ceil((cooldownUntil - now) / 1000));
-  const captchaRequiredForOtp = !captchaOptional && !captchaDisplayOnly;
+  const requestCaptchaForOtp = captchaMode === "invisible" || captchaPerRequest;
+  const captchaRequiredForOtp = (captchaPerRequest || !captchaOptional) && !captchaDisplayOnly;
   const captchaTokenMissing = captchaRequiredForOtp && !captchaToken;
   const updateCaptchaToken = useCallback((token: string) => {
     setCaptchaToken(token);
@@ -111,13 +114,13 @@ export default function EmailOtpVerification({
       }, 0);
     };
     form.addEventListener("reset", resetVerification);
-    if (form instanceof HTMLFormElement && captchaMode !== "invisible") {
+    if (form instanceof HTMLFormElement && captchaMode !== "invisible" && !captchaPerRequest) {
       form.addEventListener("submit", resetCaptchaAfterSubmit);
     }
     if (!emailInput) return () => {
       if (captchaResetTimer !== undefined) window.clearTimeout(captchaResetTimer);
       form.removeEventListener("reset", resetVerification);
-      if (form instanceof HTMLFormElement && captchaMode !== "invisible") {
+      if (form instanceof HTMLFormElement && captchaMode !== "invisible" && !captchaPerRequest) {
         form.removeEventListener("submit", resetCaptchaAfterSubmit);
       }
     };
@@ -134,12 +137,12 @@ export default function EmailOtpVerification({
     return () => {
       if (captchaResetTimer !== undefined) window.clearTimeout(captchaResetTimer);
       form.removeEventListener("reset", resetVerification);
-      if (form instanceof HTMLFormElement && captchaMode !== "invisible") {
+      if (form instanceof HTMLFormElement && captchaMode !== "invisible" && !captchaPerRequest) {
         form.removeEventListener("submit", resetCaptchaAfterSubmit);
       }
       emailInput.removeEventListener("input", clearProofWhenEmailChanges);
     };
-  }, [captchaMode, email, onVerificationChange, updateCaptchaToken]);
+  }, [captchaMode, captchaPerRequest, email, onVerificationChange, updateCaptchaToken]);
 
   async function sendCode() {
     if (requestInFlight.current) return;
@@ -156,8 +159,8 @@ export default function EmailOtpVerification({
       setBusy(true);
       setStatus("");
       setEmail(nextEmail);
-      const captcha = captchaMode === "invisible" ? await requestCaptchaToken() : undefined;
-      const response = captchaMode === "invisible"
+      const captcha = requestCaptchaForOtp ? await requestCaptchaToken() : undefined;
+      const response = requestCaptchaForOtp
         ? await fetch(new URL(sendOtpEndpoint, window.location.origin), {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -181,7 +184,7 @@ export default function EmailOtpVerification({
     } finally {
       requestInFlight.current = false;
       setBusy(false);
-      if (captchaMode === "invisible") {
+      if (requestCaptchaForOtp) {
         updateCaptchaToken("");
         setCaptchaReset((current) => current + 1);
       }
@@ -198,8 +201,8 @@ export default function EmailOtpVerification({
     setBusy(true);
     setStatus("");
     try {
-      const captcha = captchaMode === "invisible" ? await requestCaptchaToken() : undefined;
-      const response = captchaMode === "invisible"
+      const captcha = requestCaptchaForOtp ? await requestCaptchaToken() : undefined;
+      const response = requestCaptchaForOtp
         ? await fetch(new URL(verifyOtpEndpoint, window.location.origin), {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -222,7 +225,7 @@ export default function EmailOtpVerification({
     } finally {
       requestInFlight.current = false;
       setBusy(false);
-      if (captchaMode === "invisible") {
+      if (requestCaptchaForOtp) {
         updateCaptchaToken("");
         setCaptchaReset((current) => current + 1);
       }
@@ -240,6 +243,7 @@ export default function EmailOtpVerification({
             onError={setStatus}
             resetKey={resetKey + captchaReset}
             mode={captchaMode}
+            autoRecover={captchaPerRequest}
             onReady={setCaptchaRequester}
           />
         )}

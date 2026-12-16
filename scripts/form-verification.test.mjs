@@ -389,7 +389,7 @@ test("keeps Turnstile optional and hides the unverified display-only widget", as
   assert.match(verification, /onToken=\{updateCaptchaToken\}/);
   assert.match(verification, /onError=\{setStatus\}/);
   assert.match(verification, /!captchaDisplayOnly && <input type="hidden" name="captchaToken"/);
-  assert.match(verification, /const captchaRequiredForOtp = !captchaOptional && !captchaDisplayOnly/);
+  assert.match(verification, /const captchaRequiredForOtp = \(captchaPerRequest \|\| !captchaOptional\) && !captchaDisplayOnly/);
   assert.match(verification, /captchaRequiredForOtp && !captchaToken/);
   assert.match(verification, /disabled=\{busy \|\| cooldownLeft > 0 \|\| \(captchaTokenMissing && captchaMode !== "invisible"\)\}/);
   assert.match(verification, /fetch\(new URL\("\/api\/verification\/send-enquiry-otp", window\.location\.origin\)/);
@@ -418,28 +418,38 @@ test("keeps Turnstile optional and hides the unverified display-only widget", as
   assert.match(legacyMeetingRoute, /require verified online payment/);
 });
 
-test("uses fresh server-validated Turnstile tokens throughout the professional application flow", async () => {
-  const [widget, verification, form, sendRoute, verifyRoute, applicationRoute] = await Promise.all([
+test("keeps the professional application widget visible and uses fresh server-validated Turnstile tokens", async () => {
+  const [widget, verification, form, sendRoute, verifyRoute, applicationRoute, contactForm] = await Promise.all([
     readFile(new URL("../src/components/TurnstileWidget.tsx", import.meta.url), "utf8"),
     readFile(new URL("../src/app/_components/email-otp-verification.tsx", import.meta.url), "utf8"),
     readFile(new URL("../src/app/professionals/submit-profile/professional-application-form.tsx", import.meta.url), "utf8"),
     readFile(new URL("../src/app/api/professional-application/send-otp/route.ts", import.meta.url), "utf8"),
     readFile(new URL("../src/app/api/professional-application/verify-otp/route.ts", import.meta.url), "utf8"),
     readFile(new URL("../src/app/api/professional-application/route.ts", import.meta.url), "utf8"),
+    readFile(new URL("../src/components/forms/HomeEnquiryForm.tsx", import.meta.url), "utf8"),
   ]);
 
-  assert.match(widget, /execution: "execute", appearance: "interaction-only"/);
+  assert.match(widget, /mode = "visible"/);
+  assert.match(widget, /autoRecover = false/);
+  assert.match(widget, /window\.turnstile\.reset\(widgetId\)/);
   assert.match(widget, /window\.turnstile\.execute\(widgetId\)/);
   assert.match(widget, /pending\.resolve\(token\)/);
-  assert.match(verification, /captchaMode === "invisible" \? await requestCaptchaToken\(\) : undefined/);
+  assert.match(widget, /readyCb\.current\?\.\(requestToken\)/);
+  assert.match(verification, /const requestCaptchaForOtp = captchaMode === "invisible" \|\| captchaPerRequest/);
+  assert.match(verification, /requestCaptchaForOtp \? await requestCaptchaToken\(\) : undefined/);
+  assert.match(verification, /captchaPerRequest/);
+  assert.match(verification, /autoRecover=\{captchaPerRequest\}/);
   assert.match(verification, /sendOtpEndpoint/);
   assert.match(verification, /verifyOtpEndpoint/);
   assert.match(verification, /setCaptchaReset\(\(current\) => current \+ 1\)/);
-  assert.match(form, /captchaMode="invisible"/);
+  assert.match(form, /captchaMode="visible"/);
+  assert.match(form, /captchaPerRequest/);
+  assert.match(form, /setCaptchaResetKey\(\(current\) => current \+ 1\)/);
   assert.match(form, /sendOtpEndpoint="\/api\/professional-application\/send-otp"/);
   assert.match(form, /verifyOtpEndpoint="\/api\/professional-application\/verify-otp"/);
   assert.match(form, /await requestCaptchaToken\(\)/);
   assert.match(form, /getFormVerification\(form, captchaToken\)/);
+  assert.match(contactForm, /<EmailOtpVerification captchaOptional \/>/);
   assert.ok(sendRoute.indexOf("await verifyTurnstile(captchaToken, request)") < sendRoute.indexOf("await sendEmailOtp(email)"));
   assert.ok(verifyRoute.indexOf("await verifyTurnstile(captchaToken, request)") < verifyRoute.indexOf("await verifyEmailOtp(email, code)"));
   assert.match(sendRoute, /isSameOriginRequest\(request\)/);
@@ -447,8 +457,8 @@ test("uses fresh server-validated Turnstile tokens throughout the professional a
   assert.match(applicationRoute, /await consumeFormVerification\(/);
 });
 
-test("requires server-created payment orders and verified payment before confirming consultation bookings", async () => {
-  const [orderRoute, verifyRoute, webhookRoute, modal, config, razorpayServer, razorpayConfigPolicy] = await Promise.all([
+test("supports a hosted payment redirect without weakening verified Razorpay Checkout", async () => {
+  const [orderRoute, verifyRoute, webhookRoute, modal, config, razorpayServer, razorpayConfigPolicy, envExample] = await Promise.all([
     readFile(new URL("../src/app/api/schedule-meeting/order/route.ts", import.meta.url), "utf8"),
     readFile(new URL("../src/app/api/schedule-meeting/verify/route.ts", import.meta.url), "utf8"),
     readFile(new URL("../src/app/api/schedule-meeting/webhook/route.ts", import.meta.url), "utf8"),
@@ -456,10 +466,15 @@ test("requires server-created payment orders and verified payment before confirm
     readFile(new URL("../next.config.ts", import.meta.url), "utf8"),
     readFile(new URL("../src/lib/razorpay.server.ts", import.meta.url), "utf8"),
     readFile(new URL("../src/lib/razorpay-config.ts", import.meta.url), "utf8"),
+    readFile(new URL("../.env.example", import.meta.url), "utf8"),
   ]);
-  assert.match(orderRoute, /createRazorpayOrder\(config/);
   assert.match(orderRoute, /await consumeFormVerification\(/);
-  assert.match(orderRoute, /amount: config\.amount/);
+  assert.match(orderRoute, /hostedPaymentResponse\(booking, paymentConfig\.paymentPageUrl\)/);
+  assert.ok(orderRoute.indexOf("return hostedPaymentResponse") < orderRoute.indexOf("createRazorpayOrder(config"));
+  assert.match(orderRoute, /booking\.amount === paymentConfig\.amount/);
+  assert.doesNotMatch(orderRoute, /booking_status:\s*"confirmed"/);
+  assert.match(orderRoute, /createRazorpayOrder\(config/);
+  assert.match(orderRoute, /amount: paymentConfig\.amount/);
   assert.match(verifyRoute, /verifyRazorpayCheckoutSignature\(/);
   assert.match(verifyRoute, /payment\.status === "captured" && order\.status === "paid"/);
   assert.match(verifyRoute, /booking_status: "confirmed"/);
@@ -470,6 +485,13 @@ test("requires server-created payment orders and verified payment before confirm
   assert.doesNotMatch(razorpayServer, /RAZORPAY_MODE\s*\|\|\s*"test"/);
   assert.match(razorpayConfigPolicy, /normalizedMode !== "live" \|\| livePaymentsOptedIn/);
   assert.match(razorpayServer, /keyId: readiness\.configured \? readinessInput\.keyId \|\| null : null/);
+  assert.match(razorpayServer, /RAZORPAY_CONSULTATION_FEE_SUBUNITS \|\| "50000"/);
+  assert.match(razorpayServer, /RAZORPAY_PAYMENT_PAGE_URL/);
+  assert.match(razorpayServer, /configured: readiness\.configured \|\| Boolean\(paymentPageUrl\)/);
+  assert.match(envExample, /RAZORPAY_CONSULTATION_FEE_SUBUNITS=50000/);
+  assert.match(envExample, /RAZORPAY_PAYMENT_PAGE_URL=/);
+  assert.match(modal, /window\.location\.assign\(result\.paymentPageUrl\)/);
+  assert.match(modal, /result\.paymentPageUrl !== paymentConfig\.paymentPageUrl/);
   assert.match(modal, /Proceed to Payment/);
   assert.match(modal, /Check Payment Status/);
   assert.match(config, /https:\/\/checkout\.razorpay\.com/);

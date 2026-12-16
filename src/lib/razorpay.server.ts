@@ -1,7 +1,7 @@
 import "server-only";
 
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { getRazorpayConfigReadiness } from "@/lib/razorpay-config";
+import { getRazorpayConfigReadiness, getRazorpayPaymentPageUrl } from "@/lib/razorpay-config";
 
 export type RazorpayConfig = {
   keyId: string;
@@ -33,7 +33,7 @@ export class RazorpayConfigurationError extends Error {
 }
 
 function configuredAmount() {
-  const raw = process.env.RAZORPAY_CONSULTATION_FEE_SUBUNITS || "100000";
+  const raw = process.env.RAZORPAY_CONSULTATION_FEE_SUBUNITS || "50000";
   const amount = Number(raw);
   if (!Number.isSafeInteger(amount) || amount < 100 || amount > 2_147_483_647) throw new RazorpayConfigurationError();
   return amount;
@@ -53,6 +53,17 @@ function configuredCurrency() {
 export function getPublicRazorpayConfig() {
   const readinessInput = getRazorpayConfigReadinessInput();
   const readiness = getRazorpayConfigReadiness(readinessInput);
+  const rawPaymentPageUrl = process.env.RAZORPAY_PAYMENT_PAGE_URL;
+  const paymentPageUrl = getRazorpayPaymentPageUrl(rawPaymentPageUrl, {
+    nodeEnv: process.env.NODE_ENV,
+    vercelEnv: process.env.VERCEL_ENV,
+  });
+  if (rawPaymentPageUrl?.trim() && !paymentPageUrl) {
+    console.warn("[schedule-meeting] Razorpay hosted payment URL was rejected", {
+      configured: true,
+      validForEnvironment: false,
+    });
+  }
   const amount = configuredAmount();
   const currency = configuredCurrency();
 
@@ -60,7 +71,8 @@ export function getPublicRazorpayConfig() {
     amount,
     currency,
     keyId: readiness.configured ? readinessInput.keyId || null : null,
-    configured: readiness.configured,
+    paymentPageUrl,
+    configured: readiness.configured || Boolean(paymentPageUrl),
   };
 }
 

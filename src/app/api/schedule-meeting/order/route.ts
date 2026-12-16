@@ -3,7 +3,12 @@ import { services } from "@/data/services";
 import { consumeFormVerification, verificationFailure } from "@/lib/form-verification.server";
 import { isSameOriginRequest } from "@/lib/request-origin";
 import { readRequestText } from "@/lib/request-body.server";
-import { createRazorpayOrder, getRazorpayConfig, RazorpayConfigurationError } from "@/lib/razorpay.server";
+import {
+  createRazorpayOrder,
+  getPublicRazorpayConfig,
+  getRazorpayConfig,
+  RazorpayConfigurationError,
+} from "@/lib/razorpay.server";
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
 import { getSupabaseQueryErrorDiagnostics } from "@/lib/supabase/query-diagnostics";
 import {
@@ -17,7 +22,7 @@ export const runtime = "nodejs";
 const error = (message: string, status = 400) => Response.json({ success: false, message }, { status });
 const validIdempotencyKey = (value: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 
-function orderResponse(booking: MeetingBookingRow, keyId: string) {
+function orderResponse(booking: MeetingBookingRow, keyId: string | null) {
   return Response.json({
     success: true,
     status: booking.payment_status,
@@ -28,6 +33,18 @@ function orderResponse(booking: MeetingBookingRow, keyId: string) {
     bookingReference: booking.booking_reference,
     customerName: booking.name,
     ...(booking.payment_status === "paid" ? { paymentId: booking.razorpay_payment_id } : {}),
+  }, { headers: { "Cache-Control": "no-store" } });
+}
+
+function hostedPaymentResponse(booking: MeetingBookingRow, paymentPageUrl: string) {
+  return Response.json({
+    success: true,
+    status: booking.payment_status,
+    amount: booking.amount,
+    currency: booking.currency,
+    paymentPageUrl,
+    bookingReference: booking.booking_reference,
+    customerName: booking.name,
   }, { headers: { "Cache-Control": "no-store" } });
 }
 
@@ -74,15 +91,17 @@ export async function POST(request: Request) {
     return error("Please accept the consultation consent before continuing.");
   }
 
-  let config;
+  let paymentConfig;
   try {
-    config = getRazorpayConfig();
+    paymentConfig = getPublicRazorpayConfig();
   } catch (reason) {
     if (reason instanceof RazorpayConfigurationError) {
       return error("Online payment is not available yet. Please try again later.", 503);
     }
     throw reason;
   }
+  if (!paymentConfig.configured) return error("Online payment is not available yet. Please try again later.", 503);
+
   const supabase = createSupabaseServiceClient();
   if (!supabase) return error("Booking storage is not configured. Please try again later.", 503);
 
@@ -124,8 +143,8 @@ export async function POST(request: Request) {
         meeting_mode: data.mode,
         enquiry_agreement_id: "enquiry-communication-consultation-consent",
         consent_accepted_at: new Date().toISOString(),
-        amount: config.amount,
-        currency: config.currency,
+        amount: paymentConfig.amount,
+        currency: paymentConfig.currency,
       })
       .select("*")
       .single();
@@ -143,8 +162,32 @@ export async function POST(request: Request) {
     }
   }
 
-  if (booking.payment_status === "paid") return orderResponse(booking, config.keyId);
-  if (booking.razorpay_order_id) return orderResponse(booking, config.keyId);
+  if (booking.payment_status === "paid") return orderResponse(booking, paymentConfig.keyId);
+  if (booking.razorpay_order_id) {
+    try {
+      return orderResponse(booking, getRazorpayConfig().keyId);
+    } catch (reason) {
+      if (reason instanceof RazorpayConfigurationError) {
+        return error("The existing payment session is unavailable. Please contact support.", 503);
+      }
+      throw reason;
+    }
+  }
+  if (paymentConfig.paymentPageUrl &&
+      booking.amount === paymentConfig.amount &&
+      booking.currency === paymentConfig.currency) {
+    return hostedPaymentResponse(booking, paymentConfig.paymentPageUrl);
+  }
+
+  let config;
+  try {
+    config = getRazorpayConfig();
+  } catch (reason) {
+    if (reason instanceof RazorpayConfigurationError) {
+      return error("Online payment is not available for this booking. Please try again later.", 503);
+    }
+    throw reason;
+  }
 
   const lockStartedAt = new Date().toISOString();
   const lockExpiredAt = new Date(Date.now() - 2 * 60_000).toISOString();

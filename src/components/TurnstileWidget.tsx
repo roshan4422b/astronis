@@ -19,6 +19,7 @@ type Props = {
   resetKey?: number;
   mode?: "visible" | "invisible";
   onReady?: (requestToken: (() => Promise<string>) | null) => void;
+  autoRecover?: boolean;
 };
 
 type PendingToken = {
@@ -34,12 +35,14 @@ export default function TurnstileWidget({
   resetKey = 0,
   mode = "visible",
   onReady,
+  autoRecover = false,
 }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const idRef = useRef<string | null>(null);
   const cb = useRef(onToken);
   const readyCb = useRef(onReady);
   const pendingRef = useRef<PendingToken | null>(null);
+  const automaticRecoveries = useRef(0);
   const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim();
   const isConfigured = Boolean(siteKey && siteKey !== "your-turnstile-site-key");
 
@@ -60,7 +63,6 @@ export default function TurnstileWidget({
   }, []);
 
   const requestToken = useCallback(() => {
-    if (mode !== "invisible") return Promise.reject(new Error("CAPTCHA token requests are unavailable."));
     if (pendingRef.current) return pendingRef.current.promise;
     const widgetId = idRef.current;
     if (!widgetId || !window.turnstile) {
@@ -79,7 +81,12 @@ export default function TurnstileWidget({
     }, 20_000);
     pendingRef.current = { promise, resolve: resolveToken, reject: rejectToken, timeout };
     try {
-      window.turnstile.execute(widgetId);
+      if (mode === "invisible") {
+        window.turnstile.execute(widgetId);
+      } else {
+        cb.current("");
+        window.turnstile.reset(widgetId);
+      }
     } catch {
       rejectPending(new Error("Security verification could not start. Please retry."));
     }
@@ -100,15 +107,18 @@ export default function TurnstileWidget({
         ? { execution: "execute", appearance: "interaction-only" }
         : {}),
       callback: (token: string) => {
+        automaticRecoveries.current = 0;
         cb.current(token);
         const pending = pendingRef.current;
         if (pending) {
           window.clearTimeout(pending.timeout);
           pendingRef.current = null;
           pending.resolve(token);
-          window.setTimeout(() => {
-            if (idRef.current) window.turnstile?.reset(idRef.current);
-          }, 0);
+          if (mode === "invisible") {
+            window.setTimeout(() => {
+              if (idRef.current) window.turnstile?.reset(idRef.current);
+            }, 0);
+          }
         }
       },
       "expired-callback": () => {
@@ -123,10 +133,14 @@ export default function TurnstileWidget({
           return;
         }
         reportError("Security verification failed. Please try again.");
+        if (autoRecover && automaticRecoveries.current < 1) {
+          automaticRecoveries.current += 1;
+          window.turnstile?.reset(idRef.current ?? undefined);
+        }
       },
     });
-    if (mode === "invisible") readyCb.current?.(requestToken);
-  }, [isConfigured, mode, reportError, requestToken, siteKey]);
+    readyCb.current?.(requestToken);
+  }, [autoRecover, isConfigured, mode, reportError, requestToken, siteKey]);
 
   useEffect(() => {
     mount();

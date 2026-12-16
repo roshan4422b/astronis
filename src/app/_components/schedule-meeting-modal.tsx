@@ -8,7 +8,7 @@ import EmailOtpVerification from "./email-otp-verification";
 import { getFormVerification } from "@/lib/form-verification.client";
 
 type Details = { name: string; phone: string; code: string; email: string; organisation: string; service: string; team: string; turnover: string };
-type PaymentConfig = { amount: number; currency: string; keyId: string | null; configured: boolean };
+type PaymentConfig = { amount: number; currency: string; keyId: string | null; paymentPageUrl: string | null; configured: boolean };
 type PaymentOrder = { keyId: string; amount: number; currency: string; orderId: string; bookingReference: string; customerName: string };
 type PaymentVerification = { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string; bookingReference: string };
 type ConfirmedBooking = { reference: string; customerName: string; date: string; time: string; timezone: string; amount: number; currency: string; paymentId: string };
@@ -126,6 +126,7 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
   const [verificationPayload, setVerificationPayload] = useState<PaymentVerification | null>(null);
   const [confirmedBooking, setConfirmedBooking] = useState<ConfirmedBooking | null>(null);
   const [bookingKey, setBookingKey] = useState("");
+  const [bookingReference, setBookingReference] = useState("");
   const checkoutFinished = useRef(false);
   const paymentInFlight = useRef(false);
   const [month, setMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
@@ -168,7 +169,8 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
         const result: unknown = await response.json();
         if (!response.ok || !result || typeof result !== "object") throw new Error("The consultation fee is temporarily unavailable.");
         const config = result as PaymentConfig;
-        if (!Number.isSafeInteger(config.amount) || config.amount <= 0 || !/^[A-Z]{3}$/.test(config.currency)) {
+        if (!Number.isSafeInteger(config.amount) || config.amount <= 0 || !/^[A-Z]{3}$/.test(config.currency) ||
+            (config.paymentPageUrl !== null && typeof config.paymentPageUrl !== "string")) {
           throw new Error("The consultation fee is temporarily unavailable.");
         }
         if (active) {
@@ -199,6 +201,7 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
   function clearPaymentState() {
     paymentInFlight.current = false;
     setBookingKey("");
+    setBookingReference("");
     setPaymentOrder(null);
     setPaymentFailure("");
     setVerificationPending(false);
@@ -248,7 +251,7 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
     if (paymentInFlight.current) return;
     if (!enquiryAgreementAccepted) { setEnquiryAgreementError(enquiryAgreementMessage); return; }
     if (!consent) { setMessage("Please confirm that the information provided is accurate and agree to be contacted regarding this consultation."); return; }
-    if (!paymentConfig?.configured || !paymentConfig.keyId) { setMessage("Online payment is not available yet. Please try again later."); return; }
+    if (!paymentConfig?.configured) { setMessage("Online payment is not available yet. Please try again later."); return; }
     if (verificationPending && verificationPayload) {
       await verifyPayment(verificationPayload);
       return;
@@ -257,7 +260,7 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
     setEnquiryAgreementError("");
     setBusy(true); setMessage(""); setPaymentFailure("");
     try {
-      const verification = paymentOrder ? {} : getFormVerification(dialog.current!);
+      const verification = paymentOrder || bookingReference ? {} : getFormVerification(dialog.current!);
       const response = await fetch("/api/schedule-meeting/order", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -280,15 +283,15 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
         signal: AbortSignal.timeout(30_000),
       });
       const result = await response.json();
-      if (result.bookingReference) setPaymentOrder((current) => current ? current : {
-        keyId: paymentConfig.keyId!,
-        amount: Number(result.amount) || paymentConfig.amount,
-        currency: result.currency || paymentConfig.currency,
-        orderId: result.orderId || "",
-        bookingReference: result.bookingReference,
-        customerName: details.name,
-      });
+      if (typeof result.bookingReference === "string") setBookingReference(result.bookingReference);
       if (!response.ok) throw new Error(result.message || "We couldn't start payment. Please try again.");
+      if (result.paymentPageUrl) {
+        if (result.paymentPageUrl !== paymentConfig.paymentPageUrl) {
+          throw new Error("The hosted payment page could not be verified. Please retry.");
+        }
+        window.location.assign(result.paymentPageUrl);
+        return;
+      }
       if (result.status === "paid") {
         setConfirmedBooking({
           reference: result.bookingReference,
@@ -313,6 +316,7 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
         bookingReference: result.bookingReference,
         customerName: result.customerName,
       };
+      setBookingReference(order.bookingReference);
       setPaymentOrder(order);
       await loadRazorpayCheckout();
       if (!window.Razorpay) throw new Error("Payment checkout could not be loaded.");
@@ -414,13 +418,13 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
         </div>}
         {step === 3 && <div className={styles.review}><div><h3>Contact details <button type="button" onClick={() => editStep(1)}>Edit</button></h3><dl>{[["Name", details.name], ["Mobile", `${details.code} ${details.phone}`], ["Email", details.email], ["Organisation", details.organisation], ["Service required", details.service], ["Team size", details.team], ["Annual turnover", details.turnover]].map(([a,b]) => <div key={a}><dt>{a}</dt><dd>{b}</dd></div>)}</dl></div><div><h3>Meeting preference <button type="button" onClick={() => editStep(2)}>Edit</button></h3><dl><div><dt>Date</dt><dd>{new Date(`${date}T12:00:00`).toLocaleDateString("en-IN", { dateStyle: "full" })}</dd></div><div><dt>Time</dt><dd>{time} · {zone}</dd></div><div><dt>Mode</dt><dd>{mode}</dd></div></dl></div><p className={styles.note}>Your preferred time will be confirmed by our team after payment.</p>
           <div className={styles.fee}><span>Consultation fee <small>Inclusive of applicable taxes</small></span><strong>{paymentConfig ? formattedFee : "Loading fee…"}</strong></div>
-          {paymentOrder && <p className={styles.note}>Booking reference: <strong>{paymentOrder.bookingReference}</strong></p>}
+          {bookingReference && <p className={styles.note}>Booking reference: <strong>{bookingReference}</strong></p>}
           {paymentFailure && <p className={styles.error} role="alert">{paymentFailure}</p>}
           <EmailOtpVerification emailAddress={details.email} onCaptchaToken={setCaptchaToken} resetKey={captchaReset} />
         </div>}
         {step === 3 && <EnquiryAgreementCheckbox accepted={enquiryAgreementAccepted} error={enquiryAgreementError} errorId="consultation-enquiry-agreement-error" onChange={(accepted) => { setEnquiryAgreementAccepted(accepted); setConsent(accepted); setEnquiryAgreementError(""); }} onInvalid={() => setEnquiryAgreementError(enquiryAgreementMessage)} additionalText="I confirm the information provided is accurate." />}
         {message && <p className={styles.error} role="alert">{message}</p>}
-        <div className={styles.actions}>{step === 1 ? <><button className={styles.textButton} onClick={close}>Cancel</button><button className={styles.primary} disabled={!validDetails} onClick={() => { setStep(2); setMessage(""); }}>Continue to Date & Time <span>→</span></button></> : step === 2 ? <><button className={styles.textButton} onClick={() => editStep(1)}>← Back to Your Details</button><button className={styles.primary} disabled={!date || !time || !mode} onClick={() => { setStep(3); setMessage(""); }}>Continue to Review <span>→</span></button></> : <><button className={styles.textButton} onClick={() => editStep(2)}>← Back to Meeting</button><button className={styles.primary} disabled={busy || !paymentConfig?.configured || (!captchaToken && !paymentOrder)} onClick={startPayment}>{busy ? "Processing…" : verificationPending ? "Check Payment Status" : paymentOrder ? "Retry Payment" : "Proceed to Payment"}</button></>}</div>
+        <div className={styles.actions}>{step === 1 ? <><button className={styles.textButton} onClick={close}>Cancel</button><button className={styles.primary} disabled={!validDetails} onClick={() => { setStep(2); setMessage(""); }}>Continue to Date & Time <span>→</span></button></> : step === 2 ? <><button className={styles.textButton} onClick={() => editStep(1)}>← Back to Your Details</button><button className={styles.primary} disabled={!date || !time || !mode} onClick={() => { setStep(3); setMessage(""); }}>Continue to Review <span>→</span></button></> : <><button className={styles.textButton} onClick={() => editStep(2)}>← Back to Meeting</button><button className={styles.primary} disabled={busy || !paymentConfig?.configured || (!captchaToken && !paymentOrder && !bookingReference)} onClick={startPayment}>{busy ? "Processing…" : verificationPending ? "Check Payment Status" : paymentOrder || bookingReference ? "Retry Payment" : "Proceed to Payment"}</button></>}</div>
       </>}
     </section>
   </div>;
