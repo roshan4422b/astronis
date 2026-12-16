@@ -147,8 +147,11 @@ export default function EntityFormationPage({ data }: { data: EntityFormationPag
   const compactHeroPage = ["gst-refunds", "payment-systems", "posh-advisory"].includes(data.slug);
 
   return (
-    <div className={`${styles.page} ${compactHeroPage ? styles.compactHeroPage : ""}`}>
-      <section className={`${styles.hero} ${data.heroOverlay === false ? styles.heroNoOverlay : ""} service-child-page-hero`} id={data.showImageOverview ? undefined : "overview"}>
+    <div className={styles.page}>
+      <section
+        className={`${styles.hero} ${data.heroOverlay === false ? styles.heroNoOverlay : ""} ${data.lowerHeroNote ? styles.loweredHeroNote : ""} service-child-page-hero`}
+        id={data.showImageOverview ? undefined : "overview"}
+      >
         <Image
           src={heroImage}
           alt={data.imageAlt}
@@ -168,7 +171,7 @@ export default function EntityFormationPage({ data }: { data: EntityFormationPag
           <div className={styles.heroCopy}>
             <span className={styles.eyebrow}>{data.heroEyebrow ?? "CORPORATE &amp; COMMERCIAL ADVISORY · ENTITY FORMATION"}</span>
             <h1>{data.title}</h1>
-            <h2 className="service-child-hero-subtitle">{data.heroStatement}</h2>
+            <h2 className={`service-child-hero-subtitle ${data.lowerHeroNote ? styles.heroSubtitleWrap : ""}`}>{data.heroStatement}</h2>
             {data.showImageOverview && <p>{data.description}</p>}
             <div className={styles.actions}>
               {data.showImageOverview && <Link className={styles.primary} href={data.heroPrimaryHref ?? "/professionals/enquiry"}>{data.heroPrimaryAction ?? "Get Started"} <Icon name="arrow" /></Link>}
@@ -197,7 +200,7 @@ export default function EntityFormationPage({ data }: { data: EntityFormationPag
 
       {data.showIntro !== false && <PageSectionLayout variant="full-width">
         <section className={styles.intro} id={data.showImageOverview ? "overview" : undefined}>
-        <div className={`container ${styles.introGrid} ${data.showImageOverview ? styles.imageOverview : ""}`}>
+        <div className={`container ${styles.introGrid} ${data.showImageOverview ? styles.imageOverview : ""} ${data.hideIntroPanel && !data.showImageOverview ? styles.introWithoutPanel : ""}`}>
           {data.showImageOverview && <figure className={styles.overviewImage}>
             <Image src={data.image} alt={data.imageAlt} fill sizes="(max-width: 850px) 100vw, 42vw" />
             <figcaption>{data.shortTitle}<br /><strong>Clarity for what comes next.</strong></figcaption>
@@ -212,7 +215,7 @@ export default function EntityFormationPage({ data }: { data: EntityFormationPag
               <p>{data.overviewPanelDescription ?? data.introduction}</p>
             </aside>}
           </div>
-          {!data.showImageOverview && <aside className={styles.introPanel}>
+          {!data.showImageOverview && !data.hideIntroPanel && <aside className={styles.introPanel}>
             <span>{data.introPanelEyebrow ?? "FORMATION PERSPECTIVE"}</span>
             <h3>{data.introPanelHeading ?? "Start with the way you intend to work."}</h3>
             <p>{data.introPanelDescription ?? "Consider your purpose, participants, responsibilities and plans before settling the formation brief."}</p>
@@ -241,7 +244,7 @@ export default function EntityFormationPage({ data }: { data: EntityFormationPag
       </section>}
 
       <PageSectionLayout variant="full-width">
-        <section className={`${styles.services} ${data.slug === "branch-office" ? styles.branchOfficeServices : ""}`}>
+        <section className={`${styles.services} ${data.slug === "branch-office" ? styles.branchOfficeServices : ""} ${data.serviceCardsBlueHover ? styles.blueServiceCards : ""}`}>
         <div className="container">
           <Heading
             eyebrow={`OUR SERVICES FOR ${data.shortTitle.toUpperCase()}`}
@@ -260,7 +263,7 @@ export default function EntityFormationPage({ data }: { data: EntityFormationPag
         </div>
         </section>
 
-      <section className={`${styles.benefits} ${data.benefitCardsStacked ? styles.benefitsStacked : ""}`} id="benefits">
+      <section className={`${styles.benefits} ${data.benefitCardsStacked ? styles.benefitsStacked : ""} ${data.hideBenefitImage ? styles.benefitsWithoutImage : ""}`} id="benefits">
         <div className={`container ${styles.benefitLayout}`}>
           <div>
             <Heading
@@ -269,10 +272,12 @@ export default function EntityFormationPage({ data }: { data: EntityFormationPag
               text={data.introduction}
             />
           </div>
-          <figure className={`${styles.benefitImage} ${data.slug === "branch-office" ? styles.branchOfficeBenefitImage : ""}`}>
-            <Image src={heroImage} alt={data.imageAlt} fill sizes="(max-width: 850px) 100vw, 38vw" />
-            <figcaption>{data.shortTitle}<br /><strong>Considered for your next chapter.</strong></figcaption>
-          </figure>
+          {!data.hideBenefitImage && (
+            <figure className={`${styles.benefitImage} ${data.slug === "branch-office" ? styles.branchOfficeBenefitImage : ""}`}>
+              <Image src={heroImage} alt={data.imageAlt} fill sizes="(max-width: 850px) 100vw, 38vw" />
+              <figcaption>{data.shortTitle}<br /><strong>Considered for your next chapter.</strong></figcaption>
+            </figure>
+          )}
           <div className={`${styles.benefitGrid} ${data.benefitCards ? styles.benefitCards : ""} ${data.benefitCardsStacked ? styles.benefitCardsStacked : ""} ${data.benefitCardsThreeColumns ? styles.benefitCardsThreeColumns : ""} ${data.benefitCardsFourColumns ? styles.benefitCardsFourColumns : ""}`}>
             {data.benefits.map(([icon, title, text]) => (
               <article key={title}>
@@ -285,7 +290,7 @@ export default function EntityFormationPage({ data }: { data: EntityFormationPag
         </section>
 
       {!data.hideStructure && (
-        <section className={styles.structure} id="structure">
+        <section className={`${styles.structure} ${data.hideStructureImage ? styles.structureNoImage : ""}`} id="structure">
         <div className={`container ${styles.structureGrid}`}>
           <div>
             <Heading
@@ -300,16 +305,18 @@ export default function EntityFormationPage({ data }: { data: EntityFormationPag
               ))}
             </ul>
           </div>
-          <figure className={styles.structureImage}>
-            <Image
-              src={data.image}
-              alt={data.imageAlt}
-              fill
-              sizes="(max-width: 850px) 100vw, 42vw"
-              loading={data.slug === "start-up-msme-investment-advisory" ? "eager" : undefined}
-            />
-            <figcaption>Structure for today.<br /><strong>Clarity for what comes next.</strong></figcaption>
-          </figure>
+          {!data.hideStructureImage && (
+            <figure className={styles.structureImage}>
+              <Image
+                src={data.image}
+                alt={data.imageAlt}
+                fill
+                sizes="(max-width: 850px) 100vw, 42vw"
+                loading={data.slug === "start-up-msme-investment-advisory" ? "eager" : undefined}
+              />
+              <figcaption>Structure for today.<br /><strong>Clarity for what comes next.</strong></figcaption>
+            </figure>
+          )}
         </div>
         </section>
       )}
@@ -512,7 +519,7 @@ export default function EntityFormationPage({ data }: { data: EntityFormationPag
             ["TEMPLATE", "Governance and resolution templates", "folder"],
             ["RESOURCE", "Compliance and filing resources", "calendar"],
           ]).map(([type, title, icon]) => (
-            <Link href="/knowledge-centre" key={`${type}-${title}`}><span className={styles.icon}><Icon name={icon} /></span><small>{type}</small><h3>{title}</h3><span className={styles.resourceAction}><span>Explore resource</span><Icon name="arrow" /></span></Link>
+            <Link href="/knowledge-centre" key={`${type}-${title}`}><span className={styles.icon}><Icon name={icon} /></span><small>{type}</small><h3>{title}</h3><span className={styles.resourceAction}><span className={styles.resourceActionLabel}>Explore resource</span><Icon name="arrow" /></span></Link>
           ))}</div>
         </div>
         </section>

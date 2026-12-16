@@ -3,7 +3,6 @@ import Link from "next/link";
 import Image from "@/app/_components/asset-image";
 import Icon from "@/app/_components/icon";
 import { corporateArticles } from "@/content/corporate-articles";
-import { getServiceChildHeroImage } from "@/data/services";
 import PageSectionLayout from "../_components/page-section-layout";
 import PageSectionNav from "../_components/page-section-nav";
 import ServiceChildTestimonial from "../../../_template/service-child-testimonial";
@@ -141,14 +140,6 @@ export default function PrivateLimitedCompanyPage() {
   return (
     <div className={styles.page} data-text-size="plus-two">
       <section className={`${styles.hero} ${styles.heroNoOverlay} service-child-page-hero`} id="overview">
-        <Image
-          src={getServiceChildHeroImage("private-limited-company-incorporation", "corporate-commercial-advisory") ?? "/images/services/corporate-commercial-heroes/private-limited-company.png"}
-          alt="Corporate services and compliance advisory"
-          fill
-          priority
-          sizes="100vw"
-          className={styles.heroImage}
-        />
         <div className={`container ${styles.heroInner}`}>
           <nav className={styles.breadcrumb} aria-label="Breadcrumb">
             <Link href="/">Home</Link>

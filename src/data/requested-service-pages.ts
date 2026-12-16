@@ -39,6 +39,22 @@ type RequestedServicePage = {
   finalHeading: string;
   finalDescription: string;
   resources: [string, string, string][];
+  visualOptions?: Pick<
+    EntityFormationPageData,
+    | "benefitCards"
+    | "benefitCardsStacked"
+    | "benefitCardsThreeColumns"
+    | "heroNoteDescription"
+    | "heroNoteEyebrow"
+    | "heroNoteTitle"
+    | "hideBenefitImage"
+    | "hideIntroPanel"
+    | "hideStructureImage"
+    | "lowerHeroNote"
+    | "processNumbers"
+    | "serviceCardsBlueHover"
+    | "serviceCardsThreeColumns"
+  >;
 };
 
 const regulatory = "/services/regulatory-services";
@@ -238,6 +254,21 @@ const pages: RequestedServicePage[] = [
     introduction: "Payment-system obligations vary across aggregators, gateways, prepaid instruments, UPI participants, networks and technology providers. Regulatory classification should account for the actual activity, custody or movement of funds, customer interface and role of each participant.",
     image: "/business-financial-hero.png",
     imageAlt: "Payment systems and digital finance advisory",
+    visualOptions: {
+      benefitCards: true,
+      benefitCardsStacked: true,
+      benefitCardsThreeColumns: true,
+      heroNoteEyebrow: "PAYMENT SYSTEMS ADVISORY",
+      heroNoteTitle: "Secure, compliant payment operations.",
+      heroNoteDescription: "Connect authorisation, settlement, operating controls and customer safeguards.",
+      hideBenefitImage: true,
+      hideIntroPanel: true,
+      hideStructureImage: true,
+      lowerHeroNote: true,
+      processNumbers: false,
+      serviceCardsBlueHover: true,
+      serviceCardsThreeColumns: true,
+    },
     servicesHeading: "Our Payment Systems Advisory Services",
     services: [
       ["target", "Payment System Assessment", "Assess the product, funds flow and regulatory role of each participant."],
@@ -1738,6 +1769,7 @@ function toPageData(page: RequestedServicePage): EntityFormationPageData {
     showReviewActions: true,
     showFeatures: true,
     referenceNavigation: true,
+    ...page.visualOptions,
   };
 }
 

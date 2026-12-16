@@ -450,3 +450,7 @@
 .final {
   background: linear-gradient(115deg, #0751db, #0b3e9f);
 }
+
+.singleColumnGrid {
+  grid-template-columns: minmax(0, 1fr);
+}

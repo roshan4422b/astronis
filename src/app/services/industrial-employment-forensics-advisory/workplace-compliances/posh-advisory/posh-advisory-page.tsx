@@ -30,6 +30,11 @@ const data: EntityFormationPageData = {
   introPanelHeading: "Make policy work in practice.",
   introPanelDescription:
     "Support respectful workplaces through clear procedures, trained stakeholders and a fair, confidential complaint process.",
+  hideIntroPanel: true,
+  hideBenefitImage: true,
+  serviceCardsBlueHover: true,
+  lowerHeroNote: true,
+  hideStructureImage: true,
   benefitCards: true,
   benefitCardsStacked: true,
   benefitCardsThreeColumns: true,
@@ -167,7 +172,6 @@ const data: EntityFormationPageData = {
   processHeading: "A practical seven-stage compliance cycle",
   processDescription:
     "A structured cycle helps organisations maintain prevention, awareness, redressal and review. Requirements and timelines should be checked against the current law and facts.",
-  processNumbers: true,
   process: [
     [
       "Applicability Assessment",
