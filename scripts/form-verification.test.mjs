@@ -479,6 +479,7 @@ test("validates Schedule Meeting proofs server-side before its direct hosted pay
   assert.match(modal, /getFormVerification\(dialog\.current!\)/);
   assert.match(modal, /window\.location\.assign\(paymentPageUrl\)/);
   assert.match(modal, /result\.paymentPageUrl !== paymentPageUrl/);
+  assert.doesNotMatch(modal, /if \(!config\.configured \|\| !config\.paymentPageUrl\) setMessage/);
   assert.match(orderRoute, /createRazorpayOrder\(config/);
   assert.match(verifyRoute, /verifyRazorpayCheckoutSignature\(/);
   assert.match(verifyRoute, /payment\.status === "captured" && order\.status === "paid"/);
@@ -490,10 +491,11 @@ test("validates Schedule Meeting proofs server-side before its direct hosted pay
   assert.doesNotMatch(razorpayServer, /RAZORPAY_MODE\s*\|\|\s*"test"/);
   assert.match(razorpayConfigPolicy, /normalizedMode !== "live" \|\| livePaymentsOptedIn/);
   assert.match(razorpayServer, /keyId: readiness\.configured \? readinessInput\.keyId \|\| null : null/);
-  assert.match(razorpayServer, /RAZORPAY_CONSULTATION_FEE_SUBUNITS \|\| "50000"/);
+  assert.match(razorpayServer, /CONSULTATION_FEE_SUBUNITS = 50_000/);
+  assert.doesNotMatch(razorpayServer, /RAZORPAY_CONSULTATION_FEE_SUBUNITS/);
   assert.match(razorpayServer, /RAZORPAY_PAYMENT_PAGE_URL/);
   assert.match(razorpayServer, /configured: readiness\.configured \|\| Boolean\(paymentPageUrl\)/);
-  assert.match(envExample, /RAZORPAY_CONSULTATION_FEE_SUBUNITS=50000/);
+  assert.doesNotMatch(envExample, /RAZORPAY_CONSULTATION_FEE_SUBUNITS/);
   assert.match(envExample, /RAZORPAY_PAYMENT_PAGE_URL=/);
   assert.match(modal, /Proceed to Payment/);
   assert.match(config, /https:\/\/checkout\.razorpay\.com/);

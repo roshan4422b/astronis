@@ -102,7 +102,6 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
         }
         if (active) {
           setPaymentConfig(config);
-          if (!config.configured || !config.paymentPageUrl) setMessage("The hosted payment page is not available yet. Please try again later.");
         }
       })
       .catch((error: unknown) => {
