@@ -423,17 +423,20 @@ test("keeps Turnstile optional and hides the unverified display-only widget", as
 });
 
 test("keeps the professional application widget visible and uses fresh server-validated Turnstile tokens", async () => {
-  const [widget, verification, form, sendRoute, verifyRoute, applicationRoute, contactForm] = await Promise.all([
+  const [widget, verification, form, sendRoute, verifyRoute, applicationRoute, captchaConfigRoute, contactForm] = await Promise.all([
     readFile(new URL("../src/components/TurnstileWidget.tsx", import.meta.url), "utf8"),
     readFile(new URL("../src/app/_components/email-otp-verification.tsx", import.meta.url), "utf8"),
     readFile(new URL("../src/app/professionals/submit-profile/professional-application-form.tsx", import.meta.url), "utf8"),
     readFile(new URL("../src/app/api/professional-application/send-otp/route.ts", import.meta.url), "utf8"),
     readFile(new URL("../src/app/api/professional-application/verify-otp/route.ts", import.meta.url), "utf8"),
     readFile(new URL("../src/app/api/professional-application/route.ts", import.meta.url), "utf8"),
+    readFile(new URL("../src/app/api/professional-application/captcha-config/route.ts", import.meta.url), "utf8"),
     readFile(new URL("../src/components/forms/HomeEnquiryForm.tsx", import.meta.url), "utf8"),
   ]);
 
   assert.match(widget, /mode = "visible"/);
+  assert.match(widget, /testMode = false/);
+  assert.match(widget, /1x00000000000000000000AA/);
   assert.match(widget, /autoRecover = false/);
   assert.match(widget, /window\.turnstile\.reset\(widgetId\)/);
   assert.match(widget, /window\.turnstile\.execute\(widgetId\)/);
@@ -445,20 +448,27 @@ test("keeps the professional application widget visible and uses fresh server-va
   assert.match(verification, /autoRecover=\{captchaPerRequest\}/);
   assert.match(verification, /sendOtpEndpoint/);
   assert.match(verification, /verifyOtpEndpoint/);
+  assert.match(verification, /captchaTestModeWidget/);
   assert.match(verification, /setCaptchaReset\(\(current\) => current \+ 1\)/);
   assert.match(form, /captchaMode="visible"/);
   assert.match(form, /captchaPerRequest/);
+  assert.match(form, /captchaTestModeCheck/);
+  assert.match(form, /captchaTestModeWidget/);
+  assert.match(form, /api\/professional-application\/captcha-config/);
   assert.match(form, /setCaptchaResetKey\(\(current\) => current \+ 1\)/);
   assert.match(form, /sendOtpEndpoint="\/api\/professional-application\/send-otp"/);
   assert.match(form, /verifyOtpEndpoint="\/api\/professional-application\/verify-otp"/);
   assert.match(form, /await requestCaptchaToken\(\)/);
   assert.match(form, /getFormVerification\(form, captchaToken\)/);
+  assert.match(captchaConfigRoute, /testMode: isTurnstileTestMode\(\)/);
   assert.match(contactForm, /<EmailOtpVerification captchaOptional \/>/);
-  assert.ok(sendRoute.indexOf("await verifyTurnstile(captchaToken, request)") < sendRoute.indexOf("await sendEmailOtp(email)"));
-  assert.ok(verifyRoute.indexOf("await verifyTurnstile(captchaToken, request)") < verifyRoute.indexOf("await verifyEmailOtp(email, code)"));
+  assert.doesNotMatch(contactForm, /captchaTestModeCheck|captchaTestModeWidget/);
+  assert.ok(sendRoute.indexOf("await verifyTurnstile(captchaToken, request, { allowTestToken: true })") < sendRoute.indexOf("await sendEmailOtp(email)"));
+  assert.ok(verifyRoute.indexOf("await verifyTurnstile(captchaToken, request, { allowTestToken: true })") < verifyRoute.indexOf("await verifyEmailOtp(email, code)"));
   assert.match(sendRoute, /isSameOriginRequest\(request\)/);
   assert.match(verifyRoute, /isSameOriginRequest\(request\)/);
   assert.match(applicationRoute, /await consumeFormVerification\(/);
+  assert.match(applicationRoute, /allowTestToken: true/);
 });
 
 test("uses a labelled Cloudflare test-mode CAPTCHA placeholder only for Schedule Meeting outside Production", async () => {
@@ -478,7 +488,9 @@ test("uses a labelled Cloudflare test-mode CAPTCHA placeholder only for Schedule
   assert.match(verificationServer, /process\.env\.VERCEL_ENV === "preview"/);
   assert.match(verificationServer, /hostname === "example\.com"/);
   assert.match(verificationServer, /options\.allowTestToken === true/);
-  assert.doesNotMatch(professionalForm, /captchaTestModeCheck/);
+  assert.match(professionalForm, /captchaTestModeCheck/);
+  assert.match(professionalForm, /captchaTestMode=\{captchaTestMode\}/);
+  assert.match(modal, /captchaTestModeCheck captchaTestMode=\{paymentConfig\?\.captchaTestMode\}/);
 });
 
 test("validates Schedule Meeting proofs server-side before its direct hosted payment redirect", async () => {

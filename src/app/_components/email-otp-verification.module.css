@@ -106,6 +106,18 @@
   text-transform: uppercase;
 }
 
+.captchaTestWidget {
+  display: grid;
+  justify-items: start;
+  gap: 0.3rem;
+  max-width: 100%;
+}
+
+.captchaTestWidget .captchaTestMode {
+  padding: 0.35rem 0.5rem;
+  font-size: 0.74rem;
+}
+
 .srOnly {
   position: absolute;
   width: 1px;

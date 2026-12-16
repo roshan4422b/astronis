@@ -29,6 +29,7 @@ export default function EmailOtpVerification({
   captchaPerRequest = false,
   captchaTestModeCheck = false,
   captchaTestMode,
+  captchaTestModeWidget = false,
   sendOtpEndpoint = "/api/verification/send-enquiry-otp",
   verifyOtpEndpoint = "/api/verification/verify-otp",
   onCaptchaRequestReady,
@@ -44,6 +45,7 @@ export default function EmailOtpVerification({
   captchaPerRequest?: boolean;
   captchaTestModeCheck?: boolean;
   captchaTestMode?: boolean;
+  captchaTestModeWidget?: boolean;
   sendOtpEndpoint?: string;
   verifyOtpEndpoint?: string;
   onCaptchaRequestReady?: (requestToken: (() => Promise<string>) | null) => void;
@@ -250,10 +252,28 @@ export default function EmailOtpVerification({
           captchaTestModePending ? (
             <p className={styles.captchaTestMode} role="status">Checking CAPTCHA environment…</p>
           ) : captchaTestModeActive ? (
-            <div className={styles.captchaTestMode} role="note">
-              <strong>CAPTCHA test mode</strong>
-              <span>Cloudflare’s official test token is used for local and Preview testing only.</span>
-            </div>
+            captchaTestModeWidget ? (
+              <div className={styles.captchaTestWidget}>
+                <div className={styles.captchaTestMode} role="note">
+                  <strong>CAPTCHA test mode</strong>
+                  <span>Cloudflare’s official test keys are active in Development and Preview.</span>
+                </div>
+                <TurnstileWidget
+                  onToken={updateCaptchaToken}
+                  onError={setStatus}
+                  resetKey={resetKey + captchaReset}
+                  mode={captchaMode}
+                  autoRecover={captchaPerRequest}
+                  onReady={setCaptchaRequester}
+                  testMode
+                />
+              </div>
+            ) : (
+              <div className={styles.captchaTestMode} role="note">
+                <strong>CAPTCHA test mode</strong>
+                <span>Cloudflare’s official test token is used for local and Preview testing only.</span>
+              </div>
+            )
           ) : (
             <TurnstileWidget
               onToken={updateCaptchaToken}
