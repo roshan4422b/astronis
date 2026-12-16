@@ -497,11 +497,18 @@ export default function ProfessionalApplicationForm({
       if (!requestCaptchaToken) {
         throw new Error("Security verification is still loading. Please retry.");
       }
-      const captchaToken = await requestCaptchaToken();
-      const verification = getFormVerification(form, captchaToken);
-      data.set("captchaToken", verification.captchaToken);
-      const response = await fetch("/api/professional-application", { method: "POST", body: data });
-      const result = await response.json() as { message?: string; applicationReference?: string };
+      let response: Response | null = null;
+      let result: { message?: string; applicationReference?: string; retryable?: boolean } = {};
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        const captchaToken = await requestCaptchaToken();
+        const verification = getFormVerification(form, captchaToken);
+        data.set("captchaToken", verification.captchaToken);
+        response = await fetch("/api/professional-application", { method: "POST", body: data });
+        result = await response.json() as typeof result;
+        if (!response.ok && result.retryable && attempt === 0) continue;
+        break;
+      }
+      if (!response) throw new Error("The application could not be submitted. Please retry.");
       if (!response.ok) {
         setCaptchaResetKey((current) => current + 1);
         setStatus(result.message || "We couldn't submit your application. Please review it and try again.");

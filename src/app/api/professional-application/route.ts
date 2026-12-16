@@ -124,7 +124,11 @@ export async function POST(request: Request) {
       String(applicant?.email),
       String(form.get("captchaToken") || "").trim(),
       String(form.get("emailVerificationToken") || "").trim(),
-      { allowTestToken: true },
+      {
+        allowTestToken: true,
+        allowProxyHostnames: true,
+        exposeRetryableCaptchaFailure: true,
+      },
     ),
   );
   if (verificationResponse) return verificationResponse;
