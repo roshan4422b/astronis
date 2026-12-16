@@ -7,6 +7,13 @@ const OTP_COOLDOWN_SECONDS = 60;
 const PROOF_TTL_SECONDS = 600;
 const MAX_OTP_ATTEMPTS = 5;
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const TURNSTILE_TEST_TOKEN = "XXXX.DUMMY.TOKEN.XXXX";
+const TURNSTILE_TEST_SECRET = "1x0000000000000000000000000000000AA";
+
+export function isTurnstileTestMode() {
+  return process.env.VERCEL_ENV === "preview" ||
+    (process.env.VERCEL_ENV !== "production" && process.env.NODE_ENV !== "production");
+}
 
 type RedisResponse = { result?: unknown; error?: string };
 type VerificationResult = { ok: true } | { ok: false; status: number; message: string };
@@ -274,8 +281,15 @@ async function sendOtpWithMailtrap(email: string, code: string) {
   }
 }
 
-export async function verifyTurnstile(token: string, request: Request): Promise<boolean> {
-  const secret = process.env.TURNSTILE_SECRET_KEY;
+export async function verifyTurnstile(
+  token: string,
+  request: Request,
+  options: { allowTestToken?: boolean } = {},
+): Promise<boolean> {
+  const usingTestToken = options.allowTestToken === true &&
+    isTurnstileTestMode() &&
+    token === TURNSTILE_TEST_TOKEN;
+  const secret = usingTestToken ? TURNSTILE_TEST_SECRET : process.env.TURNSTILE_SECRET_KEY;
   if (!secret) {
     console.error("Cloudflare Turnstile verification unavailable: TURNSTILE_SECRET_KEY is missing.");
     throw new Error("Cloudflare Turnstile is not configured.");
@@ -320,7 +334,8 @@ export async function verifyTurnstile(token: string, request: Request): Promise<
         (code): code is string => typeof code === "string" && /^[a-z0-9-]{1,64}$/i.test(code),
       )
     : [];
-  if (result.success !== true || hostname !== expectedHostname) {
+  const validTestHostname = usingTestToken && hostname === "example.com";
+  if (result.success !== true || (hostname !== expectedHostname && !validTestHostname)) {
     console.warn("Cloudflare Turnstile verification rejected.", {
       errorCodes,
       hostname: hostname || null,
@@ -479,10 +494,11 @@ export async function consumeFormVerification(
   emailValue: string,
   captchaToken: string,
   verificationToken: string,
+  options: { allowTestToken?: boolean } = {},
 ): Promise<VerificationResult> {
   let captchaValid: boolean;
   try {
-    captchaValid = await verifyTurnstile(captchaToken, request);
+    captchaValid = await verifyTurnstile(captchaToken, request, options);
   } catch {
     return { ok: false, status: 503, message: "Verification is temporarily unavailable. Please try again." };
   }

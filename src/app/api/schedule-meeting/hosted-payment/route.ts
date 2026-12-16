@@ -51,6 +51,7 @@ export async function POST(request: Request) {
       data.email,
       String(raw.captchaToken || "").slice(0, 2048),
       String(raw.emailVerificationToken || "").slice(0, 128),
+      { allowTestToken: true },
     ),
   );
   if (verificationResponse) return verificationResponse;

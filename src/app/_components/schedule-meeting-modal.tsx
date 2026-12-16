@@ -8,7 +8,7 @@ import EmailOtpVerification from "./email-otp-verification";
 import { getFormVerification } from "@/lib/form-verification.client";
 
 type Details = { name: string; phone: string; code: string; email: string; organisation: string; service: string; team: string; turnover: string };
-type PaymentConfig = { amount: number; currency: string; paymentPageUrl: string | null; configured: boolean };
+type PaymentConfig = { amount: number; currency: string; paymentPageUrl: string | null; configured: boolean; captchaTestMode: boolean };
 
 const blank: Details = { name: "", phone: "", code: "+91", email: "", organisation: "", service: "", team: "", turnover: "" };
 const teams = ["Just me", "2–10", "11–50", "51–200", "201–500", "500+"];
@@ -97,7 +97,8 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
         if (!response.ok || !result || typeof result !== "object") throw new Error("The consultation fee is temporarily unavailable.");
         const config = result as PaymentConfig;
         if (!Number.isSafeInteger(config.amount) || config.amount <= 0 || !/^[A-Z]{3}$/.test(config.currency) ||
-            (config.paymentPageUrl !== null && typeof config.paymentPageUrl !== "string")) {
+            (config.paymentPageUrl !== null && typeof config.paymentPageUrl !== "string") ||
+            typeof config.captchaTestMode !== "boolean") {
           throw new Error("The consultation fee is temporarily unavailable.");
         }
         if (active) {
@@ -205,14 +206,14 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
         {step === 3 && <div className={styles.review}><div><h3>Contact details <button type="button" onClick={() => editStep(1)}>Edit</button></h3><dl>{[["Name", details.name], ["Mobile", `${details.code} ${details.phone}`], ["Email", details.email], ["Organisation", details.organisation], ["Service required", details.service], ["Team size", details.team], ["Annual turnover", details.turnover]].map(([a,b]) => <div key={a}><dt>{a}</dt><dd>{b}</dd></div>)}</dl></div><div><h3>Meeting preference <button type="button" onClick={() => editStep(2)}>Edit</button></h3><dl><div><dt>Date</dt><dd>{new Date(`${date}T12:00:00`).toLocaleDateString("en-IN", { dateStyle: "full" })}</dd></div><div><dt>Time</dt><dd>{time} · {zone}</dd></div><div><dt>Mode</dt><dd>{mode}</dd></div></dl></div><p className={styles.note}>Your preferred time will be confirmed by our team after payment.</p>
           <div className={styles.fee}><span>Consultation fee <small>Inclusive of applicable taxes</small></span><strong>{paymentConfig ? formattedFee : "Loading fee…"}</strong></div>
           {paymentFailure && <p className={styles.error} role="alert">{paymentFailure}</p>}
-          <EmailOtpVerification emailAddress={details.email} onCaptchaToken={setCaptchaToken} resetKey={captchaReset} />
+          <EmailOtpVerification emailAddress={details.email} onCaptchaToken={setCaptchaToken} resetKey={captchaReset} captchaTestModeCheck captchaTestMode={paymentConfig?.captchaTestMode} />
         </div>}
         {step === 3 && <EnquiryAgreementCheckbox accepted={enquiryAgreementAccepted} error={enquiryAgreementError} errorId="consultation-enquiry-agreement-error" onChange={(accepted) => { setEnquiryAgreementAccepted(accepted); setConsent(accepted); setEnquiryAgreementError(""); }} onInvalid={() => setEnquiryAgreementError(enquiryAgreementMessage)} additionalText="I confirm the information provided is accurate." />}
         {message && <p className={styles.error} role="alert">{message}</p>}
         <div className={styles.actions}>{step === 1 ? <><button className={styles.textButton} onClick={close}>Cancel</button><button className={styles.primary} disabled={!validDetails} onClick={() => { setStep(2); setMessage(""); }}>Continue to Date & Time <span>→</span></button></> : step === 2 ? <><button className={styles.textButton} onClick={() => editStep(1)}>← Back to Your Details</button><button className={styles.primary} disabled={!date || !time || !mode} onClick={() => { setStep(3); setMessage(""); }}>Continue to Review <span>→</span></button></> : <><button className={styles.textButton} onClick={() => editStep(2)}>← Back to Meeting</button><button
   type="button"
   className={styles.primary}
-  disabled={busy || !captchaToken}
+  disabled={busy || (!captchaToken && !paymentConfig?.captchaTestMode)}
   onClick={() => {
     window.location.href = "https://rzp.io/rzp/5Dxl1eTg";
   }}

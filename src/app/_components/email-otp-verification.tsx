@@ -11,6 +11,8 @@ import TurnstileWidget from "@/components/TurnstileWidget";
 import Icon from "@/app/_components/icon";
 import styles from "./email-otp-verification.module.css";
 
+const TURNSTILE_TEST_TOKEN = "XXXX.DUMMY.TOKEN.XXXX";
+
 function getVerificationScope(element: HTMLDivElement | null) {
   return element?.closest("form") ?? element?.closest<HTMLElement>('[role="dialog"]') ?? null;
 }
@@ -25,6 +27,8 @@ export default function EmailOtpVerification({
   compact = false,
   captchaMode = "visible",
   captchaPerRequest = false,
+  captchaTestModeCheck = false,
+  captchaTestMode,
   sendOtpEndpoint = "/api/verification/send-enquiry-otp",
   verifyOtpEndpoint = "/api/verification/verify-otp",
   onCaptchaRequestReady,
@@ -38,6 +42,8 @@ export default function EmailOtpVerification({
   compact?: boolean;
   captchaMode?: "visible" | "invisible";
   captchaPerRequest?: boolean;
+  captchaTestModeCheck?: boolean;
+  captchaTestMode?: boolean;
   sendOtpEndpoint?: string;
   verifyOtpEndpoint?: string;
   onCaptchaRequestReady?: (requestToken: (() => Promise<string>) | null) => void;
@@ -59,7 +65,10 @@ export default function EmailOtpVerification({
   const cooldownLeft = Math.max(0, Math.ceil((cooldownUntil - now) / 1000));
   const requestCaptchaForOtp = captchaMode === "invisible" || captchaPerRequest;
   const captchaRequiredForOtp = (captchaPerRequest || !captchaOptional) && !captchaDisplayOnly;
-  const captchaTokenMissing = captchaRequiredForOtp && !captchaToken;
+  const captchaTestModePending = captchaTestModeCheck && captchaTestMode === undefined;
+  const captchaTestModeActive = captchaTestModeCheck && captchaTestMode === true;
+  const activeCaptchaToken = captchaTestModeActive ? TURNSTILE_TEST_TOKEN : captchaToken;
+  const captchaTokenMissing = captchaRequiredForOtp && !activeCaptchaToken;
   const updateCaptchaToken = useCallback((token: string) => {
     setCaptchaToken(token);
     if (token) setStatus("");
@@ -237,7 +246,25 @@ export default function EmailOtpVerification({
       <p className={styles.heading}>Verify your email to continue</p>
       <div ref={container} />
       <div className={styles.actions}>
-        {!captchaDisplayOnly && (
+        {!captchaDisplayOnly && (captchaTestModeCheck ? (
+          captchaTestModePending ? (
+            <p className={styles.captchaTestMode} role="status">Checking CAPTCHA environment…</p>
+          ) : captchaTestModeActive ? (
+            <div className={styles.captchaTestMode} role="note">
+              <strong>CAPTCHA test mode</strong>
+              <span>Cloudflare’s official test token is used for local and Preview testing only.</span>
+            </div>
+          ) : (
+            <TurnstileWidget
+              onToken={updateCaptchaToken}
+              onError={setStatus}
+              resetKey={resetKey + captchaReset}
+              mode={captchaMode}
+              autoRecover={captchaPerRequest}
+              onReady={setCaptchaRequester}
+            />
+          )
+        ) : (
           <TurnstileWidget
             onToken={updateCaptchaToken}
             onError={setStatus}
@@ -246,7 +273,7 @@ export default function EmailOtpVerification({
             autoRecover={captchaPerRequest}
             onReady={setCaptchaRequester}
           />
-        )}
+        ))}
         <button type="button" className={styles.secondary} onClick={sendCode} disabled={busy || cooldownLeft > 0 || (captchaTokenMissing && captchaMode !== "invisible")}>
           {busy ? "Please wait..." : codeSent ? cooldownLeft ? `Resend in ${cooldownLeft}s` : "Resend code" : "Send email code"}
         </button>
@@ -272,7 +299,7 @@ export default function EmailOtpVerification({
         )}
       </div>
       {verificationToken ? <span className={styles.verifiedTick} role="status" aria-label="Email verified"><Icon name="check" /></span> : status && <p className={styles.status} role="status" aria-live="polite">{status}</p>}
-      {!captchaDisplayOnly && <input type="hidden" name="captchaToken" value={captchaToken} readOnly />}
+      {!captchaDisplayOnly && <input type="hidden" name="captchaToken" value={activeCaptchaToken} readOnly />}
       <input type="hidden" name="emailVerificationToken" value={verificationToken} readOnly />
     </section>
   );
