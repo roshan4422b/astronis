@@ -63,13 +63,37 @@
 
 .heroInner {
   position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 660px) minmax(220px, 300px);
+  grid-template-rows: auto auto auto auto;
+  align-content: center;
+  align-items: start;
+  justify-content: space-between;
+  column-gap: 48px;
   padding-top: 42px;
   padding-bottom: 44px;
 }
 
 .hero .eyebrow {
-  color: var(--gold);
+  color: #f5cc56 !important;
 }
+
+.hero h1,
+.hero p {
+  color: #fff !important;
+}
+
+.hero > .heroInner > .eyebrow,
+.hero > .heroInner > h1,
+.hero > .heroInner > p,
+.heroActions {
+  grid-column: 1;
+}
+
+.hero > .heroInner > .eyebrow { grid-row: 1; }
+.hero > .heroInner > h1 { grid-row: 2; }
+.hero > .heroInner > p { grid-row: 3; }
+.heroActions { grid-row: 4; }
 
 .heroNote {
   position: absolute;
@@ -159,24 +183,46 @@
   display: inline-flex;
   align-items: center;
   gap: 12px;
-  margin-top: 28px;
-  color: var(--navy);
+  margin-top: 0;
+  color: #fff !important;
   font-weight: 700;
+}
+
+.heroInner > .heroNote {
+  position: relative;
+  inset: auto;
+  grid-column: 2;
+  grid-row: 1 / 5;
+  justify-self: end;
+  align-self: center;
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  gap: 10px 14px;
+  width: min(100%, 300px);
+  padding: 20px 22px;
+  border-color: rgba(188, 214, 255, 0.48);
+  background: rgba(9, 27, 56, 0.76);
+  backdrop-filter: blur(8px);
 }
 
 .heroNote span {
   display: block;
-  color: var(--navy);
+  grid-column: 2;
+  color: #fff !important;
   font-size: max(var(--font-size-min), 12px);
   line-height: 1.2;
 }
 
 .heroNote small {
   display: inline-flex;
+  grid-column: 2;
   align-items: center;
   gap: 6px;
+  color: #d9eaff !important;
   font-size: max(var(--font-size-min), 11px);
 }
+
+.heroNote > svg { grid-column: 1; grid-row: 1 / span 2; }
 
 .directorySection {
   position: relative;
@@ -1004,6 +1050,11 @@
 }
 
 @media (max-width: 900px) {
+  .heroInner {
+    grid-template-columns: minmax(0, 1fr) minmax(190px, 240px);
+    column-gap: 24px;
+  }
+
   .peopleGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -1021,7 +1072,7 @@
   }
 
   .hero:after {
-    background: linear-gradient(90deg, #f0f7fff5, #edf6ffce);
+    background: linear-gradient(90deg, #04142cf5, #061a36df 70%, #061a36b8);
   }
 
   .heroInner {
@@ -1060,6 +1111,13 @@
     color: var(--white);
   }
 
+  .heroInner > .heroNote {
+    width: 100%;
+    grid-template-columns: 20px minmax(0, 1fr);
+    margin-top: 18px;
+    padding: 12px 14px;
+  }
+
   .heroNote > svg {
     grid-column: 1;
     grid-row: 1 / span 2;
@@ -1067,7 +1125,7 @@
 
   .heroNote span {
     grid-column: 2;
-    color: inherit;
+    color: #fff !important;
   }
 
   .heroNote small {
