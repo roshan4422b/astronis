@@ -179,7 +179,6 @@ export default function EntityFormationPage({ data }: { data: EntityFormationPag
             <span>{data.heroNoteEyebrow ?? "FORMATION WITH A LONG VIEW"}</span>
             <strong>{data.heroNoteTitle}</strong>
             {data.heroNoteDescription && <p>{data.heroNoteDescription}</p>}
-            {data.heroNoteDescription && <p>{data.heroNoteDescription}</p>}
           </div>}
         </div>
       </section>
