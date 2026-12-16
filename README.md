@@ -53,13 +53,14 @@ APP_BASE_URL=
 RESEND_API_KEY=
 RESEND_FROM_EMAIL=
 
-# Razorpay Standard Checkout (start in Test Mode)
+# Schedule Meeting payments
 RAZORPAY_MODE=test
 RAZORPAY_KEY_ID=
 RAZORPAY_KEY_SECRET=
 RAZORPAY_WEBHOOK_SECRET=
-RAZORPAY_CONSULTATION_FEE_SUBUNITS=100000
+RAZORPAY_CONSULTATION_FEE_SUBUNITS=50000
 RAZORPAY_CURRENCY=INR
+RAZORPAY_PAYMENT_PAGE_URL=
 
 # Optional delivery for testimonial media submissions
 TESTIMONIAL_WEBHOOK_URL=
@@ -129,7 +130,7 @@ Configure `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and the matching server-only `TURNSTI
 
 ### Schedule Meeting Razorpay payments
 
-The Schedule Meeting form keeps its existing fields, OTP/CAPTCHA checks, consent, and preferred date/time flow. The review step displays the consultation fee (default **₹1,000, inclusive of applicable taxes**) and opens Razorpay Web Standard Checkout. The server creates the order, validates the checkout signature, then queries Razorpay for the actual payment and order status before confirming the booking. Failed, cancelled, and pending attempts do not create a confirmed booking; the form retains the entered details for retries. Razorpay webhooks provide an additional verified, idempotent confirmation path.
+The Schedule Meeting form keeps its existing fields, OTP/CAPTCHA checks, consent, and preferred date/time flow. The review step displays the consultation fee (default **₹500, inclusive of applicable taxes**). When `RAZORPAY_PAYMENT_PAGE_URL` is configured, the server saves the verified booking as pending and the form redirects to that hosted page; a redirect never marks a booking paid. Hosted-page payments require manual reconciliation because a fixed page URL is not linked to an individual booking. When the URL is unset or invalid, the existing Razorpay Web Standard Checkout remains available as a fallback; its order, signature, payment status, and webhook checks remain unchanged.
 
 1. Apply `supabase/migrations/202611200001_schedule_meeting_payments.sql` to the intended Supabase project after checking its migration history. Configure `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`; the service-role key must remain server-only.
 2. In the Razorpay Dashboard, switch to **Test Mode** and create Test API keys. Set the server-only variables below in local `.env.local` and in the test deployment. Set `RAZORPAY_MODE=test` explicitly for Test deployments; a missing or invalid mode is rejected. Test keys must use the Test key prefix. Production Live Mode requires `RAZORPAY_MODE=live`, a Live key prefix, and `RAZORPAY_LIVE_PAYMENTS_ENABLED=true`; do not enable Live collection without explicit approval.
@@ -140,11 +141,12 @@ The Schedule Meeting form keeps its existing fields, OTP/CAPTCHA checks, consent
    RAZORPAY_KEY_ID=rzp_test_...
    RAZORPAY_KEY_SECRET=...
    RAZORPAY_WEBHOOK_SECRET=...
-   RAZORPAY_CONSULTATION_FEE_SUBUNITS=100000
+   RAZORPAY_CONSULTATION_FEE_SUBUNITS=50000
    RAZORPAY_CURRENCY=INR
+   RAZORPAY_PAYMENT_PAGE_URL=
    ```
 
-   `RAZORPAY_CONSULTATION_FEE_SUBUNITS` is an integer in the currency's smallest unit (100000 paise = ₹1,000); `RAZORPAY_CURRENCY` defaults to `INR`. If you change currency, set the amount in that currency's smallest unit. Keep the Key Secret and webhook secret out of all `NEXT_PUBLIC_*` variables, source control, and client code. `RESEND_API_KEY` and `RESEND_FROM_EMAIL` are optional existing server-side settings used for post-payment customer confirmation and team notification.
+   `RAZORPAY_CONSULTATION_FEE_SUBUNITS` is an integer in the currency's smallest unit (50000 paise = ₹500); `RAZORPAY_CURRENCY` defaults to `INR`. If you change currency, set the amount in that currency's smallest unit. Set the hosted URL only after the authorized account owner approves the page and confirms it charges ₹500. Production accepts HTTPS URLs on `rzp.io` or a `*.razorpay.com` host. For local testing, a localhost URL is accepted in development; Preview deployments also accept HTTPS mock URLs. Keep this variable server-side. Keep the Key Secret and webhook secret out of all `NEXT_PUBLIC_*` variables, source control, and client code. `RESEND_API_KEY` and `RESEND_FROM_EMAIL` are optional existing server-side settings used for post-payment customer confirmation and team notification.
 3. Configure a Razorpay **Test Mode** webhook to the deployed endpoint `/api/schedule-meeting/webhook`, select `payment.captured` and `payment.failed`, and copy its webhook secret into `RAZORPAY_WEBHOOK_SECRET`. Webhook tests require a publicly reachable test/staging URL; Razorpay does not deliver webhooks directly to localhost. Use an approved staging endpoint or a supported tunnel, and keep the Dashboard webhook secret and environment secret matched.
 4. Enable automatic payment capture in Razorpay so successful transactions reach `captured`/`paid`; the application intentionally does not confirm merely authorized payments. Use Razorpay's Test Mode checkout methods and verify successful, declined/failed, cancelled, pending, and retry cases. Confirm in Supabase that only captured/paid transactions have `booking_status='confirmed'`, and that repeated verification or webhook delivery does not create duplicate bookings or email receipts. Test UPI, card and net-banking options available to the Test account.
 5. After explicit approval and Razorpay's go-live review, switch to **Live Mode**, generate Live API keys, configure the Live webhook and its separate secret, then set `RAZORPAY_MODE=live`, `RAZORPAY_LIVE_PAYMENTS_ENABLED=true`, `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` to the Live values, and `RAZORPAY_WEBHOOK_SECRET` to the Live webhook secret. Keep the amount/currency settings intentional and never reuse Test credentials or webhook secrets in Live Mode.

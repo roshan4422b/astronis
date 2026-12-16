@@ -6,6 +6,33 @@ type RazorpayConfigReadinessInput = {
   webhookSecret: string;
 };
 
+export function getRazorpayPaymentPageUrl(
+  value: string | undefined,
+  environment: { nodeEnv?: string; vercelEnv?: string },
+) {
+  const rawUrl = value?.trim();
+  if (!rawUrl) return null;
+
+  let url: URL;
+  try {
+    url = new URL(rawUrl);
+  } catch {
+    return null;
+  }
+
+  if (url.username || url.password || url.hash || url.pathname === "/") return null;
+  const hostname = url.hostname.toLowerCase();
+  const approvedRazorpayHost = hostname === "rzp.io" || hostname.endsWith(".razorpay.com");
+  const previewMock = environment.vercelEnv === "preview" && url.protocol === "https:";
+  const localMock = environment.nodeEnv !== "production" && environment.vercelEnv !== "production" &&
+    (hostname === "localhost" || hostname === "127.0.0.1" || hostname === "[::1]") &&
+    (url.protocol === "http:" || url.protocol === "https:");
+
+  if (approvedRazorpayHost && url.protocol === "https:") return url.toString();
+  if (previewMock || localMock) return url.toString();
+  return null;
+}
+
 export function getRazorpayConfigReadiness({
   mode,
   livePaymentsEnabled,

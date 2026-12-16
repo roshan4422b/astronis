@@ -457,8 +457,8 @@ test("keeps the professional application widget visible and uses fresh server-va
   assert.match(applicationRoute, /await consumeFormVerification\(/);
 });
 
-test("requires server-created payment orders and verified payment before confirming consultation bookings", async () => {
-  const [orderRoute, verifyRoute, webhookRoute, modal, config, razorpayServer, razorpayConfigPolicy] = await Promise.all([
+test("supports a hosted payment redirect without weakening verified Razorpay Checkout", async () => {
+  const [orderRoute, verifyRoute, webhookRoute, modal, config, razorpayServer, razorpayConfigPolicy, envExample] = await Promise.all([
     readFile(new URL("../src/app/api/schedule-meeting/order/route.ts", import.meta.url), "utf8"),
     readFile(new URL("../src/app/api/schedule-meeting/verify/route.ts", import.meta.url), "utf8"),
     readFile(new URL("../src/app/api/schedule-meeting/webhook/route.ts", import.meta.url), "utf8"),
@@ -466,10 +466,15 @@ test("requires server-created payment orders and verified payment before confirm
     readFile(new URL("../next.config.ts", import.meta.url), "utf8"),
     readFile(new URL("../src/lib/razorpay.server.ts", import.meta.url), "utf8"),
     readFile(new URL("../src/lib/razorpay-config.ts", import.meta.url), "utf8"),
+    readFile(new URL("../.env.example", import.meta.url), "utf8"),
   ]);
-  assert.match(orderRoute, /createRazorpayOrder\(config/);
   assert.match(orderRoute, /await consumeFormVerification\(/);
-  assert.match(orderRoute, /amount: config\.amount/);
+  assert.match(orderRoute, /hostedPaymentResponse\(booking, paymentConfig\.paymentPageUrl\)/);
+  assert.ok(orderRoute.indexOf("return hostedPaymentResponse") < orderRoute.indexOf("createRazorpayOrder(config"));
+  assert.match(orderRoute, /booking\.amount === paymentConfig\.amount/);
+  assert.doesNotMatch(orderRoute, /booking_status:\s*"confirmed"/);
+  assert.match(orderRoute, /createRazorpayOrder\(config/);
+  assert.match(orderRoute, /amount: paymentConfig\.amount/);
   assert.match(verifyRoute, /verifyRazorpayCheckoutSignature\(/);
   assert.match(verifyRoute, /payment\.status === "captured" && order\.status === "paid"/);
   assert.match(verifyRoute, /booking_status: "confirmed"/);
@@ -480,6 +485,13 @@ test("requires server-created payment orders and verified payment before confirm
   assert.doesNotMatch(razorpayServer, /RAZORPAY_MODE\s*\|\|\s*"test"/);
   assert.match(razorpayConfigPolicy, /normalizedMode !== "live" \|\| livePaymentsOptedIn/);
   assert.match(razorpayServer, /keyId: readiness\.configured \? readinessInput\.keyId \|\| null : null/);
+  assert.match(razorpayServer, /RAZORPAY_CONSULTATION_FEE_SUBUNITS \|\| "50000"/);
+  assert.match(razorpayServer, /RAZORPAY_PAYMENT_PAGE_URL/);
+  assert.match(razorpayServer, /configured: readiness\.configured \|\| Boolean\(paymentPageUrl\)/);
+  assert.match(envExample, /RAZORPAY_CONSULTATION_FEE_SUBUNITS=50000/);
+  assert.match(envExample, /RAZORPAY_PAYMENT_PAGE_URL=/);
+  assert.match(modal, /window\.location\.assign\(result\.paymentPageUrl\)/);
+  assert.match(modal, /result\.paymentPageUrl !== paymentConfig\.paymentPageUrl/);
   assert.match(modal, /Proceed to Payment/);
   assert.match(modal, /Check Payment Status/);
   assert.match(config, /https:\/\/checkout\.razorpay\.com/);

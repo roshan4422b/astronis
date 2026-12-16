@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   getRazorpayConfigReadiness,
+  getRazorpayPaymentPageUrl,
   isRazorpayConfigReady,
 } from "../src/lib/razorpay-config.ts";
 
@@ -9,6 +10,50 @@ const credentials = {
   keySecret: "mock-api-secret",
   webhookSecret: "mock-webhook-secret",
 };
+
+test("accepts HTTPS Razorpay Payment Page URLs in production", () => {
+  for (const paymentPageUrl of [
+    "https://rzp.io/l/astronis",
+    "https://pages.razorpay.com/astronis",
+  ]) {
+    assert.equal(getRazorpayPaymentPageUrl(paymentPageUrl, {
+      nodeEnv: "production",
+      vercelEnv: "production",
+    }), paymentPageUrl);
+  }
+});
+
+test("allows a localhost mock in development and an HTTPS mock in Preview only", () => {
+  assert.equal(getRazorpayPaymentPageUrl("http://localhost:3210/mock-payment", {
+    nodeEnv: "development",
+  }), "http://localhost:3210/mock-payment");
+  assert.equal(getRazorpayPaymentPageUrl("https://mock-payment.example.test/checkout", {
+    nodeEnv: "production",
+    vercelEnv: "preview",
+  }), "https://mock-payment.example.test/checkout");
+  assert.equal(getRazorpayPaymentPageUrl("http://localhost:3210/mock-payment", {
+    nodeEnv: "production",
+    vercelEnv: "preview",
+  }), null);
+  assert.equal(getRazorpayPaymentPageUrl("http://localhost:3210/mock-payment", {
+    vercelEnv: "production",
+  }), null);
+});
+
+test("rejects unapproved production hosts, insecure Razorpay URLs, and malformed URLs", () => {
+  for (const paymentPageUrl of [
+    "https://payments.example.test/checkout",
+    "https://rzp.io.example.test/l/astronis",
+    "http://rzp.io/l/astronis",
+    "https://user@pages.razorpay.com/astronis",
+    "not-a-url",
+  ]) {
+    assert.equal(getRazorpayPaymentPageUrl(paymentPageUrl, {
+      nodeEnv: "production",
+      vercelEnv: "production",
+    }), null);
+  }
+});
 
 test("accepts matching Test credentials without enabling Live payments", () => {
   assert.equal(isRazorpayConfigReady({
