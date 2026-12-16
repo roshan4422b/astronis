@@ -8,6 +8,14 @@ export function isFounderRole(role: string) {
   return role === founderRole;
 }
 
+export function getProfessionalLocation(state: unknown, country: unknown, fallback = "") {
+  const location = [state, country]
+    .filter((value): value is string => typeof value === "string" && Boolean(value.trim()))
+    .map((value) => value.trim())
+    .join(", ");
+  return location || fallback.trim();
+}
+
 export type ProfessionalRecord = {
   name: string;
   slug: string;

@@ -36,12 +36,15 @@ test("classifies Supabase booking lookup failures without logging provider messa
 });
 
 test("passes professional state and country through to the homepage team cards", async () => {
-  const [homeProfessionals, leadership, publicContentMigration] = await Promise.all([
+  const [homeProfessionals, professionalsPage, leadership, publicContentMigration] = await Promise.all([
     readFile(new URL("../src/app/home/professionals.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/app/professionals/page.tsx", import.meta.url), "utf8"),
     readFile(new URL("../src/app/professionals/leadership.tsx", import.meta.url), "utf8"),
     readFile(new URL("../supabase/migrations/202612150001_expose_professional_locations.sql", import.meta.url), "utf8"),
   ]);
-  assert.match(homeProfessionals, /location:\s*\[item\.data\.state,\s*item\.data\.country\]/);
+  assert.match(homeProfessionals, /getProfessionalLocation\(item\.data\.state,\s*item\.data\.country,\s*sourceLocations\.get\(item\.slug\)\)/);
+  assert.match(professionalsPage, /getProfessionalLocation\(item\.data\.state,\s*item\.data\.country,\s*sourceLocations\.get\(item\.slug\)\)/);
+  assert.match(leadership, /export function getProfessionalLocation\(state: unknown, country: unknown, fallback = ""\)/);
   assert.match(leadership, /p\.location\s*&&\s*<small className=\{styles\.professionalLocation\}>\{p\.location\}<\/small>/);
   const professionalProjection = publicContentMigration.split("when 'professionals' then")[1]?.split("when 'global-presence' then")[0] || "";
   assert.match(professionalProjection, /'state', case when pg_catalog\.jsonb_typeof\(content\.data->'state'\) = 'string'/);
@@ -388,7 +391,7 @@ test("keeps Turnstile optional and hides the unverified display-only widget", as
   assert.match(verification, /!captchaDisplayOnly && <input type="hidden" name="captchaToken"/);
   assert.match(verification, /const captchaRequiredForOtp = !captchaOptional && !captchaDisplayOnly/);
   assert.match(verification, /captchaRequiredForOtp && !captchaToken/);
-  assert.match(verification, /disabled=\{busy \|\| cooldownLeft > 0 \|\| \(captchaRequiredForOtp && !captchaToken\)\}/);
+  assert.match(verification, /disabled=\{busy \|\| cooldownLeft > 0 \|\| \(captchaTokenMissing && captchaMode !== "invisible"\)\}/);
   assert.match(verification, /fetch\(new URL\("\/api\/verification\/send-enquiry-otp", window\.location\.origin\)/);
   assert.match(verification, /JSON\.stringify\(\{ email: nextEmail \}\)/);
   assert.match(sendRoute, /await sendEmailOtp\(email\)/);
@@ -413,6 +416,35 @@ test("keeps Turnstile optional and hides the unverified display-only widget", as
   const legacyMeetingRoute = await readFile(new URL("../src/app/api/schedule-meeting/route.ts", import.meta.url), "utf8");
   assert.match(legacyMeetingRoute, /status: 410/);
   assert.match(legacyMeetingRoute, /require verified online payment/);
+});
+
+test("uses fresh server-validated Turnstile tokens throughout the professional application flow", async () => {
+  const [widget, verification, form, sendRoute, verifyRoute, applicationRoute] = await Promise.all([
+    readFile(new URL("../src/components/TurnstileWidget.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/app/_components/email-otp-verification.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/app/professionals/submit-profile/professional-application-form.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/app/api/professional-application/send-otp/route.ts", import.meta.url), "utf8"),
+    readFile(new URL("../src/app/api/professional-application/verify-otp/route.ts", import.meta.url), "utf8"),
+    readFile(new URL("../src/app/api/professional-application/route.ts", import.meta.url), "utf8"),
+  ]);
+
+  assert.match(widget, /execution: "execute", appearance: "interaction-only"/);
+  assert.match(widget, /window\.turnstile\.execute\(widgetId\)/);
+  assert.match(widget, /pending\.resolve\(token\)/);
+  assert.match(verification, /captchaMode === "invisible" \? await requestCaptchaToken\(\) : undefined/);
+  assert.match(verification, /sendOtpEndpoint/);
+  assert.match(verification, /verifyOtpEndpoint/);
+  assert.match(verification, /setCaptchaReset\(\(current\) => current \+ 1\)/);
+  assert.match(form, /captchaMode="invisible"/);
+  assert.match(form, /sendOtpEndpoint="\/api\/professional-application\/send-otp"/);
+  assert.match(form, /verifyOtpEndpoint="\/api\/professional-application\/verify-otp"/);
+  assert.match(form, /await requestCaptchaToken\(\)/);
+  assert.match(form, /getFormVerification\(form, captchaToken\)/);
+  assert.ok(sendRoute.indexOf("await verifyTurnstile(captchaToken, request)") < sendRoute.indexOf("await sendEmailOtp(email)"));
+  assert.ok(verifyRoute.indexOf("await verifyTurnstile(captchaToken, request)") < verifyRoute.indexOf("await verifyEmailOtp(email, code)"));
+  assert.match(sendRoute, /isSameOriginRequest\(request\)/);
+  assert.match(verifyRoute, /isSameOriginRequest\(request\)/);
+  assert.match(applicationRoute, /await consumeFormVerification\(/);
 });
 
 test("requires server-created payment orders and verified payment before confirming consultation bookings", async () => {

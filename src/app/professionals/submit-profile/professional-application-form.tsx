@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import countryTelephoneData from "country-telephone-data";
 import Icon from "@/app/_components/icon";
 import EmailOtpVerification from "@/app/_components/email-otp-verification";
-import { getFormVerification } from "@/lib/form-verification.client";
+import { getEmailVerification, getFormVerification } from "@/lib/form-verification.client";
 import {
   applicantDeclaration, applicationSteps, backgrounds, categories, countries, engagementOptions, experienceBands,
   hierarchiesFor, indianStates, countrySubdivisionOptions, isSeniorReview, positionsFor, positionDisplayLabel,
@@ -74,10 +74,13 @@ export default function ProfessionalApplicationForm({
   const [errors, setErrors] = useState<FormErrors>({});
   const [file, setFile] = useState<File | null>(null);
   const [profilePhoto, setProfilePhoto] = useState<File | null>(null);
+  const [photoPreviewUrl, setPhotoPreviewUrl] = useState("");
   const [cameraActive, setCameraActive] = useState(false);
   const [photoError, setPhotoError] = useState("");
   const cameraVideo = useRef<HTMLVideoElement>(null);
   const cameraStream = useRef<MediaStream | null>(null);
+  const cameraRequestId = useRef(0);
+  const photoPreviewObjectUrl = useRef("");
   const cvInput = useRef<HTMLInputElement>(null);
   const formTop = useRef<HTMLDivElement>(null);
   const photoInput = useRef<HTMLInputElement>(null);
@@ -85,8 +88,9 @@ export default function ProfessionalApplicationForm({
   const [fileError, setFileError] = useState("");
   const [website, setWebsite] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [captchaToken, setCaptchaToken] = useState("");
+  const [emailVerified, setEmailVerified] = useState(false);
   const [status, setStatus] = useState("");
+  const captchaRequest = useRef<(() => Promise<string>) | null>(null);
   const [successReference, setSuccessReference] = useState("");
   const [preferredCountryInput, setPreferredCountryInput] = useState("");
   const [marketCountryInput, setMarketCountryInput] = useState("");
@@ -107,49 +111,171 @@ export default function ProfessionalApplicationForm({
   const needsSubdivision = Boolean(answers.preferredCountry && subdivisionCountryCodes.has(answers.preferredCountry));
   const subdivisionsFromIndia = answers.preferredCountry === "IN";
   const currentCountry = getCountry(answers.currentCountry);
-  const indiaCitiesLoading = answers.contactCountry === "India" && !Object.keys(indiaCitiesByState).length && !indiaCitiesLoadFailed;
+  const indiaCitiesLoading = answers.contactCountry === "India"
+    && Object.keys(indiaCitiesByState).length === 0
+    && !indiaCitiesLoadFailed;
   const contactCityOptions = answers.contactCountry === "India"
-    ? (answers.contactState ? indiaCitiesByState[answers.contactState] || (indiaCitiesLoading ? [] : indianFallbackCitiesByState[answers.contactState] || []) : [])
+    ? answers.contactState
+      ? indiaCitiesByState[answers.contactState]
+        ?? (indiaCitiesLoading ? [] : indianFallbackCitiesByState[answers.contactState] ?? [])
+      : []
     : contactCitiesByCountry[answers.contactCountry];
   const contactCityNeedsState = answers.contactCountry === "India" && !answers.contactState;
   const contactCityValue = answers.contactCity === "__other__" ? answers.otherContactCity : answers.contactCity;
+  const setCaptchaRequester = useCallback((requestToken: (() => Promise<string>) | null) => {
+    captchaRequest.current = requestToken;
+  }, []);
+
   useEffect(() => {
-    if (answers.contactCountry !== "India" || Object.keys(indiaCitiesByState).length) return;
+    if (answers.contactCountry !== "India" || Object.keys(indiaCitiesByState).length > 0) return;
+
     let active = true;
-    // Public MIT-licensed India city/state reference data; no applicant data is sent.
-    fetch("https://raw.githubusercontent.com/nshntarora/Indian-Cities-JSON/master/cities.json")
-      .then((response) => { if (!response.ok) throw new Error("City list unavailable"); return response.json() as Promise<Array<{ name?: string; state?: string }>>; })
-      .then((rows) => {
+    void fetch("https://raw.githubusercontent.com/nshntarora/Indian-Cities-JSON/master/cities.json")
+      .then(async (response) => {
+        if (!response.ok) throw new Error("City list unavailable");
+        const rows: unknown = await response.json();
+        if (!Array.isArray(rows)) throw new Error("City list is invalid");
+
         const byState: Record<string, string[]> = {};
-        for (const row of rows) if (row.state && row.name) (byState[row.state] ||= []).push(row.name);
-        for (const key of Object.keys(byState)) byState[key] = [...new Set(byState[key])].sort((a, b) => a.localeCompare(b));
-        if (active) { setIndiaCitiesByState(byState); setIndiaCitiesLoadFailed(false); }
+        for (const row of rows) {
+          if (
+            typeof row === "object" &&
+            row !== null &&
+            "state" in row &&
+            "name" in row &&
+            typeof row.state === "string" &&
+            typeof row.name === "string" &&
+            row.state.trim() &&
+            row.name.trim()
+          ) {
+            (byState[row.state] ??= []).push(row.name);
+          }
+        }
+        for (const state of Object.keys(byState)) {
+          byState[state] = [...new Set(byState[state])].sort((a, b) => a.localeCompare(b));
+        }
+        if (Object.keys(byState).length === 0) throw new Error("City list is empty");
+        if (active) {
+          setIndiaCitiesLoadFailed(false);
+          setIndiaCitiesByState(byState);
+        }
       })
-      .catch(() => { if (active) setIndiaCitiesLoadFailed(true); });
-    return () => { active = false; };
+      .catch(() => {
+        if (active) setIndiaCitiesLoadFailed(true);
+      });
+
+    return () => {
+      active = false;
+    };
   }, [answers.contactCountry, indiaCitiesByState]);
-  const photoPreviewUrl = useMemo(() => profilePhoto ? URL.createObjectURL(profilePhoto) : "", [profilePhoto]);
-  useEffect(() => () => { if (photoPreviewUrl) URL.revokeObjectURL(photoPreviewUrl); }, [photoPreviewUrl]);
-  useEffect(() => { if (previousStep.current !== step) { previousStep.current = step; requestAnimationFrame(() => formTop.current?.scrollIntoView({ behavior: "smooth", block: "start" })); } }, [step]);
-  useEffect(() => () => cameraStream.current?.getTracks().forEach((track) => track.stop()), []);
-  useEffect(() => { if (cameraVideo.current && cameraStream.current) cameraVideo.current.srcObject = cameraStream.current; }, [cameraActive]);
-  function stopCamera() { cameraStream.current?.getTracks().forEach((track) => track.stop()); cameraStream.current = null; setCameraActive(false); }
+
+  useEffect(() => {
+    if (previousStep.current !== step) {
+      previousStep.current = step;
+      requestAnimationFrame(() => formTop.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+    }
+  }, [step]);
+
+  useEffect(() => () => {
+    cameraRequestId.current += 1;
+    cameraStream.current?.getTracks().forEach((track) => track.stop());
+    cameraStream.current = null;
+    if (photoPreviewObjectUrl.current) URL.revokeObjectURL(photoPreviewObjectUrl.current);
+  }, []);
+
+  useEffect(() => {
+    if (cameraVideo.current && cameraStream.current) {
+      cameraVideo.current.srcObject = cameraStream.current;
+    }
+  }, [cameraActive]);
+
+  function stopCamera() {
+    cameraRequestId.current += 1;
+    cameraStream.current?.getTracks().forEach((track) => track.stop());
+    cameraStream.current = null;
+    setCameraActive(false);
+  }
+
+  function setSelectedPhoto(photo: File | null) {
+    if (photoPreviewObjectUrl.current) URL.revokeObjectURL(photoPreviewObjectUrl.current);
+    photoPreviewObjectUrl.current = photo ? URL.createObjectURL(photo) : "";
+    setPhotoPreviewUrl(photoPreviewObjectUrl.current);
+    setProfilePhoto(photo);
+  }
+
+  function moveToStep(target: number) {
+    if (target !== 3) stopCamera();
+    setStep(target);
+  }
+
   async function startCamera() {
     setPhotoError("");
-    if (!navigator.mediaDevices?.getUserMedia) { setPhotoError("Camera access is unavailable in this browser. Upload a photo instead."); return; }
-    try { cameraStream.current = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false }); setCameraActive(true); }
-    catch { setPhotoError("Camera permission was denied or no camera is available. You can upload a photo instead."); }
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setPhotoError("Camera access is unavailable in this browser. Upload a photo instead.");
+      return;
+    }
+
+    const requestId = ++cameraRequestId.current;
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "user" },
+        audio: false,
+      });
+      if (requestId !== cameraRequestId.current) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
+      cameraStream.current = stream;
+      setCameraActive(true);
+    } catch {
+      if (requestId === cameraRequestId.current) {
+        setPhotoError("Camera permission was denied or no camera is available. You can upload a photo instead.");
+      }
+    }
   }
+
   function capturePhoto() {
-    const video = cameraVideo.current; if (!video?.videoWidth) return;
-    const canvas = document.createElement("canvas"); canvas.width = video.videoWidth; canvas.height = video.videoHeight;
-    canvas.getContext("2d")?.drawImage(video, 0, 0);
-    canvas.toBlob((blob) => { if (blob) setProfilePhoto(new File([blob], "profile-photo.jpg", { type: "image/jpeg" })); stopCamera(); }, "image/jpeg", 0.9);
+    const video = cameraVideo.current;
+    if (!video?.videoWidth || !video.videoHeight) {
+      setPhotoError("The camera is not ready yet. Please wait and try again.");
+      return;
+    }
+
+    const canvas = document.createElement("canvas");
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const context = canvas.getContext("2d");
+    if (!context) {
+      setPhotoError("The photo could not be captured. Please upload a photo instead.");
+      return;
+    }
+    context.drawImage(video, 0, 0);
+    canvas.toBlob((blob) => {
+      if (!blob) {
+        setPhotoError("The photo could not be prepared. Please try again or upload a photo.");
+        return;
+      }
+      setPhotoError("");
+      setSelectedPhoto(new File([blob], "profile-photo.jpg", { type: "image/jpeg" }));
+      stopCamera();
+    }, "image/jpeg", 0.9);
   }
+
   function updatePhoto(event: ChangeEvent<HTMLInputElement>) {
-    const next = event.target.files?.[0]; if (!next) return;
-    if (!/^image\/(jpeg|png|webp)$/.test(next.type) || next.size > 5 * 1024 * 1024) { setPhotoError("Choose a JPG, PNG or WEBP image no larger than 5 MB."); event.target.value = ""; return; }
-    setPhotoError(""); setProfilePhoto(next); stopCamera();
+    const nextPhoto = event.target.files?.[0];
+    if (!nextPhoto) return;
+    if (
+      !["image/jpeg", "image/png", "image/webp"].includes(nextPhoto.type) ||
+      nextPhoto.size < 1 ||
+      nextPhoto.size > 5 * 1024 * 1024
+    ) {
+      setPhotoError("Choose a JPG, PNG or WEBP image no larger than 5 MB.");
+      event.target.value = "";
+      return;
+    }
+    setPhotoError("");
+    setSelectedPhoto(nextPhoto);
+    stopCamera();
   }
 
   function update<K extends keyof Answers>(key: K, value: Answers[K]) {
@@ -269,11 +395,9 @@ export default function ProfessionalApplicationForm({
     const nextErrors = validateStep(step);
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length) return;
-    setStep((current) => Math.min(current + 1, applicationSteps.length - 1));
+    moveToStep(Math.min(step + 1, applicationSteps.length - 1));
     setStatus("");
   }
-
-  function goToStep(target: number) { setStep(target); setErrors({}); setStatus(""); }
 
   function validateAll() {
     const all: FormErrors = {};
@@ -282,15 +406,16 @@ export default function ProfessionalApplicationForm({
   }
 
   function editStep(target: number) {
-    setStep(target); setErrors({}); setStatus("");
+    moveToStep(target); setErrors({}); setStatus("");
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const form = event.currentTarget;
     const nextErrors = validateAll();
     setErrors(nextErrors);
     const firstInvalidStep = applicationSteps.findIndex((_, index) => Object.keys(validateStep(index)).length > 0);
-    if (firstInvalidStep >= 0) { setStep(firstInvalidStep); return; }
+    if (firstInvalidStep >= 0) { moveToStep(firstInvalidStep); return; }
     if (!file) return;
 
     const chosenCategory = categories.find((item) => item.code === answers.category);
@@ -337,8 +462,7 @@ export default function ProfessionalApplicationForm({
     data.set("cv", file);
     if (profilePhoto) data.set("profilePhoto", profilePhoto);
     try {
-      const verification = getFormVerification(event.currentTarget);
-      data.set("captchaToken", verification.captchaToken ?? "");
+      const verification = getEmailVerification(form);
       data.set("emailVerificationToken", verification.emailVerificationToken);
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "Verify your email address before submitting.");
@@ -346,13 +470,20 @@ export default function ProfessionalApplicationForm({
     }
     setSubmitting(true); setStatus("");
     try {
+      const requestCaptchaToken = captchaRequest.current;
+      if (!requestCaptchaToken) {
+        throw new Error("Security verification is still loading. Please retry.");
+      }
+      const captchaToken = await requestCaptchaToken();
+      const verification = getFormVerification(form, captchaToken);
+      data.set("captchaToken", verification.captchaToken);
       const response = await fetch("/api/professional-application", { method: "POST", body: data });
       const result = await response.json() as { message?: string; applicationReference?: string };
       if (!response.ok) { setStatus(result.message || "We couldn't submit your application. Please review it and try again."); return; }
-      setSuccessReference(result.applicationReference || "");
       notifyFormSubmission();
-    } catch {
-      setStatus("We couldn't connect to the application service. Your information is still here; please try again.");
+      setSuccessReference(result.applicationReference || "");
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "We couldn't connect to the application service. Your information is still here; please try again.");
     } finally { setSubmitting(false); }
   }
 
@@ -424,11 +555,19 @@ export default function ProfessionalApplicationForm({
           <p className={styles.declarationText}>{applicantDeclaration}</p>
           <label className={styles.consentCheck}><input type="checkbox" checked={answers.declarationAccepted} onChange={(event) => update("declarationAccepted", event.target.checked)} aria-invalid={Boolean(errors.declarationAccepted)} /> <span>I confirm the applicant declaration above. <b>*</b>{error("declarationAccepted")}</span></label>
           <label className={styles.consentCheck}><input type="checkbox" checked={answers.privacyConsentAccepted} onChange={(event) => update("privacyConsentAccepted", event.target.checked)} aria-invalid={Boolean(errors.privacyConsentAccepted)} /> <span>I have read the <Link href="/legal/privacy-policy" target="_blank" rel="noreferrer">Astronis Global Privacy Policy</Link> and consent to the handling of my application information for review. <b>*</b>{error("privacyConsentAccepted")}</span></label>
-          <EmailOtpVerification emailAddress={answers.email} onCaptchaToken={setCaptchaToken} />
+          <EmailOtpVerification
+            emailAddress={answers.email}
+            onVerificationChange={setEmailVerified}
+            captchaMode="invisible"
+            sendOtpEndpoint="/api/professional-application/send-otp"
+            verifyOtpEndpoint="/api/professional-application/verify-otp"
+            onCaptchaRequestReady={setCaptchaRequester}
+          />
         </div>}
 
         {status && <p className={styles.submitError} role="alert">{status}</p>}
-        <div className={styles.controls}>{step > 0 && <button type="button" className={styles.backButton} onClick={() => goToStep(step - 1)}>Previous</button>}{step < applicationSteps.length - 1 ? <button type="button" className={styles.nextButton} onClick={continueToNext}>Continue <Icon name="arrow" /></button> : <button className={styles.nextButton} type="submit" disabled={submitting || !captchaToken}>{submitting ? "SubmittingÃ¢â‚¬Â¦" : "Submit Professional Application"}<Icon name="arrow" /></button>}</div>
+        <div className={styles.controls}>{step > 0 && <button type="button" className={styles.backButton} onClick={() => { setStep((current) => current - 1); setErrors({}); setStatus(""); }}>Previous</button>}{step < applicationSteps.length - 1 ? <button type="button" className={styles.nextButton} onClick={continueToNext}>Continue <Icon name="arrow" /></button> : <button className={styles.nextButton} type="submit" disabled={submitting || !emailVerified}>{submitting ? "Submitting…" : "Submit Professional Application"}<Icon name="arrow" /></button>}</div>
+        <p className={styles.noDraft}>Applications are submitted securely for review. Draft saving is unavailable for this form.</p>
       </form>
     </div>
   </section>;
