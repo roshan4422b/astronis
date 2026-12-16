@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Image from "@/app/_components/asset-image";
 import Icon from "@/app/_components/icon";
-import { professionals } from "../leadership";
+import { getPublicProfessionals } from "@/lib/cms/professionals";
 import AdvisorDirectory from "./advisor-directory";
 import styles from "../advisory-professionals.module.css";
 
@@ -9,8 +9,6 @@ export const metadata = {
   title: "Business & Financial Advisors",
   description: "Explore Astronis Global's business and financial advisory capabilities and connect with our published advisory professionals.",
 };
-
-const advisorProfiles = professionals.filter((person) => person.slug !== "priti-mishra");
 
 const expertise = [
   ["chart", "Business Strategy & Planning", "/services/business-advisory-and-consulting"],
@@ -39,7 +37,9 @@ const industries = [
   ["E-commerce & Consumer", "e-commerce", "/Retail & E-Commerce .png"],
 ] as const;
 
-export default function BusinessFinancialAdvisorsPage() {
+export default async function BusinessFinancialAdvisorsPage() {
+  const professionals = await getPublicProfessionals();
+  const advisorProfiles = professionals.filter((person) => person.slug !== "priti-mishra");
   return <div className={styles.page}>
     <section className={styles.hero} aria-labelledby="business-title"><Image src="/business-financial-hero.png" alt="" fill preload sizes="100vw" /><div className={styles.heroShade} /><div className={styles.wrap}><nav className={styles.breadcrumb} aria-label="Breadcrumb"><Link href="/">Home</Link><span>›</span><Link href="/professionals">Professionals</Link><span>›</span><span aria-current="page">Business & Financial Advisors</span></nav><div className={styles.heroCopy}><span className={styles.eyebrow}>Business & Financial Advisors</span><h1 id="business-title">Ideas to Execution.<br />Value for Tomorrow.</h1><p>Our business and financial advisory professionals work with businesses, investors and entrepreneurs to create value, manage risk and support sustainable growth.</p><div className={styles.heroActions}><a className={styles.primaryButton} href="#find">Find a Professional <Icon name="arrow" /></a><Link className={styles.outlineButton} href="/services/business-advisory-and-consulting">Our Advisory Services</Link></div></div><a className={styles.heroNote} href="#expertise"><Icon name="chart" /><span>Strategy<br />Capital<br />Growth<br />Opportunity</span><small>Explore our expertise <Icon name="arrow" /></small></a></div></section>
 

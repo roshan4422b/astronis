@@ -205,8 +205,29 @@ export const regions = [...new Set(countries.map(({ region }) => region))];
 
 export const indianStates = ["Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chhattisgarh", "Goa", "Gujarat", "Haryana", "Himachal Pradesh", "Jharkhand", "Karnataka", "Kerala", "Madhya Pradesh", "Maharashtra", "Manipur", "Meghalaya", "Mizoram", "Nagaland", "Odisha", "Punjab", "Rajasthan", "Sikkim", "Tamil Nadu", "Telangana", "Tripura", "Uttar Pradesh", "Uttarakhand", "West Bengal", "Andaman and Nicobar Islands", "Chandigarh", "Dadra and Nagar Haveli and Daman and Diu", "Delhi", "Jammu and Kashmir", "Ladakh", "Lakshadweep", "Puducherry"];
 
-export const applicantDeclaration = "I confirm that the information provided in this application is true and complete to the best of my knowledge. I understand that selection of a category, hierarchy or position does not constitute an appointment, offer, partnership, employment, association or professional designation. Any engagement with Astronis Global is subject to assessment, verification of qualifications and experience, applicable professional and regulatory requirements, and formal written confirmation.";
-export const applicationSteps = ["Professional Pathway", "Professional Background", "Experience & Location", "CV & Profile", "Review & Declaration"];
+export const countrySubdivisionOptions: Record<string, string[]> = {
+  India: indianStates,
+  "United States": [
+    "Alabama", "Alaska", "Arizona", "Arkansas", "California", "Colorado", "Connecticut", "Delaware",
+    "District of Columbia", "Florida", "Georgia", "Hawaii", "Idaho", "Illinois", "Indiana", "Iowa",
+    "Kansas", "Kentucky", "Louisiana", "Maine", "Maryland", "Massachusetts", "Michigan", "Minnesota",
+    "Mississippi", "Missouri", "Montana", "Nebraska", "Nevada", "New Hampshire", "New Jersey",
+    "New Mexico", "New York", "North Carolina", "North Dakota", "Ohio", "Oklahoma", "Oregon",
+    "Pennsylvania", "Rhode Island", "South Carolina", "South Dakota", "Tennessee", "Texas", "Utah",
+    "Vermont", "Virginia", "Washington", "West Virginia", "Wisconsin", "Wyoming",
+  ],
+  Canada: [
+    "Alberta", "British Columbia", "Manitoba", "New Brunswick", "Newfoundland and Labrador",
+    "Nova Scotia", "Ontario", "Prince Edward Island", "Quebec", "Saskatchewan",
+    "Northwest Territories", "Nunavut", "Yukon",
+  ],
+  Australia: ["Australian Capital Territory", "New South Wales", "Northern Territory", "Queensland", "South Australia", "Tasmania", "Victoria", "Western Australia"],
+  "United Kingdom": ["England", "Northern Ireland", "Scotland", "Wales"],
+  "United Arab Emirates": ["Abu Dhabi", "Ajman", "Dubai", "Fujairah", "Ras Al Khaimah", "Sharjah", "Umm Al Quwain"],
+};
+
+export const applicantDeclaration = "I confirm that the information provided in this application is true and complete to the best of my knowledge. I understand that selection of a category, hierarchy or position does not constitute an appointment, offer, partnership, employment, association or professional designation.";
+export const applicationSteps = ["Professional Background", "Professional Pathway", "Experience & Location", "CV & Profile", "Review & Declaration"];
 
 export function positionDisplayLabel(position: PositionOption, countryName?: string) {
   return position.dynamicCountry ? position.label.replace("[Country]", countryName || "Select a country") : position.label;

@@ -15,6 +15,7 @@ import EnquiryAgreementCheckbox, { enquiryAgreementMessage } from "./enquiry-agr
 import EmailOtpVerification from "./email-otp-verification";
 import { getEmailVerification } from "@/lib/form-verification.client";
 import styles from "./global-enquiry-form.module.css";
+import { notifyFormSubmission } from "./form-submission-notice";
 
 const companyTypes = [
   "Startup",
@@ -324,6 +325,7 @@ export default function GlobalEnquiryForm({
       }
 
       setSuccess(true);
+      notifyFormSubmission();
       setStatus(data.message || "Your enquiry has been submitted successfully.");
       form.reset();
       setDetail((current) => ({

@@ -8,7 +8,7 @@ export async function GET(
   context: { params: Promise<{ slug: string; kind: string }> },
 ) {
   const { slug, kind } = await context.params;
-  if (kind !== "image" && kind !== "video") {
+  if (kind !== "image" && kind !== "video" && kind !== "thumbnail") {
     return NextResponse.json({ error: "Unsupported media type." }, { status: 404 });
   }
 
@@ -16,7 +16,11 @@ export async function GET(
   if (!testimonial) {
     return NextResponse.json({ error: "Approved testimonial media was not found." }, { status: 404 });
   }
-  const mediaUrl = kind === "image" ? testimonial.image_url : testimonial.video_url;
+  const mediaUrl = kind === "image"
+    ? testimonial.image_url
+    : kind === "thumbnail"
+      ? testimonial.thumbnail_url
+      : testimonial.video_url;
   if (!mediaUrl) {
     return NextResponse.json({ error: "Approved testimonial media was not found." }, { status: 404 });
   }

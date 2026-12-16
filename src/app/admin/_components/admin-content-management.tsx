@@ -6,12 +6,17 @@ import {
   getProfessionalExpertiseCategory,
   professionalExpertiseOptions,
 } from "@/data/professional-application-taxonomy";
+import { getWhatsAppUrl } from "@/lib/admin/whatsapp";
+import { AdminEmailDialog } from "./admin-engagement";
 import {
   serviceRows,
   technologyPages,
 } from "../admin-data";
 import type { AdminContentRecord, AdminEditableContentRecord, AdminEditableContentSection, AdminContentStatus } from "./admin-state";
 import { useAdminState } from "./admin-state";
+import ProfessionalApplicationForm from "@/app/professionals/submit-profile/professional-application-form";
+import applicationStyles from "@/app/professionals/submit-profile/professional-application.module.css";
+import type { ProfessionalApplicationConfig } from "@/app/professionals/submit-profile/professional-application-config";
 import {
   AdminIcon,
   DataTable,
@@ -107,33 +112,8 @@ function isHttpUrl(value: string) {
   }
 }
 
-function newRecord(section: AdminEditableContentSection): AdminEditableContentRecord {
-  const slugBase = `new-${section}`;
-  return {
-    id: "",
-    sectionType: section,
-    title: "",
-    slug: slugBase,
-    category: "",
-    status: "Draft",
-    updated: new Date().toISOString().slice(0, 10),
-    description: "",
-    content: "",
-    seoTitle: "",
-    seoDescription: "",
-    designation: "",
-    expertise: "",
-    state: "",
-    country: "",
-    education: "",
-    enrolment: "",
-    credentials: "",
-    linkedinProfile: "",
-    twitterProfile: "",
-    jurisdiction: "",
-    imagePlaceholder: "",
-    featuredImage: "",
-  };
+function isValidContactEmail(value: string) {
+  return value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 }
 
 function fieldLabel(section: AdminEditableContentSection) {
@@ -231,7 +211,7 @@ function ContentEditor({
       ...(key === "title" && !slugEdited ? { slug: createSlug(String(value)) } : {}),
       ...(key === "title" ? { jurisdiction: section === "global-presence" ? String(value) : current.jurisdiction } : {}),
     }));
-    if (key === "title" || key === "slug" || key === "description" || key === "content" || key === "credentials" || key === "linkedinProfile" || key === "twitterProfile" || key === "category" || key === "designation" || key === "expertise" || key === "jurisdiction") {
+    if (key === "title" || key === "slug" || key === "description" || key === "content" || key === "credentials" || key === "linkedinProfile" || key === "twitterProfile" || key === "category" || key === "designation" || key === "expertise" || key === "jurisdiction" || key === "email") {
       setErrors((current) => ({ ...current, [key]: "" }));
     }
   }
@@ -255,6 +235,7 @@ function ContentEditor({
     if (section === "professionals" && !form.expertise.trim()) next.expertise = "Enter an expertise area.";
     if (section === "professionals" && !form.content.trim() && !form.description.trim() && !initial.sourceDefined) next.content = "Enter a professional biography.";
     if (section === "professionals") {
+      if (form.email.trim() && !isValidContactEmail(form.email.trim())) next.email = "Enter a valid email address.";
       for (const [field, label] of [["linkedinProfile", "LinkedIn"], ["twitterProfile", "Twitter"]] as const) {
         const value = form[field].trim();
         if (value && !isHttpUrl(value) && value !== initial[field].trim()) {
@@ -316,6 +297,8 @@ function ContentEditor({
       twitterProfile: form.twitterProfile.trim(),
       jurisdiction: form.jurisdiction.trim(),
       imagePlaceholder: form.imagePlaceholder.trim(),
+      email: form.email.trim(),
+      phone: form.phone.trim(),
       status,
       updated: new Date().toISOString().slice(0, 10),
     });
@@ -403,6 +386,15 @@ function ContentEditor({
                 <label className="admin-field">
                   <span>Location</span>
                   <input value={form.jurisdiction} onChange={(event) => update("jurisdiction", event.target.value)} />
+                </label>
+                <label className="admin-field">
+                  <span>Email</span>
+                  <input type="email" autoComplete="email" maxLength={254} value={form.email} onChange={(event) => update("email", event.target.value)} aria-invalid={Boolean(errors.email)} aria-describedby={errors.email ? "content-email-error" : undefined} />
+                  {errors.email ? <span id="content-email-error">{required(errors.email)}</span> : null}
+                </label>
+                <label className="admin-field">
+                  <span>Phone / WhatsApp (include country code)</span>
+                  <input type="tel" autoComplete="tel" maxLength={30} placeholder="+91 98765 43210" value={form.phone} onChange={(event) => update("phone", event.target.value)} />
                 </label>
                 <label className="admin-field">
                   <span>LinkedIn Profile URL</span>
@@ -505,6 +497,8 @@ function ContentDetails({
     ...(record.enrolment ? [["Professional Enrolment", record.enrolment]] : []),
     ...(record.linkedinProfile ? [["LinkedIn profile", record.linkedinProfile]] : []),
     ...(record.twitterProfile ? [["Twitter profile", record.twitterProfile]] : []),
+    ...(record.email ? [["Email", record.email]] : []),
+    ...(record.phone ? [["Phone / WhatsApp", record.phone]] : []),
     ...(record.jurisdiction ? [[record.sectionType === "professionals" ? "Location" : "Jurisdiction", record.jurisdiction]] : []),
   ];
   return (
@@ -523,7 +517,13 @@ function ContentDetails({
   );
 }
 
-export default function AdminContentManagement({ section }: { section: AdminEditableContentSection }) {
+export default function AdminContentManagement({
+  section,
+  professionalApplicationConfig,
+}: {
+  section: AdminEditableContentSection;
+  professionalApplicationConfig?: ProfessionalApplicationConfig;
+}) {
   const { contentRecords, setContentRecords, setFeedback } = useAdminState();
   const config = sectionConfig[section];
   const records = useMemo(() => contentRecords.filter((record): record is AdminEditableContentRecord => record.sectionType === section), [contentRecords, section]);
@@ -532,9 +532,20 @@ export default function AdminContentManagement({ section }: { section: AdminEdit
   const [statusFilter, setStatusFilter] = useState("All statuses");
   const [page, setPage] = useState(1);
   const [editing, setEditing] = useState<AdminEditableContentRecord | null>(null);
-  const [adding, setAdding] = useState(false);
+  const [applicationFormOpen, setApplicationFormOpen] = useState(false);
   const [selected, setSelected] = useState<{ record: AdminEditableContentRecord; preview: boolean } | null>(null);
+  const [emailRecord, setEmailRecord] = useState<AdminEditableContentRecord | null>(null);
   const pageSize = 6;
+
+  useEffect(() => {
+    if (!applicationFormOpen) return;
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") setApplicationFormOpen(false);
+    }
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [applicationFormOpen]);
+
   const categories = section === "professionals"
     ? expertiseOptions
     : [...new Set(records.map((record) => record.category).filter(Boolean))];
@@ -570,7 +581,6 @@ export default function AdminContentManagement({ section }: { section: AdminEdit
       setContentRecords((current) => current.some((item) => item.id === persisted.id)
         ? current.map((item) => item.id === persisted.id ? persisted : item)
         : [persisted, ...current]);
-      setAdding(false);
       setEditing(null);
       setFeedback(`${record.title} was saved as ${persisted.status}.`);
       return true;
@@ -593,11 +603,49 @@ export default function AdminContentManagement({ section }: { section: AdminEdit
     }
   }
 
+  async function sendProfessionalEmail(_subject: string, _message: string, _recipientEmail: string, attachments: File[]): Promise<string | null> {
+    if (!emailRecord) return "The selected professional is no longer available.";
+    try {
+      const formData = new FormData();
+      formData.set("subject", _subject);
+      formData.set("message", _message);
+      attachments.forEach((file) => formData.append("attachments", file, file.name));
+      const response = await fetch(`/api/admin/professionals/${encodeURIComponent(emailRecord.id)}/email`, {
+        method: "POST",
+        body: formData,
+      });
+      const result = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(result.error || "Email could not be sent.");
+      setFeedback(`Email sent to ${emailRecord.email}.`);
+      return null;
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "Email could not be sent.";
+      setFeedback(errorMessage);
+      return errorMessage;
+    }
+  }
+
   const rows = pageRows.map((record) => {
+    const hasEmail = isValidContactEmail(record.email.trim());
+    const whatsappHref = getWhatsAppUrl(
+      record.phone,
+      `Hello ${record.title}, I would like to connect with you. Regards, Astronis Global`,
+    );
     const actions = (
       <div className="admin-row-actions" key="actions">
         <button type="button" aria-label={`View ${record.title}`} title="View CMS details" onClick={() => setSelected({ record, preview: false })}><AdminIcon name="eye" size={16} /></button>
-        <button type="button" aria-label={`Preview ${record.title}`} title="Preview locally" onClick={() => setSelected({ record, preview: true })}><AdminIcon name="file" size={16} /></button>
+        {section === "professionals" ? (
+          <>
+            {hasEmail
+              ? <button type="button" aria-label={`Email ${record.title}`} title="Email" onClick={() => setEmailRecord(record)}><AdminIcon name="mail" size={16} /></button>
+              : <button type="button" disabled aria-label="Email unavailable" title="Add a valid email in the professional details"><AdminIcon name="mail" size={16} /></button>}
+            {whatsappHref
+              ? <a href={whatsappHref} target="_blank" rel="noopener noreferrer" aria-label={`Contact ${record.title} on WhatsApp`} title="WhatsApp"><AdminIcon name="whatsapp" size={16} /></a>
+              : <button type="button" disabled aria-label="WhatsApp unavailable" title="Add an international phone number with country code"><AdminIcon name="whatsapp" size={16} /></button>}
+          </>
+        ) : (
+          <button type="button" aria-label={`Preview ${record.title}`} title="Preview locally" onClick={() => setSelected({ record, preview: true })}><AdminIcon name="file" size={16} /></button>
+        )}
         <button type="button" aria-label={`Edit ${record.title}`} title="Edit CMS record" onClick={() => setEditing(record)}><AdminIcon name="edit" size={16} /></button>
         <button type="button" aria-label={`Delete ${record.title}`} title="Delete CMS record" onClick={() => void deleteRecord(record)}><AdminIcon name="close" size={16} /></button>
       </div>
@@ -618,7 +666,13 @@ export default function AdminContentManagement({ section }: { section: AdminEdit
 
   return (
     <>
-      <PageHeading title={config.title} description={config.description} />
+      <PageHeading
+        title={config.title}
+        description={config.description}
+        action={section === "professionals" && professionalApplicationConfig ? (
+          <button type="button" className="admin-button" onClick={() => setApplicationFormOpen(true)}>{config.addLabel}</button>
+        ) : undefined}
+      />
       <section className="admin-panel admin-list-panel">
         <div className="admin-toolbar">
           <SearchInput value={query} onChange={(value) => { setQuery(value); setPage(1); }} placeholder={config.search} />
@@ -638,9 +692,41 @@ export default function AdminContentManagement({ section }: { section: AdminEdit
           <Pagination page={page} pageCount={pageCount} onChange={setPage} />
         </div>
       </section>
-      {adding ? <ContentEditor key={`${section}-new`} section={section} initial={newRecord(section)} onCancel={() => setAdding(false)} onSave={saveRecord} /> : null}
+      {applicationFormOpen && professionalApplicationConfig ? (
+        <div className="admin-modal-backdrop admin-professional-application-backdrop" role="presentation">
+          <section className="admin-professional-application-dialog" role="dialog" aria-modal="true" aria-labelledby="admin-professional-application-title">
+            <div className="admin-professional-application-heading">
+              <h2 id="admin-professional-application-title">Add New Professional</h2>
+              <button type="button" className="admin-icon-action" aria-label="Close application form" onClick={() => setApplicationFormOpen(false)}>
+                <AdminIcon name="close" />
+              </button>
+            </div>
+            <div className="admin-professional-application-content">
+              <div className={applicationStyles.page}>
+                <ProfessionalApplicationForm
+                  {...professionalApplicationConfig}
+                  successHref="/admin/professionals"
+                  successLabel="Return to admin professionals"
+                />
+              </div>
+            </div>
+          </section>
+        </div>
+      ) : null}
       {editing ? <ContentEditor key={editing.id} section={section} initial={editing} onCancel={() => setEditing(null)} onSave={saveRecord} /> : null}
       {selected ? <ContentDetails record={selected.record} preview={selected.preview} onClose={() => setSelected(null)} /> : null}
+      {emailRecord ? (
+        <AdminEmailDialog
+          title="Email professional"
+          labelledBy="professional-email-dialog-title"
+          recipientName={emailRecord.title}
+          recipientEmail={emailRecord.email}
+          initialSubject="Regarding your professional profile"
+          initialMessage={`Hello ${emailRecord.title},\n\nI am reaching out regarding your professional profile. Please reply to this email if you have any questions.\n\nRegards,\nAstronis Global`}
+          onClose={() => setEmailRecord(null)}
+          onSend={sendProfessionalEmail}
+        />
+      ) : null}
     </>
   );
 }

@@ -82,7 +82,8 @@ export async function POST(request: Request) {
       { status: 400 },
     );
   const video = data.get("video"),
-    photo = data.get("photo");
+    photo = data.get("photo"),
+    thumbnail = data.get("thumbnail");
   if (
     format === "video" &&
     (!(video instanceof File) ||
@@ -173,6 +174,7 @@ export async function POST(request: Request) {
   const uploadedPaths: string[] = [];
   let imagePath = "";
   let videoPath = "";
+  let thumbnailPath = "";
   const cleanupUploadedMedia = async () => {
     if (!uploadedPaths.length) return;
     const { error } = await serviceClient.storage.from(testimonialMediaBucket).remove(uploadedPaths);
@@ -200,6 +202,15 @@ export async function POST(request: Request) {
       videoPath = await uploadTestimonialMedia(serviceClient, video, submissionId);
       uploadedPaths.push(videoPath);
     }
+    if (thumbnail instanceof File && thumbnail.size) {
+      const thumbnailBytes = new Uint8Array(await thumbnail.arrayBuffer());
+      if (!hasValidMediaSignature("image/jpeg", thumbnailBytes)) {
+        await cleanupUploadedMedia();
+        return Response.json({ message: "The generated thumbnail is invalid." }, { status: 415 });
+      }
+      thumbnailPath = await uploadTestimonialMedia(serviceClient, thumbnail, submissionId);
+      uploadedPaths.push(thumbnailPath);
+    }
   } catch (error) {
     await cleanupUploadedMedia();
     console.error("[testimonials] Private media upload failed.", {
@@ -212,6 +223,7 @@ export async function POST(request: Request) {
   }
   if (imagePath) data.set("imagePath", imagePath);
   if (videoPath) data.set("videoPath", videoPath);
+  if (thumbnailPath) data.set("thumbnailPath", thumbnailPath);
   const videoSource = videoPath
     ? get("videoSource") === "recorded" ? "recorded" : "uploaded"
     : "";
@@ -238,6 +250,7 @@ export async function POST(request: Request) {
     photoPublicationConsent: get("photoPublicationConsent") === "yes",
     imagePath,
     videoPath,
+    thumbnailPath,
     videoSource,
     mediaSubmitted: Boolean((video instanceof File && video.size) || (photo instanceof File && photo.size)),
   };

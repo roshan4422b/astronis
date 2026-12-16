@@ -65,6 +65,21 @@ export default function TestimonialGallery({
                         <Icon name="user" />
                       </span>
                     )}
+                    {index && item.videoUrl ? (
+                      <button
+                        type="button"
+                        className="testimonial-video-thumbnail"
+                        onClick={() => setSelected(item)}
+                        aria-label={`Watch ${item.name}'s video testimonial`}
+                      >
+                        {item.thumbnailUrl ? (
+                          <Image src={item.thumbnailUrl} alt="" fill sizes="(max-width: 600px) 100vw, 50vw" unoptimized />
+                        ) : (
+                          <video src={item.videoUrl} preload="metadata" muted playsInline aria-hidden="true" />
+                        )}
+                        <span className="testimonial-video-play"><Icon name="play" /></span>
+                      </button>
+                    ) : null}
                     <h3>{item.name}</h3>
                     <p>{[item.designation, item.company].filter(Boolean).join(" · ")}</p>
                     {index ? (

@@ -7,6 +7,7 @@ import Icon from "@/app/_components/icon";
 import EmailOtpVerification from "@/app/_components/email-otp-verification";
 import InsightsTestimonials from "@/app/_components/insights-testimonials";
 import styles from "./business-updates.module.css";
+import { notifyFormSubmission } from "@/app/_components/form-submission-notice";
 
 const regulators = ["All", "RBI", "MCA", "SEBI", "IFSCA", "FEMA", "GST"] as const;
 const additionalRegulators = ["IRDAI", "PFRDA", "CERC"] as const;
@@ -328,7 +329,10 @@ export default function BusinessUpdates() {
             ? "Thank you for subscribing."
             : "We could not process your subscription request."),
       );
-      if (response.ok) form.reset();
+      if (response.ok) {
+        notifyFormSubmission("subscription");
+        form.reset();
+      }
     } catch {
       setSubscribeStatus("We could not send your request. Please try again later.");
     } finally {

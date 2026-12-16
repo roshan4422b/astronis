@@ -193,6 +193,7 @@ export type PublicCmsTestimonial = {
   rating: number;
   image_url: string;
   video_url: string;
+  thumbnail_url: string;
   video_source: string;
 };
 
@@ -208,10 +209,11 @@ export async function getPublicTestimonials(): Promise<PublicCmsTestimonial[]> {
     logCmsRpcError("cms_public_testimonials", "invalid_response");
     return [];
   }
-  const rows = data.filter((record): record is Omit<PublicCmsTestimonial, "image_url" | "video_url" | "video_source" | "rating"> & {
+  const rows = data.filter((record): record is Omit<PublicCmsTestimonial, "image_url" | "video_url" | "thumbnail_url" | "video_source" | "rating"> & {
     rating?: number;
     image_path?: string;
     video_path?: string;
+    thumbnail_path?: string;
     video_url?: string;
     video_source?: string;
   } =>
@@ -225,7 +227,7 @@ export async function getPublicTestimonials(): Promise<PublicCmsTestimonial[]> {
     typeof record.testimonial_text === "string",
   );
   const mediaService = getTestimonialMediaService();
-  let mediaBySlug = new Map<string, { imagePath: string; videoPath: string; videoUrl: string; videoSource: string }>();
+  const mediaBySlug = new Map<string, { imagePath: string; videoPath: string; thumbnailPath: string; videoUrl: string; videoSource: string }>();
   if (mediaService) {
     const { data: mediaRows, error: mediaError } = await mediaService
       .from("cms_content")
@@ -244,6 +246,7 @@ export async function getPublicTestimonials(): Promise<PublicCmsTestimonial[]> {
         mediaBySlug.set(record.slug, {
           imagePath: data.photoPublicationConsent === true && typeof data.imagePath === "string" ? data.imagePath : "",
           videoPath: typeof data.videoPath === "string" ? data.videoPath : "",
+          thumbnailPath: typeof data.thumbnailPath === "string" ? data.thumbnailPath : "",
           videoUrl: typeof data.videoUrl === "string" ? data.videoUrl : "",
           videoSource: typeof data.videoSource === "string" ? data.videoSource : "",
         });
@@ -259,6 +262,9 @@ export async function getPublicTestimonials(): Promise<PublicCmsTestimonial[]> {
       typeof record.video_path === "string" && record.video_path
         ? record.video_path
         : directMedia?.videoPath || "",
+      typeof record.thumbnail_path === "string" && record.thumbnail_path
+        ? record.thumbnail_path
+        : directMedia?.thumbnailPath || "",
     ];
   }).filter(Boolean);
   if (paths.length && !mediaService) {
@@ -275,6 +281,9 @@ export async function getPublicTestimonials(): Promise<PublicCmsTestimonial[]> {
     const videoPath = typeof record.video_path === "string" && record.video_path
       ? record.video_path
       : directMedia?.videoPath || "";
+    const thumbnailPath = typeof record.thumbnail_path === "string" && record.thumbnail_path
+      ? record.thumbnail_path
+      : directMedia?.thumbnailPath || "";
     const videoUrl = typeof record.video_url === "string" && record.video_url
       ? record.video_url
       : directMedia?.videoUrl || "";
@@ -292,6 +301,7 @@ export async function getPublicTestimonials(): Promise<PublicCmsTestimonial[]> {
         ? record.rating
         : 5,
       image_url: imagePath ? signedUrls.get(imagePath) || "" : "",
+      thumbnail_url: thumbnailPath ? signedUrls.get(thumbnailPath) || "" : "",
       video_url: videoPath
         ? signedUrls.get(videoPath) || ""
         : videoUrl && isSupportedTestimonialVideoUrl(videoUrl)

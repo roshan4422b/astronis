@@ -846,6 +846,242 @@
     font-size: 16px;
   }
 
+  .root .content :global(.admin-dashboard-charts) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin-top: 20px;
+  }
+
+  .root .content :global(.admin-chart-card) {
+    min-width: 0;
+    padding: 18px 20px 16px;
+    border: 1px solid rgba(255, 255, 255, .22);
+    border-radius: 12px;
+    background: #2874e8;
+    box-shadow: 0 8px 22px rgba(23, 73, 145, .16);
+  }
+
+  .root .content :global(.admin-chart-heading) {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  .root .content :global(.admin-chart-heading h2) {
+    margin: 0;
+    color: #fff;
+    font-size: 20px;
+    font-weight: 650;
+  }
+
+  .root .content :global(.admin-chart-heading p),
+  .root .content :global(.admin-chart-footnote) {
+    margin: 4px 0 0;
+    color: rgba(255, 255, 255, .88);
+    font-size: 15px;
+  }
+
+  .root .content :global(.admin-chart-heading > strong) {
+    flex: 0 0 auto;
+    color: #fff;
+    font-size: 24px;
+    font-weight: 650;
+    text-align: right;
+  }
+
+  .root .content :global(.admin-chart-heading > strong span) {
+    display: block;
+    margin-top: 2px;
+    color: rgba(255, 255, 255, .88);
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  .root .content :global(.admin-trend-svg) {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  .root .content :global(.admin-chart-gridline) {
+    stroke: rgba(255, 255, 255, .26);
+    stroke-dasharray: 4 5;
+    stroke-width: 1;
+  }
+
+  .root .content :global(.admin-chart-axis-label),
+  .root .content :global(.admin-chart-month-label) {
+    fill: #fff;
+    font-family: inherit;
+    font-size: 14px;
+    opacity: .95;
+  }
+
+  .root .content :global(.admin-chart-area) {
+    fill: url("#admin-enquiry-gradient");
+    opacity: .12;
+  }
+
+  .root .content :global(.admin-chart-line) {
+    fill: none;
+    stroke: #fff;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 3;
+  }
+
+  .root .content :global(.admin-chart-point) {
+    fill: #2874e8;
+    stroke: #fff;
+    stroke-width: 3.5;
+  }
+
+  .root .content :global(.admin-category-chart) {
+    display: grid;
+    gap: 18px;
+    padding-top: 5px;
+  }
+
+  .root .content :global(.admin-category-chart-row) {
+    min-width: 0;
+  }
+
+  .root .content :global(.admin-category-chart-label) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 6px;
+    color: #fff;
+    font-size: 16px;
+  }
+
+  .root .content :global(.admin-category-chart-label span) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #fff;
+  }
+
+  .root .content :global(.admin-category-chart-label strong) {
+    flex: 0 0 auto;
+    color: #fff;
+    font-size: 15px;
+    font-weight: 650;
+  }
+
+  .root .content :global(.admin-category-chart-track) {
+    height: 10px;
+    overflow: hidden;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, .25);
+  }
+
+  .root .content :global(.admin-category-chart-track span) {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: #fff;
+  }
+
+  .root .content :global(.admin-chart-footnote) {
+    margin-top: 0;
+  }
+
+  .root .content :global(.admin-chart-empty) {
+    display: grid;
+    min-height: 190px;
+    place-items: center;
+    margin: 0;
+    color: #fff;
+    font-size: 15px;
+    text-align: center;
+  }
+
+  .root .content :global(.admin-enquiry-status-summary) {
+    margin-top: 12px;
+    padding-top: 14px;
+    border-top: 1px solid rgba(255, 255, 255, .25);
+  }
+
+  .root .content :global(.admin-enquiry-status-heading) {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  .root .content :global(.admin-enquiry-status-heading h3) {
+    margin: 0;
+    color: #fff;
+    font-size: 17px;
+    font-weight: 650;
+  }
+
+  .root .content :global(.admin-enquiry-status-heading p) {
+    margin: 3px 0 0;
+    color: rgba(255, 255, 255, .84);
+    font-size: 13px;
+  }
+
+  .root .content :global(.admin-enquiry-status-heading > strong) {
+    flex: 0 0 auto;
+    color: #fff;
+    font-size: 16px;
+    font-weight: 650;
+    text-align: right;
+  }
+
+  .root .content :global(.admin-enquiry-status-heading > strong span) {
+    color: rgba(255, 255, 255, .88);
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  .root .content :global(.admin-enquiry-status-list) {
+    display: grid;
+    gap: 11px;
+  }
+
+  .root .content :global(.admin-enquiry-status-label) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 5px;
+    color: #fff;
+    font-size: 14px;
+  }
+
+  .root .content :global(.admin-enquiry-status-label span) {
+    color: #fff;
+  }
+
+  .root .content :global(.admin-enquiry-status-label strong) {
+    color: #fff;
+    font-size: 14px;
+    font-weight: 650;
+  }
+
+  .root .content :global(.admin-enquiry-status-track) {
+    height: 7px;
+    overflow: hidden;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, .25);
+  }
+
+  .root .content :global(.admin-enquiry-status-track span) {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: #fff;
+  }
+
   :global(.admin-dashboard-grid) {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(260px, .65fr);
@@ -1456,6 +1692,46 @@
   :global(.admin-content-dialog-heading h2) {
     color: #0751db;
     font-size: 14px;
+  }
+
+  :global(.admin-professional-application-backdrop) {
+    z-index: 30;
+    place-items: start center;
+    overflow-y: auto;
+    padding: 18px;
+  }
+
+  :global(.admin-professional-application-dialog) {
+    width: min(100%, 1500px);
+    max-height: calc(100dvh - 36px);
+    overflow-y: auto;
+    border: 1px solid #e6eaf0;
+    border-radius: 12px;
+    background: #f4f7fa;
+    box-shadow: 0 20px 60px rgba(4, 19, 46, .2);
+  }
+
+  :global(.admin-professional-application-heading) {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 20px;
+    border-bottom: 1px solid #e6eaf0;
+    background: #fff;
+  }
+
+  :global(.admin-professional-application-heading h2) {
+    margin: 0;
+    color: #0751db;
+    font-size: 16px;
+  }
+
+  :global(.admin-professional-application-content) {
+    min-width: 0;
   }
 
   :global(.admin-content-form) {
@@ -2196,12 +2472,24 @@
   :global(.admin-dashboard-grid) {
     grid-template-columns: 1fr;
   }
+  .root .content :global(.admin-dashboard-charts) {
+    grid-template-columns: 1fr;
+  }
   :global(.admin-quick-panel) {
     grid-column: 1;
     grid-row: auto;
   }
   :global(.admin-form-layout) {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 620px) {
+  .root .content :global(.admin-chart-card) {
+    padding: 15px 13px 13px;
+  }
+  .root .content :global(.admin-chart-heading > strong) {
+    font-size: 21px;
   }
 }
 
@@ -2240,6 +2528,15 @@
   :global(.admin-stat-card > strong) {
     margin-top: 7px;
     font-size: 19px;
+  }
+  :global(.admin-dashboard-stat-grid) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  :global(.admin-dashboard-stat-grid > .admin-stat-card) {
+    width: 100%;
+    min-width: 0;
+    min-height: 132px;
+    aspect-ratio: auto;
   }
   :global(.admin-toolbar) {
     align-items: stretch;
@@ -2749,6 +3046,10 @@
     min-height: 140px;
     aspect-ratio: 1.35 / 1;
   }
+  .root :global(.admin-dashboard-stat-grid > .admin-stat-card) {
+    min-height: 132px;
+    aspect-ratio: auto;
+  }
 }
 
 .root .content :global(.admin-button:not(.admin-button-secondary)) {
@@ -2910,6 +3211,14 @@
   gap: 16px;
 }
 
+.root :global(.admin-engagement-stats.admin-engagement-stats-selected) {
+  grid-template-columns: minmax(0, 360px);
+}
+
+.root :global(.admin-engagement-stats[hidden]) {
+  display: none;
+}
+
 .root :global(.admin-engagement-stats) :global(.admin-stat-card) {
   width: 100%;
   min-width: 0;
@@ -2968,7 +3277,40 @@
 
 .root :global(.admin-enquiry-email-actions) {
   display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   justify-content: flex-end;
+}
+
+.root :global(.admin-email-attachment-list) {
+  display: grid;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.root :global(.admin-email-attachment-list li) {
+  align-items: center;
+  background: #f7f9fc;
+  border: 1px solid #dfe5ee;
+  border-radius: 8px;
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  min-width: 0;
+  padding: 8px 10px;
+}
+
+.root :global(.admin-email-attachment-list li span) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.root :global(.admin-email-attachment-list .admin-button) {
+  flex: 0 0 auto;
+  min-height: 34px;
+  padding: 6px 10px;
 }
 
 .root :global(.admin-enquiry-export-actions) {
@@ -2992,6 +3334,19 @@
 
 .root :global(.admin-testimonial-export-actions .admin-button) {
   white-space: nowrap;
+}
+
+@media (max-width: 620px) {
+  .root :global(.admin-enquiry-export-actions),
+  .root :global(.admin-testimonial-export-actions) {
+    justify-content: flex-start;
+    width: 100%;
+  }
+}
+
+.root :global(.admin-enquiry-export-actions .admin-button),
+.root :global(.admin-testimonial-export-actions .admin-button) {
+  width: auto;
 }
 
 .enquiryPrintSummary {

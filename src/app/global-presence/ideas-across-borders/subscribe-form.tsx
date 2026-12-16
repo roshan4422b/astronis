@@ -5,6 +5,7 @@ import Link from "next/link";
 import Icon from "@/app/_components/icon";
 import EmailOtpVerification from "@/app/_components/email-otp-verification";
 import styles from "./page.module.css";
+import { notifyFormSubmission } from "@/app/_components/form-submission-notice";
 
 export default function SubscribeForm() {
   const [status, setStatus] = useState("");
@@ -20,7 +21,10 @@ export default function SubscribeForm() {
       const response = await fetch("/api/insights-subscribe", { method: "POST", body: new FormData(form) });
       const result = await response.json();
       setStatus(result.message || "We could not process your request.");
-      if (response.ok) form.reset();
+      if (response.ok) {
+        notifyFormSubmission("subscription");
+        form.reset();
+      }
     } catch {
       setStatus("We could not process your request. Please try again later.");
     } finally {

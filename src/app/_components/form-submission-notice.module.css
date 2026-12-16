@@ -1,0 +1,116 @@
+.dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(92vw, 460px);
+  max-width: 460px;
+  max-height: calc(100dvh - 2rem);
+  padding: 0;
+  overflow: auto;
+  border: 0;
+  background: transparent;
+  color: #17243b;
+}
+
+.dialog::backdrop {
+  background: rgb(10 20 38 / 66%);
+  backdrop-filter: blur(4px);
+}
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: clamp(2rem, 7vw, 3rem);
+  border: 1px solid rgb(190 151 85 / 35%);
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 24px 80px rgb(3 14 33 / 28%);
+  text-align: center;
+}
+
+.close {
+  position: absolute;
+  top: 0.8rem;
+  right: 0.9rem;
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #526078;
+  font-size: 1.8rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.close:hover {
+  background: #f3f5f8;
+}
+
+.check {
+  display: grid;
+  width: 4rem;
+  height: 4rem;
+  margin-bottom: 1.25rem;
+  place-items: center;
+  border: 1px solid rgb(190 151 85 / 50%);
+  border-radius: 50%;
+  background: #faf6ed;
+  color: #a57c36;
+}
+
+.check svg {
+  width: 2rem;
+  height: 2rem;
+}
+
+.eyebrow {
+  margin: 0 0 0.65rem;
+  color: #97712f;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+.card h2 {
+  margin: 0;
+  color: #17243b;
+  font-family: var(--font-heading, inherit);
+  font-size: clamp(1.55rem, 5vw, 2rem);
+  line-height: 1.2;
+}
+
+.message {
+  max-width: 34ch;
+  margin: 1rem 0 1.6rem;
+  color: #536078;
+  font-size: 1rem;
+  line-height: 1.65;
+}
+
+.confirm {
+  min-width: 9rem;
+  padding: 0.85rem 1.5rem;
+  border: 1px solid #17243b;
+  border-radius: 6px;
+  background: #17243b;
+  color: #fff;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.confirm:hover {
+  background: #243855;
+}
+
+.close:focus-visible,
+.confirm:focus-visible {
+  outline: 3px solid #b99553;
+  outline-offset: 3px;
+}

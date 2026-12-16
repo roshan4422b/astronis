@@ -22,6 +22,9 @@ export default async function TestimonialsPage() {
     videoUrl: item.video_url
       ? `/api/testimonials/${encodeURIComponent(item.slug)}/media/video`
       : "",
+    thumbnailUrl: item.thumbnail_url
+      ? `/api/testimonials/${encodeURIComponent(item.slug)}/media/thumbnail`
+      : "",
     publicationConsent: true,
     status: "approved" as const,
   }));

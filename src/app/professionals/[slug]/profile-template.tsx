@@ -46,9 +46,9 @@ function expertiseDomains(person: ProfessionalRecord) {
   return serviceMatches.filter(({ patterns }) => patterns.some((pattern) => expertise.includes(pattern))).map(({ slug }) => slug);
 }
 
-function getRelatedProfessionals(person: ProfessionalRecord) {
+function getRelatedProfessionals(person: ProfessionalRecord, people: ProfessionalRecord[] = professionals) {
   const domains = expertiseDomains(person);
-  return professionals
+  return people
     .filter((other) => other.slug !== person.slug)
     .map((other) => ({ other, score: expertiseDomains(other).filter((domain) => domains.includes(domain)).length }))
     .filter(({ score }) => score > 0)
@@ -57,11 +57,17 @@ function getRelatedProfessionals(person: ProfessionalRecord) {
     .map(({ other }) => other);
 }
 
-export default function ProfessionalProfileTemplate({ person }: { person: ProfessionalRecord }) {
+export default function ProfessionalProfileTemplate({
+  person,
+  people,
+}: {
+  person: ProfessionalRecord;
+  people?: ProfessionalRecord[];
+}) {
   const enquiry = `/professionals/enquiry?professional=${person.slug}`;
   const areas = expertiseAreas(person.expertise);
   const relatedServices = getRelatedServices(person);
-  const relatedProfessionals = getRelatedProfessionals(person);
+  const relatedProfessionals = getRelatedProfessionals(person, people);
   const qualifications = person.education?.split(",").map((item) => item.trim()).filter(Boolean) ?? [];
   const linkedinUrl = safeProfileUrl(person.linkedinProfile);
   const twitterUrl = safeProfileUrl(person.twitterProfile);
@@ -96,7 +102,7 @@ export default function ProfessionalProfileTemplate({ person }: { person: Profes
           {qualifications.length > 0 && <p className={styles.qualificationLine}>{qualifications.join(" · ")}</p>}
           <section className={`${styles.credentialPanel} ${styles.credentialCard}`} id="credentials">
             <div><span className={styles.sectionEyebrow}>Professional standing</span><h2>Credentials</h2></div>
-            <p>{person.enrolment || "Credential details are not available."}</p>
+            <p>{person.credentials || person.enrolment || "Credential details are not available."}</p>
           </section>
           <div className={styles.expertiseTags} aria-label="Areas of expertise">{areas.slice(0, 4).map((area) => <span key={area}>{area}</span>)}</div>
           <div className={styles.profileActions}><Link className={styles.primaryButton} href={enquiry}>Discuss Your Requirements <Icon name="arrow" /></Link><a className={styles.secondaryButton} href="#overview">View Professional Details <span aria-hidden="true">↓</span></a></div>

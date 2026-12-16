@@ -278,10 +278,30 @@ test("professional editor and category filter share the approved expertise optio
 
 test("professional admin uses Location labels without a heading description or hover details", async () => {
   const source = await readFile(new URL("../src/app/admin/_components/admin-content-management.tsx", import.meta.url), "utf8");
+  const engagement = await readFile(new URL("../src/app/admin/_components/admin-engagement.tsx", import.meta.url), "utf8");
+  const emailRoute = await readFile(new URL("../src/app/api/admin/professionals/[id]/email/route.ts", import.meta.url), "utf8");
+  const sourceContent = await readFile(new URL("../src/lib/cms/source-content.ts", import.meta.url), "utf8");
+  const state = await readFile(new URL("../src/app/admin/_components/admin-state.tsx", import.meta.url), "utf8");
+  const dataRoute = await readFile(new URL("../src/app/api/admin/data/route.ts", import.meta.url), "utf8");
   assert.doesNotMatch(source, /Manage professional profile content published from the CMS\./);
   assert.match(source, /case "professionals": return \["Name", "Designation", "Expertise", "Location", "Status", "Actions"\]/);
   assert.match(source, /<span>Location<\/span>/);
   assert.match(source, /record\.sectionType === "professionals" \? "Location" : "Jurisdiction"/);
+  assert.match(source, /getWhatsAppUrl\(\s*record\.phone,/);
+  assert.match(source, /setEmailRecord\(record\)/);
+  assert.match(source, /\/api\/admin\/professionals\/\$\{encodeURIComponent\(emailRecord\.id\)\}\/email/);
+  assert.match(source, /<AdminEmailDialog/);
+  assert.match(engagement, /export function AdminEmailDialog/);
+  assert.match(emailRoute, /getAuthorizedAdmin\(\)/);
+  assert.match(emailRoute, /getSourceContentRecords\("professionals"\)/);
+  assert.match(emailRoute, /parseAdminEmailAttachments\(form\)/);
+  assert.match(emailRoute, /sendMailtrapTransactionalEmail\(email, subject, message, attachmentResult\.attachments\)/);
+  assert.match(source, /section === "professionals" \? \(/);
+  assert.match(source, /title="Preview locally"/);
+  assert.match(sourceContent, /jurisdiction: person\.location,\s*email: person\.email,\s*phone,/);
+  assert.match(state, /email: text\(row\.data\.email\)/);
+  assert.match(state, /phone: text\(row\.data\.phone\)/);
+  assert.match(dataRoute, /row\.collection === "professionals" && sourceRecord\s*\?\s*\{ \.\.\.row, data: \{ \.\.\.sourceRecord\.data, \.\.\.row\.data \} \}/);
   assert.match(source, /section !== "professionals" \? <p className="admin-content-form-note">Changes are saved to the CMS\./);
   assert.doesNotMatch(source, /function ProfessionalNamePreview|admin-professional-hover-details|createPortal\(|onMouseEnter=/);
 });
@@ -300,7 +320,7 @@ test("professional credentials save in CMS data and render in the public Credent
   assert.match(state, /credentials: text\(row\.data\.credentials\)/);
   assert.match(profileRoute, /credentials: textField\(data, "credentials", source\?\.credentials\)/);
   assert.match(profileTemplate, /person\.credentials \|\| person\.enrolment/);
-  assert.match(profileTemplate, /<h2>Credentials<\/h2>.*\{person\.credentials && <p>\{person\.credentials\}<\/p>/);
+  assert.match(profileTemplate, /<h2>Credentials<\/h2>[\s\S]*?<p>\{person\.credentials \|\| person\.enrolment \|\| "Credential details are not available\."\}<\/p>/);
 });
 
 test("professional social profile URLs can be edited, saved, and linked safely", async () => {
@@ -317,7 +337,8 @@ test("professional social profile URLs can be edited, saved, and linked safely",
   assert.match(editor, /linkedinProfile: form\.linkedinProfile\.trim\(\)/);
   assert.match(editor, /twitterProfile: form\.twitterProfile\.trim\(\)/);
   assert.match(editor, /!isHttpUrl\(value\) && value !== initial\[field\]\.trim\(\)/);
-  assert.match(state, /linkedinProfile: text\(row\.data\.linkedinProfile\), twitterProfile: text\(row\.data\.twitterProfile\)/);
+  assert.match(state, /linkedinProfile: text\(row\.data\.linkedinProfile\)/);
+  assert.match(state, /twitterProfile: text\(row\.data\.twitterProfile\)/);
   assert.match(sourceContent, /linkedinProfile: person\.linkedinProfile,\s*twitterProfile: person\.twitterProfile/);
   assert.match(profileRoute, /twitterProfile: textField\(data, "twitterProfile", source\?\.twitterProfile\)/);
   assert.match(profileTemplate, /function safeProfileUrl/);

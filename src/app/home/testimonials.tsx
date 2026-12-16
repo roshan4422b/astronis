@@ -1,4 +1,5 @@
 import { Heading, TextLink } from "../_components/ui";
+import Link from "next/link";
 import Image from "@/app/_components/asset-image";
 import Icon from "@/app/_components/icon";
 import { testimonials } from "@/content/testimonials";
@@ -24,6 +25,9 @@ export default async function Testimonials() {
       : "",
     videoUrl: item.video_url
       ? `/api/testimonials/${encodeURIComponent(item.slug)}/media/video`
+      : "",
+    thumbnailUrl: item.thumbnail_url
+      ? `/api/testimonials/${encodeURIComponent(item.slug)}/media/thumbnail`
       : "",
     publicationConsent: true,
     status: "approved" as const,
@@ -51,6 +55,20 @@ export default async function Testimonials() {
         <div className="home-testimonial-grid">
           {displayTestimonials.map((testimonial) => (
             <article className="home-testimonial-card" key={testimonial.id}>
+              {testimonial.videoUrl ? (
+                <Link
+                  className="home-testimonial-video-thumbnail"
+                  href="/testimonials"
+                  aria-label={`View ${testimonial.name}'s video testimonial`}
+                >
+                  {testimonial.thumbnailUrl ? (
+                    <Image src={testimonial.thumbnailUrl} alt={`${testimonial.name} video testimonial thumbnail`} fill sizes="(max-width: 640px) 100vw, (max-width: 960px) 50vw, 33vw" unoptimized />
+                  ) : (
+                    <video src={testimonial.videoUrl} preload="metadata" muted playsInline aria-hidden="true" />
+                  )}
+                  <span><Icon name="play" /></span>
+                </Link>
+              ) : null}
               {testimonial.imageUrl ? (
                 <Image
                   src={testimonial.imageUrl}

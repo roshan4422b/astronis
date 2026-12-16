@@ -9,6 +9,8 @@ import Icon from "@/app/_components/icon";
 import EnquiryAgreementCheckbox, { enquiryAgreementMessage } from "@/app/_components/enquiry-agreement-checkbox";
 import EmailOtpVerification from "@/app/_components/email-otp-verification";
 import styles from "./professional-enquiry.module.css";
+import { notifyFormSubmission } from "@/app/_components/form-submission-notice";
+import ProfessionalLocationFields from "@/app/_components/professional-location-fields";
 
 const requestTypes = [
   ["specific", "A specific professional"],
@@ -82,6 +84,7 @@ export default function EnquiryForm({ initialProfessional, initialService, indus
       const result = await response.json();
       setStatus(response.ok && networkApplication ? "Thank you. Your professional profile has been received. Our team will review it and follow up." : result.message);
       setSuccess(response.ok);
+      if (response.ok) notifyFormSubmission();
     } catch {
       setStatus("Your enquiry could not be sent. Please try again or email advisory@astronisglobal.com.");
       setSuccess(false);
@@ -108,6 +111,9 @@ export default function EnquiryForm({ initialProfessional, initialService, indus
       <div className={styles.formField}><input name="name" aria-label="Your Name" required minLength={2} maxLength={100} autoComplete="name" placeholder="Enter your full name" /></div>
       <div className={styles.formField}><input name="company" aria-label="Organisation (if applicable)" maxLength={160} autoComplete="organization" placeholder="Company / organisation name" /></div>
       <div className={styles.formField}><input name="email" aria-label="Email Address" type="email" required maxLength={180} autoComplete="email" placeholder="name@yourdomain.com" /></div>
+    </div>
+    <div className={styles.gridThree}>
+      <ProfessionalLocationFields />
     </div>
     <div className={styles.gridTwo}>
       <div className={`${styles.formField} ${styles.fullWidth}`}><span className={styles.phoneField}><select name="countryCode" aria-label="Country calling code" defaultValue="+91">{countryCallingCodes.map(({ name, iso2, dialCode }) => <option value={`+${dialCode}`} key={`${name}-${dialCode}`}>+{dialCode} — {getCountryDisplayName(name, iso2)}</option>)}</select><input name="phone" aria-label="Phone Number" type="tel" required minLength={7} maxLength={25} autoComplete="tel-national" placeholder="Enter your phone number" /></span></div>

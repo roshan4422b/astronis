@@ -5,6 +5,8 @@ import Icon from "../_components/icon";
 import EnquiryAgreementCheckbox, { enquiryAgreementMessage } from "../_components/enquiry-agreement-checkbox";
 import EmailOtpVerification from "../_components/email-otp-verification";
 import styles from "./professional-collaboration.module.css";
+import { notifyFormSubmission } from "@/app/_components/form-submission-notice";
+import ProfessionalLocationFields from "@/app/_components/professional-location-fields";
 
 const professionalTypes = [
   "Law Firm",
@@ -76,6 +78,7 @@ export default function CollaborationForm() {
       const response = await fetch("/api/professional-enquiry", { method: "POST", body: data });
       const result = await response.json() as { message?: string };
       setSuccess(response.ok);
+      if (response.ok) notifyFormSubmission();
       setStatus(result.message || (response.ok
         ? "Thank you. Your enquiry has been received."
         : "Please check the required fields and try again."));
@@ -100,6 +103,7 @@ export default function CollaborationForm() {
       <label><span>Organisation / Firm *</span><input name="company" autoComplete="organization" placeholder="Company / firm name" required maxLength={160} /></label>
       <label><span>Email *</span><input name="email" type="email" autoComplete="email" placeholder="you@company.com" required maxLength={180} /></label>
       <label><span>Phone *</span><input name="phone" type="tel" autoComplete="tel" placeholder="Your phone number" required minLength={7} maxLength={25} /></label>
+      <ProfessionalLocationFields />
       <label><span>Professional Type *</span><select name="professionalType" required defaultValue=""><option value="" disabled>Select</option>{professionalTypes.map(type => <option key={type}>{type}</option>)}</select></label>
       <label className={styles.wideField}><span>Practice Area / Expertise *</span><select name="service" required defaultValue=""><option value="" disabled>Select</option>{practices.map(practice => <option key={practice}>{practice}</option>)}</select></label>
       <label className={styles.wideField}><span>Jurisdiction / Location *</span><input name="location" required maxLength={160} placeholder="City, state or country" /></label>

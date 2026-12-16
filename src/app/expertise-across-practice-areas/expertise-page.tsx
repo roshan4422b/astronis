@@ -8,6 +8,7 @@ import Link from "next/link";
 import { professionals } from "@/app/professionals/leadership";
 import { useState, type FormEvent } from "react";
 import styles from "./expertise-page.module.css";
+import { notifyFormSubmission } from "@/app/_components/form-submission-notice";
 
 const practiceAreas = [
   { title: "Corporate & Commercial", image: "/images/services/corporate-and-commercial-advisory.webp", description: "Structuring | Contracts | Transactions | M&A | Joint Ventures | Governance" },
@@ -110,6 +111,7 @@ export default function ExpertisePage() {
       const result = await response.json();
       if (!response.ok || !result.success) throw new Error(result.message || "We couldn't submit your enquiry.");
       setFormStatus(result.message);
+      notifyFormSubmission();
       form.reset();
       setEnquiryAgreementAccepted(false);
     } catch (error) {

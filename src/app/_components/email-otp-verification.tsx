@@ -8,6 +8,7 @@ import {
   useState,
 } from "react";
 import TurnstileWidget from "@/components/TurnstileWidget";
+import Icon from "@/app/_components/icon";
 import styles from "./email-otp-verification.module.css";
 
 function getVerificationScope(element: HTMLDivElement | null) {
@@ -266,8 +267,7 @@ export default function EmailOtpVerification({
           </div>
         )}
       </div>
-      {verificationToken && <p className={styles.success}>Email verified. You can now submit the form.</p>}
-      {status && <p className={verificationToken ? styles.success : styles.status} role="status" aria-live="polite">{status}</p>}
+      {verificationToken ? <span className={styles.verifiedTick} role="status" aria-label="Email verified"><Icon name="check" /></span> : status && <p className={styles.status} role="status" aria-live="polite">{status}</p>}
       {!captchaDisplayOnly && <input type="hidden" name="captchaToken" value={captchaToken} readOnly />}
       <input type="hidden" name="emailVerificationToken" value={verificationToken} readOnly />
     </section>
