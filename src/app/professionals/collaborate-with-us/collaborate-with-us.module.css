@@ -192,13 +192,19 @@
   background: #fff;
   color: var(--navy);
   text-align: center;
-  transition: border-color .2s, box-shadow .2s, transform .2s;
+  transition: border-color .2s, box-shadow .2s, transform .2s, background-color .2s, color .2s;
 }
 
 .collaboratorCard:hover {
   transform: translateY(-2px);
-  border-color: #a9c0e0;
-  box-shadow: 0 5px 14px #102c5014;
+  border-color: #0755a5;
+  background: #0755a5;
+  box-shadow: 0 8px 18px #0b396533;
+  color: #fff;
+}
+
+:global(#main-content) .page .collaboratorCard:hover :is(svg, strong, small) {
+  color: #fff !important;
 }
 
 .collaboratorCard svg {
@@ -508,13 +514,19 @@
   border-radius: 4px;
   background: #fff;
   text-align: center;
-  transition: border-color .2s, box-shadow .2s, transform .2s;
+  transition: border-color .2s, box-shadow .2s, transform .2s, background-color .2s, color .2s;
 }
 
 .benefitCard:hover {
   transform: translateY(-2px);
-  border-color: #afc8e7;
-  box-shadow: 0 5px 14px #082b5710;
+  border-color: #0755a5;
+  background: #0755a5;
+  box-shadow: 0 8px 18px #0b396533;
+  color: #fff;
+}
+
+:global(#main-content) .page .benefitCard:hover :is(svg, h3, p) {
+  color: #fff !important;
 }
 
 .benefitCard > svg {

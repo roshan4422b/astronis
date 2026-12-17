@@ -146,7 +146,7 @@
 .enquiryGrid { width: min(1360px, calc(100% - 80px)); display: grid; grid-template-columns: .95fr 1.05fr; align-items: start; gap: clamp(30px, 6vw, 90px); margin-inline: auto; }
 .enquiryCopy .eyebrow, .formPanel .eyebrow { color: #e5c28a; }
 .enquiryCopy h2 { color: #fff; }
-.enquiryCopy > p { margin: 20px 0 25px; color: #c0d3e5; }
+.enquiryCopy > p { margin: 20px 0 25px; color: #fff !important; }
 .enquiryImage { position: relative; height: 225px; overflow: hidden; margin-bottom: 12px; }
 .enquiryCopy > a { display: flex; align-items: center; gap: 15px; padding-block: 9px; color: #fff; font-size: max(var(--font-size-min), 17px); overflow-wrap: anywhere; }
 .enquiryCopy > a:hover { color: #e5c28a; }

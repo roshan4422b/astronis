@@ -144,7 +144,7 @@ export default function PrivateStyleAdvisoryPage({ data }: { data: PrivateStyleA
 
         <PageSectionLayout variant="full-width">
           <section className={styles.tax} id="framework">
-            <div className={`container ${styles.taxGrid}`}>
+            <div className="container">
               <div>
                 <Heading
                   eyebrow="REGULATORY FRAMEWORK"
@@ -161,10 +161,6 @@ export default function PrivateStyleAdvisoryPage({ data }: { data: PrivateStyleA
                   ))}
                 </ul>
               </div>
-              <figure className={styles.taxImage}>
-                <Image src={data.image} alt={data.imageAlt} fill sizes="(max-width: 700px) 100vw, 40vw" />
-                <figcaption><strong>{data.shortTitle}</strong><br />Regulatory considerations</figcaption>
-              </figure>
             </div>
           </section>
         </PageSectionLayout>
@@ -233,7 +229,7 @@ export default function PrivateStyleAdvisoryPage({ data }: { data: PrivateStyleA
 
         <PageSectionLayout variant="full-width">
           <section className={styles.documents} id="documents">
-            <div className={`container ${styles.documentGrid}`}>
+            <div className="container">
               <div>
                 <Heading
                   eyebrow="DOCUMENTS & PREPARATION"
@@ -247,10 +243,6 @@ export default function PrivateStyleAdvisoryPage({ data }: { data: PrivateStyleA
                     </ul>
                   ))}
                 </div>
-              </div>
-              <div className={styles.documentImage}>
-                <Image src={data.image} alt={data.imageAlt} fill sizes="(max-width: 800px) 100vw, 45vw" />
-                <span>Prepared with care.<br /><strong>Reviewed with clarity.</strong></span>
               </div>
             </div>
           </section>

@@ -515,6 +515,22 @@
   align-items: center;
   gap: 12px;
   min-width: 0;
+  padding: 8px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+
+.highlightGrid article:hover {
+  transform: translateY(-2px);
+  border-color: #0751db;
+  background: #0751db;
+  box-shadow: 0 8px 18px #0751db24;
+}
+
+.highlightGrid article:hover h2,
+.highlightGrid article:hover p {
+  color: #fff;
 }
 
 .highlightGrid .icon {
@@ -993,10 +1009,15 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .highlightGrid article,
   .benefitCards article,
   .benefitCardsStacked article,
   .structureNoImage .structurePoints li {
     transition: none;
+  }
+
+  .highlightGrid article:hover {
+    transform: none;
   }
 
   .benefitCards article:hover,
@@ -1264,35 +1285,6 @@
   color: var(--blue);
 }
 
-.stepNumber {
-  position: absolute;
-  z-index: 2;
-  top: -25px;
-  left: 12px;
-  display: grid;
-  width: 22px;
-  height: 22px;
-  place-items: center;
-  border: 1px solid #cbd9e8;
-  border-radius: 50%;
-  background: #fff;
-  color: #0751db;
-  font: 700 10px/1 Arial, sans-serif;
-}
-
-@media (max-width: 800px) {
-  .stepNumber {
-    left: 4px;
-  }
-}
-
-@media (max-width: 560px) {
-  .stepNumber {
-    top: -6px;
-    left: 0;
-  }
-}
-
 @media (max-width: 560px) {
   .structuringDetailWithImage {
     grid-template-columns: minmax(0, 1fr);
@@ -1370,7 +1362,7 @@
 .timeline {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0;
   margin: 48px 0 0;
   padding: 0;
@@ -1676,9 +1668,12 @@
   background: #ffffff08 !important;
 }
 
-.tribunalScreenshotPage :global(section[class*="features"]) :global([class*="featureStrip"] > div span),
-.tribunalScreenshotPage :global(section[class*="features"]) :global([class*="featureStrip"] > div small) {
+.tribunalScreenshotPage :global(section[class*="features"]) :global([class*="featureStrip"] > div span) {
   color: #e3eaf0 !important;
+}
+
+.tribunalScreenshotPage :global(section[class*="features"]) :global([class*="featureStrip"] > div small) {
+  color: #586c82 !important;
 }
 
 .tribunalScreenshotPage :global(section[class*="features"]) :global([class*="featureStrip"] > div svg) {
@@ -2439,7 +2434,7 @@
   }
 
   .timeline {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     row-gap: 34px;
   }
 

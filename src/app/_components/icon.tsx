@@ -58,6 +58,14 @@ export default function Icon({
         <path d="M8 7h8M8 11h2m4 0h2m-8 4h2m4 0h2m-8 3h2m4 0h2" />
       </>
     ),
+    calculator: (
+      <>
+        <rect x="5" y="2" width="14" height="20" rx="2" />
+        <path d="M8 6h8v3H8z" />
+        <circle cx="8" cy="13" r=".5" /><circle cx="12" cy="13" r=".5" /><circle cx="16" cy="13" r=".5" />
+        <circle cx="8" cy="17" r=".5" /><circle cx="12" cy="17" r=".5" /><circle cx="16" cy="17" r=".5" />
+      </>
+    ),
     bulb: (
       <path d="M9 18h6m-6 3h6M8 14a7 7 0 1 1 8 0l-1 2H9l-1-2ZM12 2V0M3 5 1 3m20 2 2-2M2 12H0m22 0h2" />
     ),

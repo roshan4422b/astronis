@@ -3618,7 +3618,7 @@ textarea::placeholder {
     scroll-padding-top: 110px;
   }
   .container {
-    width: calc(100% - 36px);
+    width: calc(100% - clamp(32px, 8vw, 56px));
   }
   .section {
     padding: 50px 0;
@@ -3980,18 +3980,6 @@ textarea::placeholder {
   .footer-bottom > div {
     gap: 12px;
   }
-  .floating-contact {
-    width: 45px;
-    height: 45px;
-    bottom: 17px;
-  }
-  .floating-contact.call {
-    right: 13px;
-    bottom: 70px;
-  }
-  .floating-contact.whatsapp {
-    right: 13px;
-  }
   .page-banner {
     min-height: 300px;
   }
@@ -4037,6 +4025,29 @@ textarea::placeholder {
   }
   .sitemap-links {
     columns: 2;
+  }
+}
+@media (max-width: 900px) {
+  .footer-bottom {
+    padding-bottom: 20px;
+  }
+  .floating-contact-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    width: calc(100% - clamp(32px, 8vw, 56px));
+    margin: 0 auto 18px;
+  }
+  .floating-contact {
+    position: static;
+    width: 45px;
+    height: 45px;
+    margin: 0;
+  }
+  .floating-contact.call,
+  .floating-contact.whatsapp {
+    right: auto;
+    bottom: auto;
   }
 }
 @media (max-width: 640px) {

@@ -104,7 +104,7 @@ export default function FemaCrossBorderDetailPage({ detail }: { detail: FemaCros
         items={sectionLinks.map(([label, id]) => ({ id, label }))}
       >
           <section className={styles.tax} id="overview">
-            <div className={`container ${styles.taxGrid}`}>
+            <div className="container">
               <div>
                 <Heading eyebrow="OVERVIEW" title={detail.overviewTitle} text={detail.overview} light />
                 <ul className={styles.taxPoints}>
@@ -113,15 +113,6 @@ export default function FemaCrossBorderDetailPage({ detail }: { detail: FemaCros
                   ))}
                 </ul>
               </div>
-              <figure className={styles.taxImage}>
-                <Image
-                  src="/images/services/fema-fdi-and-foreign-exchange-advisory.webp"
-                  alt=""
-                  fill
-                  sizes="(max-width: 850px) 100vw, 42vw"
-                />
-                <figcaption>Cross-border clarity.<br /><strong>Compliance with confidence.</strong></figcaption>
-              </figure>
             </div>
           </section>
 
@@ -237,7 +228,7 @@ export default function FemaCrossBorderDetailPage({ detail }: { detail: FemaCros
           </section>
 
           <section className={styles.documents} id="documents">
-            <div className={`container ${styles.documentGrid}`}>
+            <div className="container">
               <div>
                 <Heading
                   eyebrow="DOCUMENTS REQUIRED"
@@ -247,15 +238,6 @@ export default function FemaCrossBorderDetailPage({ detail }: { detail: FemaCros
                 <ul className={styles.checklist}>
                   {detail.documents.map((item) => <li key={item}><Icon name="shield" />{item}</li>)}
                 </ul>
-              </div>
-              <div className={styles.documentImage}>
-                <Image
-                  src="/images/services/fema-fdi-and-foreign-exchange-advisory.webp"
-                  alt=""
-                  fill
-                  sizes="(max-width: 800px) 100vw, 45vw"
-                />
-                <span>Records aligned.<br /><strong>Transactions prepared.</strong></span>
               </div>
             </div>
           </section>
