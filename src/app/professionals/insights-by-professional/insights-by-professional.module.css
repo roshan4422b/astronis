@@ -12,7 +12,7 @@
   margin: 0 auto;
 }
 
-.page section:not(.hero) {
+.page > section:not(.hero) {
   padding-top: 40px;
   padding-bottom: 20px;
 }
@@ -583,7 +583,7 @@
 }
 
 .practiceSection {
-  margin-top: 25px;
+  margin-top: 16px;
 }
 
 .practiceGrid {
@@ -631,13 +631,13 @@
 }
 
 .discoverySection {
-  margin-top: 23px;
+  margin-top: 16px;
 }
 
 .discoveryGroupsGrid {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 26px;
+  gap: 14px;
   align-items: start;
 }
 
@@ -1130,7 +1130,7 @@
 
 .discoveryGroupsGrid {
   grid-template-columns: minmax(0, 1fr);
-  gap: 30px;
+  gap: 14px;
 }
 
 .discoveryGroup:first-child .discoveryGrid,
@@ -1256,7 +1256,7 @@
   }
 
   .discoveryGroupsGrid {
-    gap: 24px;
+    gap: 14px;
   }
 
   .discoveryGroup:first-child .discoveryGrid,

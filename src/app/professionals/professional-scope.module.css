@@ -196,7 +196,7 @@
 
 .scope > div :global(section:not([class*="hero"]):not([class*="cta"]):not([class*="Cta"]) + section:not([class*="hero"]):not([class*="cta"]):not([class*="Cta"])),
 .scope > main :global(section:not([class*="hero"]):not([class*="cta"]):not([class*="Cta"]) + section:not([class*="hero"]):not([class*="cta"]):not([class*="Cta"])) {
-  margin-top: 14px !important;
+  margin-top: 22px !important;
 }
 
 .scope :global([class*="__enquiryImage"]) {
