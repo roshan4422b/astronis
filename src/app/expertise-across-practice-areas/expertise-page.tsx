@@ -176,7 +176,7 @@ export default function ExpertisePage() {
           <div className={styles.advisoryDiagram} aria-label="Integrated advisory across five disciplines"><span className={`${styles.orbitLabel} ${styles.legal}`}>Legal</span><span className={`${styles.orbitLabel} ${styles.regulatory}`}>Regulatory</span><span className={`${styles.orbitLabel} ${styles.financial}`}>Financial</span><span className={`${styles.orbitLabel} ${styles.governance}`}>Governance &amp; Risk</span><span className={`${styles.orbitLabel} ${styles.strategy}`}>Business &amp; Strategy</span><span className={styles.diagramCenter}>INTEGRATED<br />ADVISORY</span></div>
         </section>
 
-        <section className={styles.insightsSection}><SectionHeading title="Insights by Our Professionals" text="Perspectives, analysis and updates from our multidisciplinary professionals." /><Link className={styles.viewInsights} href="/insights">View All Insights <Arrow /></Link>
+        <section className={styles.insightsSection}><SectionHeading title="Insights by Our Professionals" /><Link className={styles.viewInsights} href="/insights">View All Insights <Arrow /></Link>
           <div className={styles.insightsGrid}>{insights.map((insight) => <article className={styles.insightCard} key={insight.title}><div className={styles.insightImage}><Image src={insight.image} alt="" fill sizes="(max-width: 650px) 100vw, 25vw" /></div><div className={styles.insightCopy}><div className={styles.insightMeta}><span>{insight.category}</span><time>{insight.date}</time></div><h3>{insight.title}</h3><small>{insight.author}</small><Link href="/insights">Read Insight <Arrow /></Link></div></article>)}</div>
         </section>
       </div>

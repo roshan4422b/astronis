@@ -135,7 +135,7 @@ export default function InsightsByProfessional() {
       <div className={styles.heroShade} />
       <div className={styles.wrap}>
         <nav className={styles.breadcrumb} aria-label="Breadcrumb"><Link href="/">Home</Link><span>›</span><Link href="/professionals">Professionals</Link><span>›</span><span aria-current="page">Insights by Professional</span></nav>
-        <div className={styles.heroCopy}><span className={styles.eyebrow}>KNOWLEDGE FROM OUR PROFESSIONALS</span><h1>Insights by Our<br />Professionals.</h1><p>Perspectives, analysis and updates from our multidisciplinary professionals on legal, regulatory, corporate and business matters.</p><div className={styles.heroActions}><Link className={styles.goldButton} href="#latest-insights">Explore Insights <Icon name="arrow" /></Link><Link className={styles.outlineButton} href="/professionals">Find a Professional <Icon name="arrow" /></Link></div></div>
+        <div className={styles.heroCopy}><span className={styles.eyebrow}>KNOWLEDGE FROM OUR PROFESSIONALS</span><h1>Insights by Our<br />Professionals.</h1><div className={styles.heroActions}><Link className={styles.goldButton} href="#latest-insights">Explore Insights <Icon name="arrow" /></Link><Link className={styles.outlineButton} href="/professionals">Find a Professional <Icon name="arrow" /></Link></div></div>
       </div>
     </section>
 
