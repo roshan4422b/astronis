@@ -27,7 +27,6 @@ export default function EmailOtpVerification({
   compact = false,
   captchaMode = "visible",
   captchaPerRequest = false,
-  resetCaptchaOnSubmit = true,
   captchaTestModeCheck = false,
   captchaTestMode,
   captchaTestModeWidget = false,
@@ -44,7 +43,6 @@ export default function EmailOtpVerification({
   compact?: boolean;
   captchaMode?: "visible" | "invisible";
   captchaPerRequest?: boolean;
-  resetCaptchaOnSubmit?: boolean;
   captchaTestModeCheck?: boolean;
   captchaTestMode?: boolean;
   captchaTestModeWidget?: boolean;
@@ -127,13 +125,13 @@ export default function EmailOtpVerification({
       }, 0);
     };
     form.addEventListener("reset", resetVerification);
-    if (resetCaptchaOnSubmit && form instanceof HTMLFormElement && captchaMode !== "invisible" && !captchaPerRequest) {
+    if (form instanceof HTMLFormElement && captchaMode !== "invisible" && !captchaPerRequest) {
       form.addEventListener("submit", resetCaptchaAfterSubmit);
     }
     if (!emailInput) return () => {
       if (captchaResetTimer !== undefined) window.clearTimeout(captchaResetTimer);
       form.removeEventListener("reset", resetVerification);
-      if (resetCaptchaOnSubmit && form instanceof HTMLFormElement && captchaMode !== "invisible" && !captchaPerRequest) {
+      if (form instanceof HTMLFormElement && captchaMode !== "invisible" && !captchaPerRequest) {
         form.removeEventListener("submit", resetCaptchaAfterSubmit);
       }
     };
@@ -150,12 +148,12 @@ export default function EmailOtpVerification({
     return () => {
       if (captchaResetTimer !== undefined) window.clearTimeout(captchaResetTimer);
       form.removeEventListener("reset", resetVerification);
-      if (resetCaptchaOnSubmit && form instanceof HTMLFormElement && captchaMode !== "invisible" && !captchaPerRequest) {
+      if (form instanceof HTMLFormElement && captchaMode !== "invisible" && !captchaPerRequest) {
         form.removeEventListener("submit", resetCaptchaAfterSubmit);
       }
       emailInput.removeEventListener("input", clearProofWhenEmailChanges);
     };
-  }, [captchaMode, captchaPerRequest, email, onVerificationChange, resetCaptchaOnSubmit, updateCaptchaToken]);
+  }, [captchaMode, captchaPerRequest, email, onVerificationChange, updateCaptchaToken]);
 
   async function sendCode() {
     if (requestInFlight.current) return;
