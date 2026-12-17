@@ -461,10 +461,7 @@ test("matches homepage email OTP verification while server-validating the final 
   assert.match(verificationServer, /expectedHostnames: \[\.\.\.hostnames\]/);
   assert.match(verification, /setCaptchaReset\(\(current\) => current \+ 1\)/);
   assert.match(form, /captchaOptional/);
-  assert.match(form, /captchaTestModeCheck/);
-  assert.match(form, /captchaTestModeWidget/);
-  assert.match(form, /api\/professional-application\/captcha-config/);
-  assert.match(form, /setCaptchaResetKey\(\(current\) => current \+ 1\)/);
+  assert.doesNotMatch(form, /captchaTestModeCheck|captchaTestModeWidget|captcha-config|captchaResetKey/);
   assert.doesNotMatch(form, /captchaPerRequest|sendOtpEndpoint=|verifyOtpEndpoint=/);
   assert.doesNotMatch(form, /await requestCaptchaToken\(\)|captchaRequest|onCaptchaRequestReady/);
   assert.match(form, /getFormVerification\(form\)/);
@@ -500,8 +497,7 @@ test("uses a labelled Cloudflare test-mode CAPTCHA placeholder only for Schedule
   assert.match(verificationServer, /process\.env\.VERCEL_ENV === "preview"/);
   assert.match(verificationServer, /hostname === "example\.com"/);
   assert.match(verificationServer, /options\.allowTestToken === true/);
-  assert.match(professionalForm, /captchaTestModeCheck/);
-  assert.match(professionalForm, /captchaTestMode=\{captchaTestMode\}/);
+  assert.doesNotMatch(professionalForm, /captchaTestModeCheck|captchaTestMode=/);
   assert.match(modal, /captchaTestModeCheck captchaTestMode=\{paymentConfig\?\.captchaTestMode\}/);
 });
 

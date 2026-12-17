@@ -90,8 +90,6 @@ export default function ProfessionalApplicationForm({
   const [submitting, setSubmitting] = useState(false);
   const [emailVerified, setEmailVerified] = useState(false);
   const [status, setStatus] = useState("");
-  const [captchaResetKey, setCaptchaResetKey] = useState(0);
-  const [captchaTestMode, setCaptchaTestMode] = useState<boolean>();
   const [successReference, setSuccessReference] = useState("");
   const [preferredCountryInput, setPreferredCountryInput] = useState("");
   const [marketCountryInput, setMarketCountryInput] = useState("");
@@ -123,27 +121,6 @@ export default function ProfessionalApplicationForm({
     : contactCitiesByCountry[answers.contactCountry];
   const contactCityNeedsState = answers.contactCountry === "India" && !answers.contactState;
   const contactCityValue = answers.contactCity === "__other__" ? answers.otherContactCity : answers.contactCity;
-  useEffect(() => {
-    let active = true;
-    void fetch("/api/professional-application/captcha-config", { cache: "no-store" })
-      .then(async (response) => {
-        if (!response.ok) throw new Error("CAPTCHA configuration is unavailable.");
-        const result = await response.json() as { testMode?: unknown };
-        if (typeof result.testMode !== "boolean") throw new Error("CAPTCHA configuration is invalid.");
-        if (active) setCaptchaTestMode(result.testMode);
-      })
-      .catch(() => {
-        if (active) {
-          setCaptchaTestMode(false);
-          setStatus("Security verification settings could not be loaded. Please retry.");
-        }
-      });
-
-    return () => {
-      active = false;
-    };
-  }, []);
-
   useEffect(() => {
     if (answers.contactCountry !== "India" || Object.keys(indiaCitiesByState).length > 0) return;
 
@@ -493,7 +470,6 @@ export default function ProfessionalApplicationForm({
       const response = await fetch("/api/professional-application", { method: "POST", body: data });
       const result = await response.json() as { message?: string; applicationReference?: string; retryable?: boolean };
       if (!response.ok) {
-        setCaptchaResetKey((current) => current + 1);
         setStatus(result.message || "We couldn't submit your application. Please review it and try again.");
         return;
       }
@@ -514,14 +490,12 @@ export default function ProfessionalApplicationForm({
       setCurrentCountryInput("");
       setSpecialisationSearch("");
       setEmailVerified(false);
-      setCaptchaResetKey((current) => current + 1);
       setStatus("");
       if (cvInput.current) cvInput.current.value = "";
       if (photoInput.current) photoInput.current.value = "";
       stopCamera();
       setSuccessReference(result.applicationReference || "");
     } catch (error) {
-      setCaptchaResetKey((current) => current + 1);
       setStatus(error instanceof Error ? error.message : "We couldn't connect to the application service. Your information is still here; please try again.");
     } finally { setSubmitting(false); }
   }
@@ -601,10 +575,6 @@ export default function ProfessionalApplicationForm({
               if (verified) setStatus("");
             }}
             captchaOptional
-            captchaTestModeCheck
-            captchaTestMode={captchaTestMode}
-            captchaTestModeWidget
-            resetKey={captchaResetKey}
           />
         </div>}
 
