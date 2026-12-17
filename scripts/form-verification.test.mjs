@@ -467,9 +467,8 @@ test("matches homepage email OTP verification while server-validating the final 
   assert.match(form, /setCaptchaResetKey\(\(current\) => current \+ 1\)/);
   assert.doesNotMatch(form, /captchaPerRequest|sendOtpEndpoint=|verifyOtpEndpoint=/);
   assert.doesNotMatch(form, /await requestCaptchaToken\(\)|captchaRequest|onCaptchaRequestReady/);
-  assert.match(form, /getFormVerification\(form, captchaToken \|\| undefined\)/);
-  assert.match(form, /onCaptchaToken=\{\(token\) =>/);
-  assert.match(form, /resetCaptchaOnSubmit=\{false\}/);
+  assert.match(form, /getFormVerification\(form\)/);
+  assert.doesNotMatch(form, /onCaptchaToken=|resetCaptchaOnSubmit/);
   assert.doesNotMatch(form, /requestCaptchaToken/);
   assert.match(captchaConfigRoute, /testMode: isTurnstileTestMode\(\)/);
   assert.match(contactForm, /<EmailOtpVerification captchaOptional \/>/);

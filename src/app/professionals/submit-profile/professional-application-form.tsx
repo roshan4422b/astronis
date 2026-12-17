@@ -91,7 +91,6 @@ export default function ProfessionalApplicationForm({
   const [emailVerified, setEmailVerified] = useState(false);
   const [status, setStatus] = useState("");
   const [captchaResetKey, setCaptchaResetKey] = useState(0);
-  const [captchaToken, setCaptchaToken] = useState("");
   const [captchaTestMode, setCaptchaTestMode] = useState<boolean>();
   const [successReference, setSuccessReference] = useState("");
   const [preferredCountryInput, setPreferredCountryInput] = useState("");
@@ -480,11 +479,17 @@ export default function ProfessionalApplicationForm({
     data.set("website", website);
     data.set("cv", file);
     if (profilePhoto) data.set("profilePhoto", profilePhoto);
+    let verification;
+    try {
+      verification = getFormVerification(form);
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "Verify your email address before submitting.");
+      return;
+    }
+    data.set("captchaToken", verification.captchaToken);
+    data.set("emailVerificationToken", verification.emailVerificationToken);
     setSubmitting(true); setStatus("");
     try {
-      const verification = getFormVerification(form, captchaToken || undefined);
-      data.set("captchaToken", verification.captchaToken);
-      data.set("emailVerificationToken", verification.emailVerificationToken);
       const response = await fetch("/api/professional-application", { method: "POST", body: data });
       const result = await response.json() as { message?: string; applicationReference?: string; retryable?: boolean };
       if (!response.ok) {
@@ -509,7 +514,6 @@ export default function ProfessionalApplicationForm({
       setCurrentCountryInput("");
       setSpecialisationSearch("");
       setEmailVerified(false);
-      setCaptchaToken("");
       setCaptchaResetKey((current) => current + 1);
       setStatus("");
       if (cvInput.current) cvInput.current.value = "";
@@ -592,16 +596,11 @@ export default function ProfessionalApplicationForm({
           <label className={styles.consentCheck}><input type="checkbox" checked={answers.privacyConsentAccepted} onChange={(event) => update("privacyConsentAccepted", event.target.checked)} aria-invalid={Boolean(errors.privacyConsentAccepted)} /> <span>I have read the <Link href="/legal/privacy-policy" target="_blank" rel="noreferrer">Astronis Global Privacy Policy</Link> and consent to the handling of my application information for review. <b>*</b>{error("privacyConsentAccepted")}</span></label>
           <EmailOtpVerification
             emailAddress={answers.email}
-            onCaptchaToken={(token) => {
-              setCaptchaToken(token);
-              if (token) setStatus("");
-            }}
             onVerificationChange={(verified) => {
               setEmailVerified(verified);
               if (verified) setStatus("");
             }}
             captchaOptional
-            resetCaptchaOnSubmit={false}
             captchaTestModeCheck
             captchaTestMode={captchaTestMode}
             captchaTestModeWidget
