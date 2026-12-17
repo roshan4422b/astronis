@@ -342,8 +342,11 @@ main section[class*="hero"] :is(a, button):is(
 #main-content :is(.profile-card-action, .card-action-button):is(:hover, :focus-visible) {
   border-color: #0d315e;
   background: #0d315e;
-  color: #fff;
+  color: #fff !important;
   box-shadow: 0 6px 16px #0d315e26;
+}
+#main-content :is(.profile-card-action, .card-action-button):is(:hover, :focus-visible) :is(span, strong, small, svg) {
+  color: #fff !important;
 }
 #main-content :is(.profile-card-action, .card-action-button) svg {
   width: 14px;

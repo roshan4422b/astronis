@@ -134,7 +134,7 @@ export default function ProfessionalCollaboration() {
           <div className={styles.modelCopy}>
             <h3>{title}</h3>
             <p>{description}</p>
-            <Link href="#collaborate">Learn More <Icon name="arrow" /></Link>
+            <Link href="#collaborate" className="card-action-button">Learn More <Icon name="arrow" /></Link>
           </div>
         </article>)}
       </div>

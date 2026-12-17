@@ -150,12 +150,12 @@ export default function ExpertisePage() {
         <section id="practice-areas" className={styles.practiceSection}><SectionHeading eyebrow="OUR EXPERTISE" title="Expertise Across Practice Areas" />
           <div className={styles.practiceGrid}>{visibleAreas.map((area) => <article className={styles.practiceCard} key={area.title}>
             <div className={styles.practiceImage}><Image src={area.image} alt="" fill sizes="(max-width: 640px) 100vw, (max-width: 1050px) 33vw, 20vw" /></div>
-            <div className={styles.practiceBody}><span className={styles.practiceNumber}>{String(practiceAreas.indexOf(area) + 1).padStart(2, "0")}</span><h3>{area.title}</h3><p>{area.description}</p><Link href="/services">Explore Expertise <Arrow /></Link></div>
+            <div className={styles.practiceBody}><span className={styles.practiceNumber}>{String(practiceAreas.indexOf(area) + 1).padStart(2, "0")}</span><h3>{area.title}</h3><p>{area.description}</p><Link href="/services" className="card-action-button">Explore Expertise <Arrow /></Link></div>
           </article>)}{visibleAreas.length === 0 && <p className={styles.noResults}>No matching expertise.</p>}</div>
         </section>
 
         <section className={styles.featuredSection}><SectionHeading eyebrow="FEATURED EXPERTISE" title="Expertise in Focus" text="Sector-relevant expertise to help you navigate opportunities, risks and regulatory change." />
-          <div className={styles.featuredGrid}>{featuredAreas.map((area) => <article className={styles.featuredCard} key={area.title}><div className={styles.featuredImage}><Image src={area.image} alt="" fill sizes="(max-width: 640px) 100vw, (max-width: 900px) 50vw, 25vw" /></div><div className={styles.featuredBody}><h3>{area.title}</h3><p>{area.description}</p><Link href="/professionals">Meet Our Experts <Arrow /></Link></div></article>)}</div>
+          <div className={styles.featuredGrid}>{featuredAreas.map((area) => <article className={styles.featuredCard} key={area.title}><div className={styles.featuredImage}><Image src={area.image} alt="" fill sizes="(max-width: 640px) 100vw, (max-width: 900px) 50vw, 25vw" /></div><div className={styles.featuredBody}><h3>{area.title}</h3><p>{area.description}</p><Link href="/professionals" className="card-action-button">Meet Our Experts <Arrow /></Link></div></article>)}</div>
         </section>
 
         <section id="professionals" className={styles.professionalsSection}>
@@ -177,7 +177,7 @@ export default function ExpertisePage() {
         </section>
 
         <section className={styles.insightsSection}><SectionHeading title="Insights by Our Professionals" /><Link className={styles.viewInsights} href="/insights">View All Insights <Arrow /></Link>
-          <div className={styles.insightsGrid}>{insights.map((insight) => <article className={styles.insightCard} key={insight.title}><div className={styles.insightImage}><Image src={insight.image} alt="" fill sizes="(max-width: 650px) 100vw, 25vw" /></div><div className={styles.insightCopy}><div className={styles.insightMeta}><span>{insight.category}</span><time>{insight.date}</time></div><h3>{insight.title}</h3><small>{insight.author}</small><Link href="/insights">Read Insight <Arrow /></Link></div></article>)}</div>
+          <div className={styles.insightsGrid}>{insights.map((insight) => <article className={styles.insightCard} key={insight.title}><div className={styles.insightImage}><Image src={insight.image} alt="" fill sizes="(max-width: 650px) 100vw, 25vw" /></div><div className={styles.insightCopy}><div className={styles.insightMeta}><span>{insight.category}</span><time>{insight.date}</time></div><h3>{insight.title}</h3><small>{insight.author}</small><Link href="/insights" className="card-action-button">Read Insight <Arrow /></Link></div></article>)}</div>
         </section>
       </div>
 
