@@ -210,11 +210,6 @@ export default async function IndiaPage() {
               </Link>
             </div>
           </div>
-          <p className={styles.heroNote}>
-            People<br />Markets<br />Regulation<br />Opportunity
-            <span />
-            A stronger India.<br />A brighter tomorrow.
-          </p>
         </div>
       </section>
 

@@ -14,7 +14,21 @@ export async function uploadTestimonialMedia(
   file: File,
   submissionId: string,
 ) {
-  const contentType = file.type.split(";")[0];
+  const contentType = file.type.split(";")[0] || (
+    file.name.toLowerCase().endsWith(".jpg") || file.name.toLowerCase().endsWith(".jpeg")
+      ? "image/jpeg"
+      : file.name.toLowerCase().endsWith(".png")
+        ? "image/png"
+        : file.name.toLowerCase().endsWith(".webp")
+          ? "image/webp"
+          : file.name.toLowerCase().endsWith(".avif")
+            ? "image/avif"
+            : file.name.toLowerCase().endsWith(".mp4")
+              ? "video/mp4"
+              : file.name.toLowerCase().endsWith(".mov")
+                ? "video/quicktime"
+                : "video/webm"
+  );
   const extension = contentType === "image/jpeg"
     ? "jpg"
     : contentType === "image/png"

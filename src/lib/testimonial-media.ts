@@ -15,6 +15,27 @@ export const testimonialVideoTypes = new Set([
   "video/quicktime",
 ]);
 
+export function normalizeTestimonialImageType(type: string, fileName: string) {
+  const normalizedType = type.split(";")[0].toLowerCase();
+  if (testimonialImageTypes.has(normalizedType)) return normalizedType;
+  const extension = fileName.split(".").pop()?.toLowerCase();
+  if (extension === "jpg" || extension === "jpeg") return "image/jpeg";
+  if (extension === "png") return "image/png";
+  if (extension === "webp") return "image/webp";
+  if (extension === "avif") return "image/avif";
+  return normalizedType;
+}
+
+export function normalizeTestimonialVideoType(type: string, fileName: string) {
+  const normalizedType = type.split(";")[0].toLowerCase();
+  if (testimonialVideoTypes.has(normalizedType)) return normalizedType;
+  const extension = fileName.split(".").pop()?.toLowerCase();
+  if (extension === "mp4") return "video/mp4";
+  if (extension === "webm") return "video/webm";
+  if (extension === "mov") return "video/quicktime";
+  return normalizedType;
+}
+
 export function isSupportedTestimonialVideoUrl(value: string) {
   try {
     const url = new URL(value.trim());

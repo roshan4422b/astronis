@@ -12,6 +12,8 @@ import {
   testimonialVideoMaxBytes,
   testimonialVideoTypes,
   createTestimonialVideoThumbnail,
+  normalizeTestimonialImageType,
+  normalizeTestimonialVideoType,
 } from "@/lib/testimonial-media";
 export default function TestimonialForm({
   initialFormat = "written",
@@ -325,7 +327,7 @@ export default function TestimonialForm({
       setStatus("Please record or upload a video first.");
       return;
     }
-    if (upload instanceof File && (!testimonialVideoTypes.has(upload.type.split(";")[0]) || upload.size > testimonialVideoMaxBytes)) {
+    if (upload instanceof File && (!testimonialVideoTypes.has(normalizeTestimonialVideoType(upload.type, upload.name)) || upload.size > testimonialVideoMaxBytes)) {
       setStatus("Please use a video smaller than 20 MB.");
       return;
     }
@@ -336,7 +338,7 @@ export default function TestimonialForm({
       }
     }
     const photo = data.get("photo");
-    if (photo instanceof File && photo.size && (!testimonialImageTypes.has(photo.type) || photo.size > testimonialImageMaxBytes)) {
+    if (photo instanceof File && photo.size && (!testimonialImageTypes.has(normalizeTestimonialImageType(photo.type, photo.name)) || photo.size > testimonialImageMaxBytes)) {
       setStatus("Please choose a supported JPG, PNG, WebP or AVIF photograph up to 3 MB.");
       return;
     }

@@ -1025,18 +1025,6 @@
   color: #000;
 }
 
-:global(body:has([data-text-size="plus-two"])) :global(.site-header .nav-link.active),
-:global(body:has([data-text-size="plus-two"])) :global(.skip-link) {
-  color: #000;
-}
-
-:global(body:has([data-text-size="plus-two"])) :global(.site-header .mega-menu[class*="services-menu-module"] [class*="__service"]:not(:hover):not(:focus-visible)),
-:global(body:has([data-text-size="plus-two"])) :global(.site-header .mega-menu[class*="services-menu-module"] [class*="__service"]:not(:hover):not(:focus-visible) strong),
-:global(body:has([data-text-size="plus-two"])) :global(.site-header .mega-menu[class*="services-menu-module"] [class*="__service"]:not(:hover):not(:focus-visible) small),
-:global(body:has([data-text-size="plus-two"])) :global(.site-header .mega-menu[class*="services-menu-module"] [class*="__result"]) {
-  color: #000;
-}
-
 :global([data-text-size="plus-two"]) :global(section[class*="hero"]) :global(a[class*="primary"]),
 .pageContent :global(section[class*="final"]) a {
   color: #000;

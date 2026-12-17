@@ -25,7 +25,6 @@ const formPages = [
   "/professionals/experts-by-jurisdiction",
   "/professionals/collaborate-with-us",
   "/professionals/professional-collaboration",
-  "/testimonials",
   "/success-stories",
   "/insights/business-updates",
   "/insights/compliance-calendar",
@@ -62,6 +61,12 @@ for (const path of formPages) {
   if (!response.ok || !html.includes(verificationHeading)) {
     throw new Error(`Form page check failed for ${path} (HTTP ${response.status}).`);
   }
+}
+
+const testimonialPage = await fetch(new URL("/testimonials", baseUrl));
+const testimonialHtml = await testimonialPage.text();
+if (!testimonialPage.ok || !testimonialHtml.includes("Write a Testimonial") || !testimonialHtml.includes("Record a Video Testimonial")) {
+  throw new Error(`Testimonial page check failed (HTTP ${testimonialPage.status}).`);
 }
 
 const applicationPage = await fetch(new URL("/professionals/submit-profile", baseUrl));

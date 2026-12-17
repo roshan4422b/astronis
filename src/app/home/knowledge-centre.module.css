@@ -1,4 +1,4 @@
-:root {
+.section {
   --navy-950: #04163c;
   --navy-900: #051939;
   --navy-800: #0c3474;
@@ -12,9 +12,6 @@
   --line: #d5e2f6;
   --white: #ffffff;
   --muted: #586d84;
-}
-
-.section {
   padding: 88px 0;
   background: #f7f9fd;
 }

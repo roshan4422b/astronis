@@ -53,11 +53,4 @@
   .metadata { border-color: #777; }
   .document { width: 100%; margin: 0; padding: 12px 0; border: 0; border-radius: 0; box-shadow: none; }
   .section { break-inside: avoid; }
-  :global(body:has([data-pdf-page="true"]) .site-header) { position: static !important; box-shadow: none !important; border-bottom: 1px solid #d9e0e8; }
-  :global(body:has([data-pdf-page="true"]) .site-header .utility-bar),
-  :global(body:has([data-pdf-page="true"]) .site-header .navigation),
-  :global(body:has([data-pdf-page="true"]) .site-header .menu-toggle) { display: none !important; }
-  :global(body:has([data-pdf-page="true"]) .site-header .nav-shell) { width: min(1120px, calc(100% - 56px)); min-height: 0; margin: 0 auto; padding: 0 0 12px; }
-  :global(body:has([data-pdf-page="true"]) .site-header .brand) { flex: 0 0 auto; }
-  :global(body:has([data-pdf-page="true"]) .site-header .brand img) { width: 165px; height: auto; }
 }
