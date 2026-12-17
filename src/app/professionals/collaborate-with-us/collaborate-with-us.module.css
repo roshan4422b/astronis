@@ -795,6 +795,10 @@
   line-height: 1.55;
 }
 
+:global(#main-content) .page .enquirySection .enquiryCopy > p {
+  color: #fff !important;
+}
+
 .enquiryImage {
   position: relative;
   width: 100%;

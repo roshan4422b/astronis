@@ -30,3 +30,4 @@
 .standardsCard span{transition:transform .2s,background .2s,border-color .2s,box-shadow .2s}
 .standardsCard span:hover{transform:translateY(-3px);border-color:#b8dfff;background:#ffffff26;box-shadow:0 6px 14px #061b3850}
 @media(prefers-reduced-motion:reduce){.standardsCard span{transition:none!important}.standardsCard span:hover{transform:none!important}}
+.standardsCard > h2{color:#fff!important}
