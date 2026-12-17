@@ -99,7 +99,7 @@ export default async function IndustryExpertsPage() {
 
     <section className={styles.capabilitiesSection} aria-labelledby="capabilities-title">
       <div className={styles.wrap}>
-        <div className={styles.sectionHeading}><div><span className={styles.eyebrow}>Key Capabilities for This Industry</span><h2 id="capabilities-title">How We Support Your Industry.</h2></div><p>End-to-end legal, regulatory and business advisory support tailored to the sector&apos;s unique requirements.</p></div>
+        <div className={styles.sectionHeading}><div><span className={styles.eyebrow}>Key Capabilities for This Industry</span><h2 id="capabilities-title">How We Support Your Industry.</h2></div></div>
         <div className={styles.capabilityGrid}>{capabilities.map(([icon, title, href]) => <Link href={href} key={title}><Icon name={icon} /><span>{title}</span></Link>)}</div>
       </div>
     </section>

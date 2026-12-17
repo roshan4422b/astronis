@@ -16,6 +16,13 @@ const serviceMatches: Array<{ patterns: string[]; slug: string }> = [
   { patterns: ["employment", "labour"], slug: "industrial-employment-forensics-advisory" },
 ];
 
+const coreServiceSlugs = [
+  "corporate-commercial-advisory",
+  "regulatory-services",
+  "litigation-dispute-resolution",
+  "business-advisory-contracts",
+];
+
 function expertiseAreas(value: string) {
   return value.split(/,|\s+&\s+/).map((item) => item.trim()).filter(Boolean);
 }
@@ -35,10 +42,13 @@ function getRelatedServices(person: ProfessionalRecord) {
   const matchingSlugs = serviceMatches
     .filter(({ patterns }) => patterns.some((pattern) => expertise.includes(pattern)))
     .map(({ slug }) => slug);
-  return matchingSlugs
+  const serviceSlugs = [
+    ...matchingSlugs,
+    ...coreServiceSlugs.filter((slug) => !matchingSlugs.includes(slug)),
+  ].slice(0, 4);
+  return serviceSlugs
     .map((slug) => services.find((service) => service.slug === slug))
-    .filter((service): service is (typeof services)[number] => Boolean(service))
-    .slice(0, 4);
+    .filter((service): service is (typeof services)[number] => Boolean(service));
 }
 
 function expertiseDomains(person: ProfessionalRecord) {
