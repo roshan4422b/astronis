@@ -1244,3 +1244,13 @@
     transform: none;
   }
 }
+
+.actions .secondaryButton,
+.darkSection .sectionLabel,
+.darkActionRow .primaryButton,
+.enquiryActions .primaryButton,
+.finalCta .sectionLabel,
+.finalActions .primaryButton,
+.finalActions .secondaryButton {
+  color: #fff !important;
+}
