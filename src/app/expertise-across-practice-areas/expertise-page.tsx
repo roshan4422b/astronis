@@ -147,7 +147,7 @@ export default function ExpertisePage() {
       </section>
 
       <div className={styles.content}>
-        <section id="practice-areas" className={styles.practiceSection}><SectionHeading eyebrow="OUR EXPERTISE" title="Expertise Across Practice Areas" text="A unified platform of legal, regulatory, financial and business expertise to support your most important decisions." />
+        <section id="practice-areas" className={styles.practiceSection}><SectionHeading eyebrow="OUR EXPERTISE" title="Expertise Across Practice Areas" />
           <div className={styles.practiceGrid}>{visibleAreas.map((area) => <article className={styles.practiceCard} key={area.title}>
             <div className={styles.practiceImage}><Image src={area.image} alt="" fill sizes="(max-width: 640px) 100vw, (max-width: 1050px) 33vw, 20vw" /></div>
             <div className={styles.practiceBody}><span className={styles.practiceNumber}>{String(practiceAreas.indexOf(area) + 1).padStart(2, "0")}</span><h3>{area.title}</h3><p>{area.description}</p><Link href="/services">Explore Expertise <Arrow /></Link></div>
