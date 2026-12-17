@@ -86,7 +86,7 @@ export default async function IndustryExpertsPage() {
     <section className={styles.featuredSection} aria-labelledby="featured-title">
       <div className={styles.wrap}>
         <div className={styles.sectionHeading}><div><span className={styles.eyebrow}>Featured Industries</span><h2 id="featured-title">Industry Expertise in Focus.</h2></div><p>Selected sectors where our professionals are actively advising on key regulatory, commercial and strategic matters.</p></div>
-        <div className={styles.featuredGrid}>{featuredIndustries.map((industry) => <article className={styles.featuredCard} key={industry.title}><Link className={styles.featuredImage} href={industry.href}><Image src={industry.image} alt={industry.title} fill sizes="(max-width: 760px) 50vw, 25vw" /></Link><div><h3>{industry.title}</h3><p>{industry.description}</p><Link href={industry.href}>{industry.link} <Icon name="arrow" /></Link></div></article>)}</div>
+        <div className={styles.featuredGrid}>{featuredIndustries.map((industry) => <article className={styles.featuredCard} key={industry.title}><Link className={styles.featuredImage} href={industry.href}><Image src={industry.image} alt={industry.title} fill sizes="(max-width: 760px) 50vw, 25vw" /></Link><div><h3>{industry.title}</h3><p>{industry.description}</p><Link href={industry.href} className="card-action-button">{industry.link} <Icon name="arrow" /></Link></div></article>)}</div>
       </div>
     </section>
 
@@ -107,7 +107,7 @@ export default async function IndustryExpertsPage() {
     <section className={styles.insightsSection} aria-labelledby="insights-title">
       <div className={styles.wrap}>
         <div className={styles.sectionHeading}><div><span className={styles.eyebrow}>Industry Insights</span><h2 id="insights-title">Latest Thinking for Your Industry.</h2></div><p>Perspectives, analysis and updates from our professionals.</p><Link href="/insights">View All Insights <Icon name="arrow" /></Link></div>
-        <div className={styles.insightGrid}>{insights.map((insight) => <article className={styles.insightCard} key={insight.title}><Link className={styles.insightImage} href={insight.href}><Image src={insight.image} alt="" fill sizes="(max-width: 650px) 50vw, 25vw" /></Link><div><div className={styles.insightMeta}><span>{insight.category}</span><time>{insight.date}</time></div><h3>{insight.title}</h3><p>{insight.author}</p><Link href={insight.href}>Read Insight <Icon name="arrow" /></Link></div></article>)}</div>
+        <div className={styles.insightGrid}>{insights.map((insight) => <article className={styles.insightCard} key={insight.title}><Link className={styles.insightImage} href={insight.href}><Image src={insight.image} alt="" fill sizes="(max-width: 650px) 50vw, 25vw" /></Link><div><div className={styles.insightMeta}><span>{insight.category}</span><time>{insight.date}</time></div><h3>{insight.title}</h3><p>{insight.author}</p><Link href={insight.href} className="card-action-button">Read Insight <Icon name="arrow" /></Link></div></article>)}</div>
       </div>
     </section>
 

@@ -129,7 +129,7 @@ export default function CloudCollaborationPage() {
             const [role, caption] = specialistCaptions[person.slug] ?? [person.role, person.expertise];
             return <Link className={clientStyles.specialistCard} href={`/professionals/${person.slug}`} key={person.slug}>
               <div className={clientStyles.specialistPhoto}><AssetImage src={person.image} alt={person.name} fill sizes="(max-width: 800px) 40vw, 180px" /></div>
-              <div><h3>{person.name}</h3><span>{role}</span><p>{caption}</p><small>View Profile <Icon name="arrow" /></small></div>
+              <div><h3>{person.name}</h3><span>{role}</span><p>{caption}</p><small className="profile-card-action">View Profile <Icon name="arrow" /></small></div>
             </Link>;
           })}
           <Link className={clientStyles.extendedTeam} href="/professionals">

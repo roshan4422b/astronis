@@ -455,7 +455,7 @@ export default async function MiddleEastPage() {
                   <strong>{person.name}</strong>
                   <span>{person.role}</span>
                   <small>{person.focus}</small>
-                  <Link href={person.href}>
+                  <Link className="profile-card-action" href={person.href}>
                     View Profile <Icon name="arrow" />
                   </Link>
                 </div>

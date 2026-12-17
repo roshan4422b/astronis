@@ -471,12 +471,12 @@ export default function EntityFormationPage({ data }: { data: EntityFormationPag
           {data.insights ? <div className={styles.articleGrid}>{data.insights.map(([title, date, category], index) => (
             <article key={title}>
               <Link href="/insights" className={styles.articleImage}><Image src={data.insightImages?.[index] ?? ["/Part-14 .png", "/Part-18 .png", "/Part-9 .png"][index]} alt="" fill sizes="(max-width: 650px) 100vw, 33vw" /></Link>
-              <div><span>{category}{date ? ` · ${date}` : ""}</span><h3><Link href="/insights">{title}</Link></h3><Link href="/insights" className={styles.readMore}>Read insight <Icon name="arrow" /></Link></div>
+              <div><span>{category}{date ? ` · ${date}` : ""}</span><h3><Link href="/insights">{title}</Link></h3><Link href="/insights" className={`${styles.readMore} card-action-button`}>Read insight <Icon name="arrow" /></Link></div>
             </article>
           ))}</div> : <div className={styles.articleGrid}>{articles.map((article) => (
             <article key={article.slug}>
               <Link href={`/insights/${article.slug}`} className={styles.articleImage}><Image src={article.image} alt="" fill sizes="(max-width: 650px) 100vw, 33vw" /></Link>
-              <div><span>{article.category} · Astronis Insights</span><h3><Link href={`/insights/${article.slug}`}>{article.title}</Link></h3><p>{article.excerpt}</p><Link href={`/insights/${article.slug}`} className={styles.readMore}>Read insight <Icon name="arrow" /></Link></div>
+              <div><span>{article.category} · Astronis Insights</span><h3><Link href={`/insights/${article.slug}`}>{article.title}</Link></h3><p>{article.excerpt}</p><Link href={`/insights/${article.slug}`} className={`${styles.readMore} card-action-button`}>Read insight <Icon name="arrow" /></Link></div>
             </article>
           ))}</div>}
         </div>

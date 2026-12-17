@@ -162,7 +162,7 @@ export default function ExpertisePage() {
           <div className={styles.professionalHeading}><h2>Our Legal Professionals</h2><span>{professionals.length} profiles</span></div>
           <div className={styles.professionalGrid}>{professionals.map((person) => <article className={styles.professionalCard} key={person.slug}>
             <div className={styles.professionalPhoto}><Image src={person.image} alt={person.name} fill sizes="(max-width: 760px) 100vw, (max-width: 1100px) 50vw, 25vw" /></div>
-            <div className={styles.professionalInfo}><h3>{person.name}</h3><span>{person.role}</span><p>{person.expertise}</p><small><span aria-hidden="true">⌖</span>New Delhi</small><Link className={styles.profileLink} href={`/professionals/${person.slug}`}>View Profile <Arrow /></Link></div>
+            <div className={styles.professionalInfo}><h3>{person.name}</h3><span>{person.role}</span><p>{person.expertise}</p><small><span aria-hidden="true">⌖</span>New Delhi</small><Link className={`${styles.profileLink} profile-card-action`} href={`/professionals/${person.slug}`}>View Profile <Arrow /></Link></div>
           </article>)}</div>
         </section>
 

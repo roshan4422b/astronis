@@ -15,7 +15,7 @@ export default function ProfessionalsCarousel({ people }: { people: readonly Pro
         <span>{person.role}</span>
         <p>{person.expertise}</p>
         <small><Icon name="pin" />New Delhi</small>
-        <Link className={styles.profileLink} href={`/professionals/${person.slug}`}>View Profile <Icon name="arrow" /></Link>
+        <Link className={`${styles.profileLink} profile-card-action`} href={`/professionals/${person.slug}`}>View Profile <Icon name="arrow" /></Link>
       </div>
     </article>)}
   </div>;
