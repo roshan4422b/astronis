@@ -612,6 +612,14 @@
   line-height: 1.4;
 }
 
+:global(#main-content) .page .journeyRow .journeyStep span {
+  color: #0d63d9 !important;
+}
+
+:global(#main-content) .page .journeyRow .journeyStep h3 {
+  color: #061a3a !important;
+}
+
 .featureSection,
 .featureSectionAlt {
   padding: 90px 0;
@@ -1073,6 +1081,13 @@
 
 .categoryList a:hover {
   background: rgba(255, 255, 255, 0.04);
+}
+
+.knowledgeSection .sectionLabel,
+.knowledgeSection .linkButtonLight,
+.knowledgeSection .categoryList a,
+.knowledgeSection .categoryList a span {
+  color: #fff !important;
 }
 
 .enquiryWrap {

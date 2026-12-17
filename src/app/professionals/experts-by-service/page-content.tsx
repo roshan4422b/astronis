@@ -26,6 +26,14 @@ const serviceCards = [
   { title: "International &\nCross-Border Services", image: "/images/services/cross-border-and-international-business-support.webp", href: "/services/cross-border-and-international-business-support", tags: "international cross-border foreign exchange" },
 ];
 
+const expertiseDiagramAreas = [
+  { title: "Corporate & Commercial", icon: "calculator", className: "diagramCorporate" },
+  { title: "Regulatory Services", icon: "shield", className: "diagramRegulatory" },
+  { title: "Litigation & Dispute Resolution", icon: "scale", className: "diagramLitigation" },
+  { title: "IT & Business Technology", icon: "globe", className: "diagramTechnology" },
+  { title: "Banking, Finance & Investments", icon: "chart", className: "diagramBanking" },
+] as const;
+
 const popularServices = ["Corporate Advisory", "Regulatory Compliance", "FEMA & FDI", "Banking & NBFC", "GST", "IPR", "Arbitration", "MSME", "NCLT", "Employment"];
 
 const featuredServices = [
@@ -170,12 +178,14 @@ export default function ExpertsByService() {
           <p>Our professionals bring deep expertise across legal, regulatory, corporate, financial and business advisory services to help you address complex challenges with practical and effective solutions.</p>
           <div className={styles.heroActions}><a className={styles.goldButton} href="#service-expertise">Explore Our Services <Icon name="arrow" /></a><a className={styles.outlineButton} href="#professionals">Find a Professional <Icon name="arrow" /></a></div>
         </div>
-        <div className={styles.hexPanel} aria-hidden="true">
-          <div className={styles.hex}><Icon name="document" /><span>Corporate<br />&amp; Commercial</span></div>
-          <div className={styles.hex}><Icon name="shield" /><span>Regulatory<br />Services</span></div>
-          <div className={styles.hex}><Icon name="scale" /><span>Litigation &amp;<br />Dispute Resolution</span></div>
-          <div className={styles.hex}><Icon name="globe" /><span>Tax &amp; Foreign<br />Exchange</span></div>
-          <div className={styles.hex}><Icon name="chart" /><span>Banking, Finance<br />&amp; Investment</span></div>
+        <div className={styles.expertiseDiagram} aria-hidden="true">
+          <svg className={styles.diagramRing} viewBox="0 0 800 680" preserveAspectRatio="none">
+            <path d="M245 125C310 45 490 45 555 125C665 130 700 245 680 350C650 450 520 540 400 565C280 540 150 450 120 350C100 245 135 130 245 125Z" />
+          </svg>
+          {expertiseDiagramAreas.map(area => <div className={`${styles.diagramNode} ${styles[area.className]}`} key={area.title}>
+            <Icon name={area.icon} />
+            <span>{area.title}</span>
+          </div>)}
         </div>
       </div>
     </section>

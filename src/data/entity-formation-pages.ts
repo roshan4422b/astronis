@@ -256,6 +256,9 @@ export const entityFormationPages: EntityFormationPageData[] = [
     introduction: "A coherent formation brief explains how programmes will be conducted, who will oversee decisions and how records will be maintained. Incorporation should be considered separately from any tax-related recognition, funding permission or programme-specific registration that may also need review.",
     image: "/images/services/esg-and-sustainability-advisory.webp",
     imageAlt: "Purpose-led sustainability and community initiatives",
+    hideIntroPanel: true,
+    hideBenefitImage: true,
+    hideStructureImage: true,
     basicPrice: "₹14,999",
     comprehensivePrice: "₹29,999",
     benefits: [

@@ -254,9 +254,11 @@
 }
 
 .details {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 15px;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: start;
+  column-gap: 18px;
+  row-gap: 8px;
   margin: 18px 0;
   color: #153b69;
   font-size: max(var(--font-size-min), 11px);
@@ -266,7 +268,7 @@
   display: flex;
   align-items: flex-start;
   gap: 7px;
-  max-width: 200px;
+  min-width: 0;
 }
 
 .details svg {
@@ -510,7 +512,8 @@
   padding: 6px 8px;
   border-right: 1px solid #d8e6f6;
   text-align: center;
-  transition: background 0.2s ease, transform 0.2s ease, color 0.2s ease;
+  transition: background 0.2s ease, transform 0.2s ease, color 0.2s ease,
+    border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .values > div:last-child,
@@ -520,9 +523,17 @@
 
 .values > div:hover,
 .disciplines > div:hover {
-  background: #eef6ff;
-  transform: translateY(-3px);
-  color: #0753a1;
+  border-color: #0755a5;
+  border-radius: 4px;
+  background: #0755a5;
+  box-shadow: 0 6px 16px rgba(7, 85, 165, 0.2);
+  transform: translateY(-4px);
+  color: #fff;
+}
+
+.values > div:hover svg,
+.disciplines > div:hover svg {
+  color: #fff;
 }
 
 .values svg,
@@ -840,6 +851,11 @@
 @media (max-width: 600px) {
   .founder {
     grid-template-columns: 1fr;
+  }
+
+  .details {
+    grid-template-columns: 1fr;
+    row-gap: 10px;
   }
 
   .portrait {

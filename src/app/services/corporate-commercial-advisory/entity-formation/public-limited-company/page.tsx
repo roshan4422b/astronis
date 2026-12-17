@@ -3,7 +3,6 @@ import Link from "next/link";
 import Image from "@/app/_components/asset-image";
 import Icon from "@/app/_components/icon";
 import { corporateArticles } from "@/content/corporate-articles";
-import { getServiceChildHeroImage } from "@/data/services";
 import PageSectionLayout from "../_components/page-section-layout";
 import ServiceChildPageLayout from "@/app/services/_template/service-child-page-layout";
 import ServiceChildTestimonial from "@/app/services/_template/service-child-testimonial";
@@ -37,7 +36,7 @@ export default function PublicLimitedCompanyPage() {
   const articles = corporateArticles.slice(0, 3);
   return <div className={styles.page}>
     <section className={`${styles.hero} ${styles.heroNoOverlay} service-child-page-hero`} id="overview">
-      <Image src={getServiceChildHeroImage("public-limited-company", "corporate-commercial-advisory") ?? "/images/services/corporate-commercial-heroes/public-limited-company.png"} alt="Corporate incorporation and company compliance services" fill priority sizes="(max-width: 850px) 100vw, 50vw" className={styles.heroImage} />
+      <Image src="/images/services/corporate-commercial-heroes/public-limited-company.png" alt="Corporate incorporation and company compliance services" fill priority sizes="(max-width: 850px) 100vw, 50vw" className={styles.heroImage} />
       <div className={`container ${styles.heroInner}`}>
         <nav className={styles.breadcrumb} aria-label="Breadcrumb"><Link href="/">Home</Link><span>/</span><Link href="/services">Services</Link><span>/</span><Link href="/services/corporate-commercial-advisory">Corporate &amp; Commercial</Link><span>/</span><Link href="/services/corporate-commercial-advisory#entity-formation-business-setup">Entity Formation &amp; Business Setup</Link><span>/</span><span aria-current="page">Public Limited Company</span></nav>
         <div className={styles.heroCopy}><span className={styles.eyebrow}>CORPORATE &amp; COMMERCIAL ADVISORY · ENTITY FORMATION</span><h1>Public Limited Company</h1><h2 className="service-child-hero-subtitle">Build for Scale. Access Capital. Grow Beyond Borders.</h2><div className={styles.actions}><Link className={styles.secondary} href="/contact">Schedule a Consultation <Icon name="calendar" /></Link></div></div>

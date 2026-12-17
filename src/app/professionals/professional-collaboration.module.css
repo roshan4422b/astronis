@@ -510,6 +510,14 @@
   background: linear-gradient(90deg, #e9f3ff, #eff7ff);
 }
 
+.statsSection::after {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  background: linear-gradient(90deg, #061c36a6 0%, #08264c82 55%, #051a3270 100%);
+  content: "";
+}
+
 .statsImage {
   position: absolute;
   z-index: -1;
@@ -523,6 +531,8 @@
 }
 
 .statsInner {
+  position: relative;
+  z-index: 1;
   display: grid;
   min-height: 132px;
   grid-template-columns: minmax(220px, 1.25fr) repeat(3, minmax(100px, .55fr));
@@ -567,6 +577,14 @@
   color: #334f70;
   font-size: max(var(--font-size-min), 13px);
   line-height: 1.35;
+}
+
+.statsText h2,
+.statsText p,
+.stat strong,
+.stat span {
+  color: #fff !important;
+  text-shadow: 0 1px 4px #06182e;
 }
 
 .faqSection {
@@ -1568,4 +1586,50 @@
 .formStatus {
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+.benefitCard,
+.steps li,
+.typeCard {
+  transition: transform .22s, background .22s, border-color .22s,
+    box-shadow .22s, color .22s;
+}
+
+.benefitCard:hover,
+.steps li:hover,
+.typeCard:hover {
+  transform: translateY(-4px);
+  border-color: #0755a5;
+  background: #0755a5;
+  box-shadow: 0 12px 24px #0a396433;
+  color: #fff;
+}
+
+.benefitCard:hover > svg,
+.steps li:hover .stepIcon,
+.steps li:hover .stepNumber,
+.steps li:hover > strong,
+.steps li:hover p,
+.typeCard:hover > svg,
+.typeCard:hover span {
+  color: #fff !important;
+}
+
+.benefitCard:hover h3,
+.benefitCard:hover p {
+  color: #fff !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .benefitCard,
+  .steps li,
+  .typeCard {
+    transition: none;
+  }
+
+  .benefitCard:hover,
+  .steps li:hover,
+  .typeCard:hover {
+    transform: none;
+  }
 }

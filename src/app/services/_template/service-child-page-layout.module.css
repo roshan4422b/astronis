@@ -36,6 +36,10 @@
 }
 
 .pageContent :global(section[class*="benefits"]) :global([class*="benefitGrid"] > article),
+.pageContent :global(section[id="benefits"]) :global([class*="benefitGrid"] > article),
+.pageContent :global(section[class*="audience"]) :global([class*="audienceGrid"] > article),
+.pageContent :global(section[class*="stakeholders"]) :global([class*="stakeholderGrid"] > article),
+.pageContent :global(section[class*="consideration"]) :global([class*="considerationList"] > article),
 .pageContent :global(section[id="structure"]) :global([class*="taxPoints"] > li),
 .pageContent :global(section[class*="process"]) :global([class*="timeline"] > li),
 .pageContent :global(section[class*="requirements"]) :global([class*="requirementGrid"] > article),
@@ -45,6 +49,7 @@
 .testimonialGrid > figure,
 .pageContent :global(section[class*="testimonial"]) :global([class*="grid"] > figure),
 .pageContent :global(section[class*="insights"]) :global([class*="articleGrid"] > article),
+.pageContent :global(section[class*="resources"]) :global([class*="resourceGrid"] > a),
 .pageContent :global(section[class*="knowledge"]) :global([class*="resourceGrid"] > a),
 .pageContent :global(section[class*="experience"]) :global([class*="experienceGrid"] > article) {
   transition: transform .2s ease, border-color .2s ease, background-color .2s ease, box-shadow .2s ease;
@@ -266,6 +271,10 @@
 
 @media (hover: hover) and (pointer: fine) {
   .pageContent :global(section[class*="benefits"]) :global([class*="benefitGrid"] > article:hover),
+  .pageContent :global(section[id="benefits"]) :global([class*="benefitGrid"] > article:hover),
+  .pageContent :global(section[class*="audience"]) :global([class*="audienceGrid"] > article:hover),
+  .pageContent :global(section[class*="stakeholders"]) :global([class*="stakeholderGrid"] > article:hover),
+  .pageContent :global(section[class*="consideration"]) :global([class*="considerationList"] > article:hover),
   .pageContent :global(section[class*="process"]) :global([class*="timeline"] > li:hover),
   .pageContent :global(section[class*="requirements"]) :global([class*="requirementGrid"] > article:hover),
   .pageContent :global(section[class*="pricing"]) :global([class*="priceGrid"] > article:not([class*="customPrice"]):hover),
@@ -273,6 +282,7 @@
   .testimonialGrid > figure:hover,
   .pageContent :global(section[class*="testimonial"]) :global([class*="grid"] > figure:hover),
   .pageContent :global(section[class*="insights"]) :global([class*="articleGrid"] > article:hover),
+  .pageContent :global(section[class*="resources"]) :global([class*="resourceGrid"] > a:hover),
   .pageContent :global(section[class*="knowledge"]) :global([class*="resourceGrid"] > a:hover),
   .pageContent :global(section[class*="experience"]) :global([class*="experienceGrid"] > article:hover) {
     transform: translateY(-3px);
@@ -1133,12 +1143,17 @@
 
 .pageContent :global(section[class*="services"]) :global([class*="serviceCard"]:not([class*="serviceCards"])),
 .pageContent :global(section[class*="benefits"]) :global([class*="benefitGrid"] > article),
+.pageContent :global(section[id="benefits"]) :global([class*="benefitGrid"] > article),
+.pageContent :global(section[class*="audience"]) :global([class*="audienceGrid"] > article),
+.pageContent :global(section[class*="stakeholders"]) :global([class*="stakeholderGrid"] > article),
+.pageContent :global(section[class*="consideration"]) :global([class*="considerationList"] > article),
 .pageContent :global(section[class*="process"]) :global([class*="timeline"] > li),
 .pageContent :global(section[class*="requirements"]) :global([class*="requirementGrid"] > article),
 .pageContent :global(section[class*="pricing"]) :global([class*="priceGrid"] > article),
 .pageContent :global(section[class*="faq"]) :global([class*="faqList"] > details),
 .pageContent :global(section[class*="testimonial"]) :global([class*="testimonialGrid"] > figure),
 .pageContent :global(section[class*="insights"]) :global([class*="articleGrid"] > article),
+.pageContent :global(section[class*="resources"]) :global([class*="resourceGrid"] > a),
 .pageContent :global(section[class*="knowledge"]) :global([class*="resourceGrid"] > a),
 .pageContent :global(section[class*="experience"]) :global([class*="experienceGrid"] > article),
 .pageContent :global(section[id="structure"]) :global([class*="taxPoints"] > li),
@@ -1232,6 +1247,10 @@
 
 @media (hover: hover) and (pointer: fine) {
   .pageContent :global(section[class*="benefits"]) :global([class*="benefitGrid"] > article:hover),
+  .pageContent :global(section[id="benefits"]) :global([class*="benefitGrid"] > article:hover),
+  .pageContent :global(section[class*="audience"]) :global([class*="audienceGrid"] > article:hover),
+  .pageContent :global(section[class*="stakeholders"]) :global([class*="stakeholderGrid"] > article:hover),
+  .pageContent :global(section[class*="consideration"]) :global([class*="considerationList"] > article:hover),
   .pageContent :global(section[class*="process"]) :global([class*="timeline"] > li:hover),
   .pageContent :global(section[class*="requirements"]) :global([class*="requirementGrid"] > article:hover),
   .pageContent :global(section[class*="pricing"]) :global([class*="priceGrid"] > article:hover),
@@ -1239,6 +1258,7 @@
   .pageContent :global(section[class*="testimonial"]) :global([class*="testimonialGrid"] > figure:hover),
   .pageContent :global(section[class*="testimonial"]) :global([class*="grid"] > figure:hover),
   .pageContent :global(section[class*="insights"]) :global([class*="articleGrid"] > article:hover),
+  .pageContent :global(section[class*="resources"]) :global([class*="resourceGrid"] > a:hover),
   .pageContent :global(section[class*="knowledge"]) :global([class*="resourceGrid"] > a:hover),
   .pageContent :global(section[class*="experience"]) :global([class*="experienceGrid"] > article:hover),
   .pageContent :global(section[id="structure"]) :global([class*="taxPoints"] > li:hover),
@@ -1248,6 +1268,10 @@
   }
 
   .pageContent :global(section[class*="benefits"]) :global([class*="benefitGrid"] > article:hover *:not(svg):not(svg *):not([class*="icon"]):not([class*="Icon"])),
+  .pageContent :global(section[id="benefits"]) :global([class*="benefitGrid"] > article:hover *:not(svg):not(svg *):not([class*="icon"]):not([class*="Icon"])),
+  .pageContent :global(section[class*="audience"]) :global([class*="audienceGrid"] > article:hover *:not(svg):not(svg *):not([class*="icon"]):not([class*="Icon"])),
+  .pageContent :global(section[class*="stakeholders"]) :global([class*="stakeholderGrid"] > article:hover *:not(svg):not(svg *):not([class*="icon"]):not([class*="Icon"])),
+  .pageContent :global(section[class*="consideration"]) :global([class*="considerationList"] > article:hover *:not(svg):not(svg *):not([aria-hidden="true"])),
   .pageContent :global(section[class*="process"]) :global([class*="timeline"] > li:hover *:not(svg):not(svg *):not([class*="icon"]):not([class*="Icon"])),
   .pageContent :global(section[class*="requirements"]) :global([class*="requirementGrid"] > article:hover *:not(svg):not(svg *):not([class*="icon"]):not([class*="Icon"])),
   .pageContent :global(section[class*="pricing"]) :global([class*="priceGrid"] > article:hover *:not(svg):not(svg *):not([class*="icon"]):not([class*="Icon"]):not([class*="priceButton"])),
@@ -1255,6 +1279,7 @@
   .pageContent :global(section[class*="testimonial"]) :global([class*="testimonialGrid"] > figure:hover *:not(svg):not(svg *):not([class*="icon"]):not([class*="Icon"])),
   .pageContent :global(section[class*="testimonial"]) :global([class*="grid"] > figure:hover *:not(svg):not(svg *):not([class*="icon"]):not([class*="Icon"])),
   .pageContent :global(section[class*="insights"]) :global([class*="articleGrid"] > article:hover *:not(svg):not(svg *):not([class*="icon"]):not([class*="Icon"]):not(a)),
+  .pageContent :global(section[class*="resources"]) :global([class*="resourceGrid"] > a:hover *:not(svg):not(svg *):not([class*="icon"]):not([class*="Icon"]):not(a):not([class*="resourceAction"])),
   .pageContent :global(section[class*="knowledge"]) :global([class*="resourceGrid"] > a:hover *:not(svg):not(svg *):not([class*="icon"]):not([class*="Icon"]):not(a):not([class*="resourceAction"])),
   .pageContent :global(section[class*="experience"]) :global([class*="experienceGrid"] > article:hover *:not(svg):not(svg *):not([class*="icon"]):not([class*="Icon"]):not(a)),
   .pageContent :global(section[id="structure"]) :global([class*="taxPoints"] > li:hover *:not(svg):not(svg *):not([class*="icon"]):not([class*="Icon"])),
@@ -1343,12 +1368,14 @@
 
 @media (hover: hover) and (pointer: fine) {
   .pageContent :global(section[class*="benefits"]) :global([class*="benefitGrid"] > article:hover),
+  .pageContent :global(section[id="benefits"]) :global([class*="benefitGrid"] > article:hover),
   .pageContent :global(section[class*="process"]) :global([class*="timeline"] > li:hover),
   .pageContent :global(section[class*="requirements"]) :global([class*="requirementGrid"] > article:hover),
   .pageContent :global(section[class*="pricing"]) :global([class*="priceGrid"] > article:not([class*="customPrice"]):hover),
   .pageContent :global(section[class*="faq"]) :global([class*="faqList"] > details:hover),
   .pageContent :global(section[class*="testimonial"]) :global([class*="grid"] > figure:hover),
   .pageContent :global(section[class*="insights"]) :global([class*="articleGrid"] > article:hover),
+  .pageContent :global(section[class*="resources"]) :global([class*="resourceGrid"] > a:hover),
   .pageContent :global(section[class*="knowledge"]) :global([class*="resourceGrid"] > a:hover),
   .pageContent :global(section[class*="experience"]) :global([class*="experienceGrid"] > article:hover) {
     border-color: #0751db !important;
@@ -1358,20 +1385,26 @@
   }
 
   .pageContent :global(section[class*="benefits"]) :global([class*="benefitGrid"] > article:hover *:not(svg):not(svg *)),
+  .pageContent :global(section[id="benefits"]) :global([class*="benefitGrid"] > article:hover *:not(svg):not(svg *)),
   .pageContent :global(section[class*="process"]) :global([class*="timeline"] > li:hover *:not(svg):not(svg *)),
   .pageContent :global(section[class*="requirements"]) :global([class*="requirementGrid"] > article:hover *:not(svg):not(svg *)),
   .pageContent :global(section[class*="pricing"]) :global([class*="priceGrid"] > article:not([class*="customPrice"]):hover *:not(svg):not(svg *):not([class*="priceButton"])),
   .pageContent :global(section[class*="faq"]) :global([class*="faqList"] > details:hover *:not(svg):not(svg *)),
   .pageContent :global(section[class*="testimonial"]) :global([class*="grid"] > figure:hover *:not(svg):not(svg *)),
   .pageContent :global(section[class*="insights"]) :global([class*="articleGrid"] > article:hover *:not(svg):not(svg *):not(a)),
+  .pageContent :global(section[class*="resources"]) :global([class*="resourceGrid"] > a:hover *:not(svg):not(svg *)),
   .pageContent :global(section[class*="knowledge"]) :global([class*="resourceGrid"] > a:hover *:not(svg):not(svg *)),
   .pageContent :global(section[class*="experience"]) :global([class*="experienceGrid"] > article:hover *:not(svg):not(svg *):not(a)) {
     color: #fff !important;
   }
 
   .pageContent :global(section[class*="benefits"]) :global([class*="benefitGrid"] > article:hover > [class*="icon"] svg),
+  .pageContent :global(section[id="benefits"]) :global([class*="benefitGrid"] > article:hover > [class*="icon"] svg),
+  .pageContent :global(section[class*="audience"]) :global([class*="audienceGrid"] > article:hover > [class*="icon"] svg),
+  .pageContent :global(section[class*="stakeholders"]) :global([class*="stakeholderGrid"] > article:hover > [class*="icon"] svg),
   .pageContent :global(section[class*="process"]) :global([class*="timeline"] > li:hover [class*="stepIcon"] svg),
   .pageContent :global(section[class*="requirements"]) :global([class*="requirementGrid"] > article:hover [class*="requirementIcon"] svg),
+  .pageContent :global(section[class*="resources"]) :global([class*="resourceGrid"] > a:hover > [class*="icon"] svg),
   .pageContent :global(section[class*="knowledge"]) :global([class*="resourceGrid"] > a:hover > [class*="icon"] svg) {
     color: #0751db !important;
   }

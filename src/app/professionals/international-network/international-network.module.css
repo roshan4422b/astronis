@@ -15,3 +15,9 @@
 @media(max-width:380px){.desksGrid{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.heroNote,.regionsGrid>a{transition:none}.heroNote:hover,.regionsGrid>a:hover{transform:none}}
 .hero h1{margin-bottom:30px}.heroActions{margin-top:46px}
+.principles>div:hover{background:#0755a5}.principles>div:hover svg,.principles>div:hover strong,.principles>div:hover small{color:#fff!important}
+.supportGrid article{transition:transform .25s,border-color .25s,box-shadow .25s,background .25s}
+.supportGrid article:hover{border-color:#0755a5;background:#0755a5;box-shadow:0 13px 25px #0a396433}
+.supportGrid article>span{transition:background .25s,color .25s}
+.supportGrid article:hover>span{background:#ffffff1a;color:#fff}
+.supportGrid article:hover h3,.supportGrid article:hover p{color:#fff!important}

@@ -529,19 +529,26 @@
   color: #0a4c94;
   font-size: max(var(--font-size-min), 12px);
   font-weight: 700;
-  transition: transform .25s, background .25s, border-color .25s, box-shadow .25s;
+  transition: transform .25s, color .25s, background .25s, border-color .25s,
+    box-shadow .25s;
 }
 
-.expertiseGrid a:hover {
+.expertiseGrid a:is(:hover, :focus-visible) {
   transform: translateY(-5px);
-  background: #eaf3fe;
-  border-color: #9fc4e9;
-  box-shadow: 0 11px 22px #0a39641a;
+  background: #0755a5;
+  border-color: #0755a5;
+  box-shadow: 0 11px 22px #0a396433;
+  color: #fff;
 }
 
 .expertiseGrid svg {
   width: 32px;
   height: 32px;
+  transition: color .25s;
+}
+
+.expertiseGrid a:is(:hover, :focus-visible) svg {
+  color: #fff;
 }
 
 .professionalHeading {
@@ -765,12 +772,29 @@
   border-radius: 8px;
   background: var(--panel);
   text-align: center;
+  transition: transform .25s, color .25s, background .25s, border-color .25s,
+    box-shadow .25s;
+}
+
+.regulatorsGrid article:hover {
+  transform: translateY(-5px);
+  border-color: #0755a5;
+  background: #0755a5;
+  box-shadow: 0 11px 22px #0a396433;
+  color: #fff;
 }
 
 .regulatorsGrid svg {
   width: 30px;
   height: 30px;
   color: #0b4e9f;
+  transition: color .25s;
+}
+
+.regulatorsGrid article:hover svg,
+.regulatorsGrid article:hover h3,
+.regulatorsGrid article:hover p {
+  color: #fff !important;
 }
 
 .regulatorsGrid h3 {
@@ -854,6 +878,12 @@
   margin: 10px 0;
   font-size: max(var(--font-size-min), clamp(31px, 3vw, 43px));
   line-height: 1.1;
+}
+
+.standards h2,
+.standards p,
+.standards li {
+  color: #fff !important;
 }
 
 .standards p {
@@ -1189,7 +1219,27 @@
 @media (prefers-reduced-motion: reduce) {
   .personCard,
   .personImage img,
-  .personCard > div > a svg {
+  .personCard > div > a svg,
+  .expertiseGrid a,
+  .expertiseGrid svg,
+  .regulatorsGrid article,
+  .regulatorsGrid svg {
     transition: none;
+  }
+
+  .expertiseGrid a:hover,
+  .expertiseGrid a:focus-visible,
+  .regulatorsGrid article:hover {
+    transform: none;
+  }
+}
+
+@media (min-width: 761px) {
+  :global(#main-content) .heroInner > .heroNote {
+    top: 50% !important;
+    right: 0;
+    bottom: auto !important;
+    margin-top: 0 !important;
+    transform: translateY(-50%) !important;
   }
 }
