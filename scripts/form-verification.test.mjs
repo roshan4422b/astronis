@@ -466,9 +466,9 @@ test("matches homepage email OTP verification while server-validating the final 
   assert.match(form, /api\/professional-application\/captcha-config/);
   assert.match(form, /setCaptchaResetKey\(\(current\) => current \+ 1\)/);
   assert.doesNotMatch(form, /captchaPerRequest|sendOtpEndpoint=|verifyOtpEndpoint=/);
-  assert.match(form, /await requestCaptchaToken\(\)/);
-  assert.match(form, /getFormVerification\(form, captchaToken\)/);
-  assert.match(form, /result\.retryable && attempt === 0/);
+  assert.doesNotMatch(form, /await requestCaptchaToken\(\)|captchaRequest|onCaptchaRequestReady/);
+  assert.match(form, /getFormVerification\(form\)/);
+  assert.doesNotMatch(form, /requestCaptchaToken/);
   assert.match(captchaConfigRoute, /testMode: isTurnstileTestMode\(\)/);
   assert.match(contactForm, /<EmailOtpVerification captchaOptional \/>/);
   assert.doesNotMatch(contactForm, /captchaTestModeCheck|captchaTestModeWidget/);

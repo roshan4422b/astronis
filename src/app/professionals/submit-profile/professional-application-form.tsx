@@ -1,12 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import countryTelephoneData from "country-telephone-data";
 import Icon from "@/app/_components/icon";
 import EmailOtpVerification from "@/app/_components/email-otp-verification";
-import { getEmailVerification, getFormVerification } from "@/lib/form-verification.client";
+import { getFormVerification } from "@/lib/form-verification.client";
 import {
   applicantDeclaration, applicationSteps, backgrounds, categories, countries, engagementOptions, experienceBands,
   hierarchiesFor, indianStates, countrySubdivisionOptions, isSeniorReview, positionsFor, positionDisplayLabel,
@@ -92,7 +92,6 @@ export default function ProfessionalApplicationForm({
   const [status, setStatus] = useState("");
   const [captchaResetKey, setCaptchaResetKey] = useState(0);
   const [captchaTestMode, setCaptchaTestMode] = useState<boolean>();
-  const captchaRequest = useRef<(() => Promise<string>) | null>(null);
   const [successReference, setSuccessReference] = useState("");
   const [preferredCountryInput, setPreferredCountryInput] = useState("");
   const [marketCountryInput, setMarketCountryInput] = useState("");
@@ -124,10 +123,6 @@ export default function ProfessionalApplicationForm({
     : contactCitiesByCountry[answers.contactCountry];
   const contactCityNeedsState = answers.contactCountry === "India" && !answers.contactState;
   const contactCityValue = answers.contactCity === "__other__" ? answers.otherContactCity : answers.contactCity;
-  const setCaptchaRequester = useCallback((requestToken: (() => Promise<string>) | null) => {
-    captchaRequest.current = requestToken;
-  }, []);
-
   useEffect(() => {
     let active = true;
     void fetch("/api/professional-application/captcha-config", { cache: "no-store" })
@@ -485,7 +480,8 @@ export default function ProfessionalApplicationForm({
     data.set("cv", file);
     if (profilePhoto) data.set("profilePhoto", profilePhoto);
     try {
-      const verification = getEmailVerification(form);
+      const verification = getFormVerification(form);
+      data.set("captchaToken", verification.captchaToken);
       data.set("emailVerificationToken", verification.emailVerificationToken);
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "Verify your email address before submitting.");
@@ -493,22 +489,8 @@ export default function ProfessionalApplicationForm({
     }
     setSubmitting(true); setStatus("");
     try {
-      const requestCaptchaToken = captchaRequest.current;
-      if (!requestCaptchaToken) {
-        throw new Error("Security verification is still loading. Please retry.");
-      }
-      let response: Response | null = null;
-      let result: { message?: string; applicationReference?: string; retryable?: boolean } = {};
-      for (let attempt = 0; attempt < 2; attempt += 1) {
-        const captchaToken = await requestCaptchaToken();
-        const verification = getFormVerification(form, captchaToken);
-        data.set("captchaToken", verification.captchaToken);
-        response = await fetch("/api/professional-application", { method: "POST", body: data });
-        result = await response.json() as typeof result;
-        if (!response.ok && result.retryable && attempt === 0) continue;
-        break;
-      }
-      if (!response) throw new Error("The application could not be submitted. Please retry.");
+      const response = await fetch("/api/professional-application", { method: "POST", body: data });
+      const result = await response.json() as { message?: string; applicationReference?: string; retryable?: boolean };
       if (!response.ok) {
         setCaptchaResetKey((current) => current + 1);
         setStatus(result.message || "We couldn't submit your application. Please review it and try again.");
@@ -598,7 +580,6 @@ export default function ProfessionalApplicationForm({
             captchaTestMode={captchaTestMode}
             captchaTestModeWidget
             resetKey={captchaResetKey}
-            onCaptchaRequestReady={setCaptchaRequester}
           />
         </div>}
 
