@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { services } from "@/data/services";
+import { scheduleMeetingCategories } from "@/data/schedule-meeting-options";
 import { consumeFormVerification, verificationFailure } from "@/lib/form-verification.server";
 import { isSameOriginRequest } from "@/lib/request-origin";
 import { readRequestText } from "@/lib/request-body.server";
@@ -83,7 +83,7 @@ export async function POST(request: Request) {
     return error("Please review the form and try again.");
   }
 
-  const data = parseScheduleMeetingData(raw, new Set(services.map((service) => service.title)));
+  const data = parseScheduleMeetingData(raw, scheduleMeetingCategories);
   const idempotencyKey = String(raw.idempotencyKey || "").trim();
   if (!data || !validIdempotencyKey(idempotencyKey)) return error("Please review the meeting details and try again.");
   if (raw.consent !== true || raw.enquiryAgreementAccepted !== "yes" ||
@@ -134,6 +134,7 @@ export async function POST(request: Request) {
         email: data.email,
         phone: data.phone,
         organisation: data.organisation,
+        required_category: data.category,
         service: data.service,
         team: data.team,
         turnover: data.turnover,

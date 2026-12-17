@@ -1,4 +1,4 @@
-import { services } from "@/data/services";
+import { scheduleMeetingCategories } from "@/data/schedule-meeting-options";
 import { consumeFormVerification, verificationFailure } from "@/lib/form-verification.server";
 import { isSameOriginRequest } from "@/lib/request-origin";
 import { readRequestText } from "@/lib/request-body.server";
@@ -25,7 +25,7 @@ export async function POST(request: Request) {
     return error("Please review the form and try again.");
   }
 
-  const data = parseScheduleMeetingData(raw, new Set(services.map((service) => service.title)));
+  const data = parseScheduleMeetingData(raw, scheduleMeetingCategories);
   if (!data) return error("Please review the meeting details and try again.");
   if (raw.consent !== true || raw.enquiryAgreementAccepted !== "yes" ||
       raw.enquiryAgreementId !== "enquiry-communication-consultation-consent") {
