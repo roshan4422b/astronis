@@ -229,8 +229,10 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
         <div className={styles.actions}>{step === 1 ? <><button className={styles.textButton} onClick={close}>Cancel</button><button className={styles.primary} disabled={!validDetails} onClick={() => { setStep(2); setMessage(""); }}>Continue to Date & Time <span>→</span></button></> : step === 2 ? <><button className={styles.textButton} onClick={() => editStep(1)}>← Back to Your Details</button><button className={styles.primary} disabled={!date || !time || !mode} onClick={() => { setStep(3); setMessage(""); }}>Continue to Review <span>→</span></button></> : <><button className={styles.textButton} onClick={() => editStep(2)}>← Back to Meeting</button><button
   type="button"
   className={styles.primary}
-  disabled={busy || (!captchaToken && !paymentConfig?.captchaTestMode)}
-  onClick={startPayment}
+  disabled={busy || !captchaToken}
+  onClick={() => {
+    window.location.href = "https://rzp.io/rzp/5Dxl1eTg";
+  }}
 >
   Proceed to Payment
 </button></>}</div>
