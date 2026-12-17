@@ -515,6 +515,22 @@
   align-items: center;
   gap: 12px;
   min-width: 0;
+  padding: 8px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+
+.highlightGrid article:hover {
+  transform: translateY(-2px);
+  border-color: #0751db;
+  background: #0751db;
+  box-shadow: 0 8px 18px #0751db24;
+}
+
+.highlightGrid article:hover h2,
+.highlightGrid article:hover p {
+  color: #fff;
 }
 
 .highlightGrid .icon {
@@ -993,10 +1009,15 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .highlightGrid article,
   .benefitCards article,
   .benefitCardsStacked article,
   .structureNoImage .structurePoints li {
     transition: none;
+  }
+
+  .highlightGrid article:hover {
+    transform: none;
   }
 
   .benefitCards article:hover,

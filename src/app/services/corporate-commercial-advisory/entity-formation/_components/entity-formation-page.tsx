@@ -92,6 +92,12 @@ export default function EntityFormationPage({ data }: { data: EntityFormationPag
         ["FAQs", "faqs"],
       ];
   if (data.audiences) navItems.splice(1, 0, ["Services", "services"], ["Who We Assist", "audience"]);
+      if (data.structureSections) {
+        const structureIndex = navItems.findIndex(([, id]) => id === "structure");
+        if (structureIndex >= 0) {
+          navItems.splice(structureIndex + 1, 0, ["Regulatory details", "structure-details"]);
+        }
+      }
   const showPricing = data.showPricing !== false;
   if (!showPricing) {
     const pricingIndex = navItems.findIndex(([, id]) => id === "fees");
@@ -145,6 +151,7 @@ export default function EntityFormationPage({ data }: { data: EntityFormationPag
     ?? parentService?.canonicalSlug;
   const heroImage = data.heroImage ?? getServiceChildHeroImage(data.slug, heroServiceSlug) ?? data.image;
   const compactHeroPage = ["gst-refunds", "payment-systems", "posh-advisory"].includes(data.slug);
+  const showOverviewImage = data.showImageOverview && !data.hideIntroImage;
 
   return (
     <div className={styles.page}>
@@ -200,8 +207,8 @@ export default function EntityFormationPage({ data }: { data: EntityFormationPag
 
       {data.showIntro !== false && <PageSectionLayout variant="full-width">
         <section className={styles.intro} id={data.showImageOverview ? "overview" : undefined}>
-        <div className={`container ${styles.introGrid} ${data.showImageOverview ? styles.imageOverview : ""} ${!data.showImageOverview ? styles.introWithoutPanel : ""}`}>
-          {data.showImageOverview && <figure className={styles.overviewImage}>
+        <div className={`container ${styles.introGrid} ${showOverviewImage ? styles.imageOverview : ""} ${!showOverviewImage ? styles.introWithoutPanel : ""}`}>
+          {showOverviewImage && <figure className={styles.overviewImage}>
             <Image src={data.image} alt={data.imageAlt} fill sizes="(max-width: 850px) 100vw, 42vw" />
             <figcaption>{data.shortTitle}<br /><strong>Clarity for what comes next.</strong></figcaption>
           </figure>}
@@ -334,7 +341,7 @@ export default function EntityFormationPage({ data }: { data: EntityFormationPag
         </section>
 
       {data.structureSections && (
-          <section className={styles.structuringDetails} id="structure">
+          <section className={styles.structuringDetails} id="structure-details">
           <div className={`container ${styles.structuringDetailsGrid}`}>
             {data.structureSections.map((section) => (
               <article className={`${styles.structuringDetail} ${section.image ? styles.structuringDetailWithImage : ""}`} key={section.title}>

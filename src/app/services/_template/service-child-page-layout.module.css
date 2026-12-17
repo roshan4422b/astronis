@@ -1398,6 +1398,11 @@
     color: #fff !important;
   }
 
+  .pageContent :global(section[class*="audience"]) :global([class*="audienceGrid"] > article:hover > [class*="icon"]) {
+    background: #eaf2fc !important;
+    color: #0751db !important;
+  }
+
   .pageContent :global(section[class*="benefits"]) :global([class*="benefitGrid"] > article:hover > [class*="icon"] svg),
   .pageContent :global(section[id="benefits"]) :global([class*="benefitGrid"] > article:hover > [class*="icon"] svg),
   .pageContent :global(section[class*="audience"]) :global([class*="audienceGrid"] > article:hover > [class*="icon"] svg),

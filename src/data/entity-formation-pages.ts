@@ -123,6 +123,7 @@ export type EntityFormationPageData = {
   heroNoteTitle?: string;
   heroNoteDescription?: string;
   showImageOverview?: boolean;
+  hideIntroImage?: boolean;
   overviewPanelEyebrow?: string;
   overviewPanelTitle?: string;
   overviewPanelDescription?: string;

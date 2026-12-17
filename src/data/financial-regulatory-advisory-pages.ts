@@ -26,6 +26,15 @@ const sharedSettings = {
   priceNote: null,
 } satisfies Partial<EntityFormationPageData>;
 
+const nbfcSettings = {
+  ...sharedSettings,
+  categoryTitle: "Banking & Financial Services",
+  categoryHref:
+    "/services/banking-insolvency-restructuring-advisory#banking-and-financial-services",
+  serviceTitle: "Banking, Insolvency & Restructuring Advisory",
+  serviceHref: "/services/banking-insolvency-restructuring-advisory",
+} satisfies Partial<EntityFormationPageData>;
+
 export const financialRegulatoryAdvisoryPages: EntityFormationPageData[] = [
   {
     ...sharedSettings,
@@ -359,5 +368,385 @@ export const financialRegulatoryAdvisoryPages: EntityFormationPageData[] = [
     finalDescription:
       "Tell us about your product, technology, data or financial-sector partnership to plan a focused advisory discussion.",
     finalAction: "Request a Consultation",
+  },
+  {
+    ...nbfcSettings,
+    slug: "nbfc-formation-licensing-advisory",
+    hideIntroImage: true,
+    title: "NBFC Formation / Licensing Advisory",
+    shortTitle: "NBFC Formation",
+    heroEyebrow: "BANKING & FINANCIAL SERVICES · NBFC FORMATION",
+    heroStatement: "Establishing financial institutions. Navigating RBI licensing.",
+    heroPrimaryAction: "Explore NBFC support",
+    heroPrimaryHref: "#services",
+    description:
+      "Support for founders, investors and businesses assessing an NBFC structure, regulatory classification and the registration pathway relevant to their proposed financial activities.",
+    introduction:
+      "NBFC formation involves more than incorporating an entity. The business model, activities, ownership, management, funding plans and customer journey can affect regulatory classification and eligibility. Requirements and application steps vary by category and current RBI directions, so the pathway should be confirmed before committing to a structure or launch plan.",
+    introHeading: "Plan an NBFC around its regulatory and commercial purpose",
+    audienceDescription:
+      "Support for promoters, investors and teams assessing the structure and operating responsibilities of a non-banking financial business.",
+    image: "/images/services/banking-nbfc-and-financial-services-advisory.webp",
+    heroImage: "/images/services/banking-nbfc-and-financial-services-advisory.webp",
+    imageAlt: "Financial services team reviewing an NBFC formation plan",
+    overviewPanelEyebrow: "FORMATION & LICENSING",
+    overviewPanelTitle: "Understand the regulatory route before you build.",
+    overviewPanelDescription:
+      "Connect the proposed activity, entity structure and operating plan with the relevant registration and readiness questions.",
+    basicPrice: "Scope-based",
+    comprehensivePrice: "Scope-based",
+    servicesHeading: "From eligibility assessment to operational readiness",
+    servicesDescription:
+      "Focused support for NBFC promoters and businesses planning a regulated lending or financial-services activity.",
+    benefitsHeading: "Build a considered foundation for an NBFC",
+    comparisonHeading: "Key questions when planning an NBFC",
+    comparisonDescription:
+      "This is an initial planning framework, not a determination of eligibility. Classification and regulatory requirements depend on the proposed activities and current rules.",
+    comparisonNote:
+      "Confirm registration pathways and requirements against the proposed activities and current RBI directions before taking action.",
+    comparisonHeaders: [
+      "Consideration",
+      "Business model",
+      "Regulatory pathway",
+      "Planning focus",
+    ],
+    comparisonFocusIndex: null,
+    comparison: [
+      ["Activities", "Products, customers, lending or other financial services", "Whether the activity falls within an applicable regulated perimeter", "Describe the complete customer and funds journey"],
+      ["Entity and ownership", "Proposed company, group structure and control", "Eligibility, ownership and management requirements as applicable", "Review structure and key persons before filing"],
+      ["Funding and capital", "Sources of funds and planned scale of operations", "Applicable capital and financial criteria for the relevant category", "Assess feasibility against current requirements"],
+      ["Operating readiness", "People, systems, policies and service providers", "Governance, reporting and operating conditions that may apply", "Assign owners and prepare supporting records"],
+    ],
+    structureEyebrow: "NBFC FORMATION & RBI REGISTRATION",
+    structureHeading: "Plan the entity, licence pathway and operating model together",
+    structurePoints: [
+      ["compass", "Activity and classification", "Map the proposed services, customer journey and funds flow before assessing the relevant NBFC category."],
+      ["building", "Entity and ownership", "Review the proposed company, group structure, control and management arrangements against applicable requirements."],
+      ["document", "Application readiness", "Organise business information, supporting records and governance materials for the relevant process."],
+      ["shield", "Post-registration planning", "Prepare for applicable policies, reporting, compliance ownership and conditions after registration."],
+    ],
+    benefits: [
+      ["search", "Clearer eligibility assessment", "Identify the main questions about activities, classification and registration before investing in the application process."],
+      ["scale", "Practical structuring", "Consider entity, ownership, funding and operating plans as part of one formation discussion."],
+      ["document", "Better-prepared submissions", "Organise business plans, records and supporting materials around the applicable pathway."],
+      ["shield", "Governance from the outset", "Plan accountable owners, policies, controls and board oversight appropriate to the activity."],
+      ["calendar", "Operational readiness", "Connect registration planning with reporting, compliance calendars and ongoing responsibilities."],
+      ["network", "Coordinated stakeholder input", "Bring promoters, finance, legal, compliance and operations teams into a structured workstream."],
+    ],
+    highlights: [
+      ["search", "Eligibility assessment", "Review activities, ownership and regulatory classification."],
+      ["document", "Licensing pathway", "Map relevant registrations and supporting submissions."],
+      ["shield", "Governance planning", "Prepare policies, controls and accountable owners."],
+      ["calendar", "Post-registration readiness", "Plan ongoing reporting and compliance responsibilities."],
+    ],
+    audiences: [
+      ["person", "NBFC promoters and founders", "Teams assessing a proposed lending or financial-services business and its regulatory route."],
+      ["chart", "Investors and business groups", "Stakeholders considering investment, ownership or a new regulated business line."],
+      ["building", "Existing financial businesses", "Businesses reviewing whether a new activity or operating model changes regulatory requirements."],
+      ["people", "Management and compliance teams", "Teams preparing governance, policies, records and operational responsibilities."],
+    ],
+    services: [
+      ["search", "Business model and eligibility review", "Assess proposed activities, customer journeys, funds flows and initial eligibility questions."],
+      ["scale", "NBFC classification and regulatory perimeter", "Review the relevant category and regulatory pathway based on the business facts and current directions."],
+      ["building", "Entity, ownership and management planning", "Coordinate structural considerations and information relevant to promoters, ownership and key management."],
+      ["document", "RBI registration application support", "Help organise business plans, declarations and supporting materials for the agreed application scope."],
+      ["shield", "Governance and policy preparation", "Plan applicable governance, risk, KYC, customer-protection and compliance frameworks."],
+      ["chart", "Capital and financial readiness", "Identify financial information and capital-related questions relevant to the proposed category."],
+      ["calendar", "Post-registration compliance planning", "Prepare a practical view of reporting, policy ownership and ongoing obligations."],
+      ["network", "Change, acquisition and expansion review", "Assess regulatory questions arising from ownership, control, business or operating-model changes."],
+    ],
+    structureSections: [
+      {
+        eyebrow: "REGULATORY PATHWAY",
+        title: "Confirm the route for the proposed activity",
+        description:
+          "The applicable registration and conditions depend on what the business will do, how it will operate and the entity involved.",
+        image: "/images/services/banking-nbfc-and-financial-services-advisory.webp",
+        imageAlt: "Advisors discussing NBFC classification and licensing",
+        items: [
+          "Document products, customers, funds flow and proposed lending activity",
+          "Review the entity, ownership, management and group structure",
+          "Assess the relevant NBFC category and current registration criteria",
+          "Identify supporting information, declarations and authority touchpoints",
+          "Confirm regulatory applicability against current directions before filing",
+        ],
+      },
+      {
+        eyebrow: "APPLICATION TO OPERATIONS",
+        title: "Prepare for the responsibilities that follow registration",
+        description:
+          "A registration plan is more useful when it also considers the people, policies and records needed to operate.",
+        image: "/corporate-regulatory-hero.png",
+        imageAlt: "Financial services team planning operational readiness",
+        items: [
+          "Set governance, risk and compliance ownership",
+          "Prepare policies and operational controls appropriate to the activity",
+          "Organise customer, lending, data and service-provider processes",
+          "Establish reporting calendars and record-keeping responsibilities",
+          "Plan for future inspections, queries and material business changes",
+        ],
+      },
+    ],
+    processHeading: "From feasibility review to operating readiness",
+    processDescription:
+      "A staged review helps promoters make informed decisions before and after the registration process.",
+    process: [
+      ["Understand the proposed business", "Review products, customers, funding, entity structure and intended operating model."],
+      ["Assess classification and eligibility", "Identify the regulatory perimeter and the questions that determine the relevant pathway."],
+      ["Plan structure and readiness", "Review ownership, management, financial information, policies and operational dependencies."],
+      ["Prepare the application workstream", "Organise supporting documents, business information and responsibilities for the agreed scope."],
+      ["Coordinate responses and implementation", "Support follow-up requirements and connect the plan with internal owners and operating controls."],
+      ["Establish ongoing compliance", "Map applicable reporting, governance, policy review and change-monitoring responsibilities."],
+    ],
+    documentsHeading: "Information to prepare for an NBFC review",
+    documentsDescription:
+      "The exact records depend on the proposed category, business model and current application requirements. These items can help begin a scoped discussion.",
+    documents: [
+      "Business plan, products, customer segments and operating model",
+      "Entity incorporation and constitutional records, if already available",
+      "Ownership, group structure, beneficial ownership and management details",
+      "Funding plan, financial statements and relevant projections",
+      "Customer journey, lending process and funds-flow diagrams",
+      "Draft policies for governance, KYC, customer protection and risk",
+      "Technology, outsourcing and service-provider arrangements",
+      "Existing registrations, regulatory correspondence or prior assessments",
+    ],
+    requirementsHeading: "Key formation workstreams",
+    requirementsEyebrow: "PLANNING CHECKPOINTS",
+    requirements: [
+      ["search", "Business model and classification", "Scope and facts confirmed at the initial review"],
+      ["building", "Entity and ownership readiness", "Reviewed against the proposed structure and applicable criteria"],
+      ["document", "Application preparation", "Planned around the relevant filing scope and supporting records"],
+      ["calendar", "Ongoing compliance plan", "Set according to the category, activity and current requirements"],
+    ],
+    faqs: [
+      ["Does every lending business need to register as an NBFC?", "The answer depends on the activity, entity and applicable statutory framework. The proposed business model should be assessed before launch or structuring decisions."],
+      ["What is reviewed before an NBFC registration application?", "A review commonly considers activities, customer and funds journeys, ownership, management, funding, financial information and operating readiness. The exact requirements depend on the relevant category and current directions."],
+      ["Can you help plan the NBFC company structure?", "We can scope a review of the proposed entity, ownership and management arrangements alongside the regulatory pathway. Any recommendation depends on the business facts and applicable rules."],
+      ["How long does NBFC registration take?", "Timing depends on the application route, completeness of materials and authority review. A realistic sequence can be discussed once the scope and dependencies are understood."],
+      ["What happens after registration?", "Applicable responsibilities may include governance, policies, reporting, customer-related controls and ongoing regulatory compliance. These should be mapped to the entity's activities and current requirements."],
+      ["Can an existing company add NBFC activities?", "A material change in activity may raise regulatory, structural and approval questions. The proposed change should be assessed before implementation."],
+    ],
+    faqDescription:
+      "Initial answers to common NBFC formation questions. Eligibility and process depend on the proposed activities, entity and current regulatory requirements.",
+    insights: [
+      ["NBFC Formation: Questions to Assess Before Applying", "", "NBFC Formation"],
+      ["Understanding NBFC Classification and Registration Pathways", "", "RBI Regulation"],
+      ["Preparing Governance for a Regulated Lending Business", "", "Governance"],
+    ],
+    resources: [
+      ["GUIDE", "NBFC formation planning overview", "document"],
+      ["CHECKLIST", "NBFC registration readiness", "file"],
+      ["RESOURCE", "Governance and policy preparation", "shield"],
+      ["UPDATES", "RBI regulatory updates", "calendar"],
+    ],
+    resourcesDescription:
+      "Explore practical starting points for NBFC formation, registration readiness and governance planning.",
+    insightImages: [
+      "/images/services/banking-nbfc-and-financial-services-advisory.webp",
+      "/corporate-regulatory-hero.png",
+      "/Part-18 .png",
+    ],
+    relatedPages: [
+      ["NBFC Compliance", "/services/banking-insolvency-restructuring-advisory/banking-and-financial-services/nbfc-compliance"],
+      ["RBI Regulatory Advisory", "/services/banking-insolvency-restructuring-advisory/banking-and-financial-services/rbi-regulatory"],
+      ["Banking Advisory", "/services/banking-insolvency-restructuring-advisory/banking-and-financial-services/banking-advisory"],
+      ["FinTech Regulatory Advisory", "/services/banking-insolvency-restructuring-advisory/banking-and-financial-services/fintech-regulatory-advisory"],
+    ],
+    finalHeading: "Planning to establish or register an NBFC?",
+    finalDescription:
+      "Discuss your proposed activities, structure and regulatory questions to scope a considered next step.",
+    finalAction: "Request an NBFC Consultation",
+    serviceCardsBlueHover: true,
+  },
+  {
+    ...nbfcSettings,
+    slug: "nbfc-compliance",
+    hideIntroImage: true,
+    title: "NBFC Compliance",
+    shortTitle: "NBFC Compliance",
+    heroEyebrow: "BANKING & FINANCIAL SERVICES · NBFC COMPLIANCE",
+    heroStatement: "Strengthening regulatory governance. Managing RBI obligations.",
+    heroPrimaryAction: "Explore compliance support",
+    heroPrimaryHref: "#services",
+    description:
+      "Ongoing advisory for NBFCs and their teams on regulatory obligations, governance, reporting, customer protection and readiness for supervisory engagement.",
+    introduction:
+      "NBFC compliance depends on the entity's category, layer, activities, scale and applicable directions. A practical programme connects regulatory requirements with accountable owners, policies, reporting calendars, customer processes and evidence. Applicability should be checked against current rules and the facts of each entity.",
+    introHeading: "Translate RBI obligations into clear operating controls",
+    audienceDescription:
+      "Support for NBFCs and the teams responsible for governance, reporting, customer safeguards and regulatory readiness.",
+    image: "/images/services/banking-nbfc-and-financial-services-advisory.webp",
+    heroImage: "/images/services/banking-nbfc-and-financial-services-advisory.webp",
+    imageAlt: "Financial services team reviewing NBFC compliance records",
+    overviewPanelEyebrow: "ONGOING COMPLIANCE",
+    overviewPanelTitle: "Turn obligations into clear operating routines.",
+    overviewPanelDescription:
+      "Connect regulatory mapping, governance, reporting and evidence with the teams responsible for day-to-day compliance.",
+    basicPrice: "Scope-based",
+    comprehensivePrice: "Scope-based",
+    servicesHeading: "Practical support across the NBFC compliance cycle",
+    servicesDescription:
+      "Support shaped around the entity's activities, applicable regulatory category and internal compliance arrangements.",
+    benefitsHeading: "Make compliance clear, owned and reviewable",
+    comparisonHeading: "A connected view of NBFC compliance",
+    comparisonDescription:
+      "Obligations vary across entities and activities. Use this overview to structure a review, not as a substitute for confirming applicable requirements.",
+    comparisonNote:
+      "Review applicability against the entity's current category, activities and applicable directions; this overview is not a compliance determination.",
+    comparisonHeaders: [
+      "Workstream",
+      "Typical focus",
+      "Records and controls",
+      "Review outcome",
+    ],
+    comparisonFocusIndex: null,
+    comparison: [
+      ["Governance", "Board oversight, policies and accountability", "Minutes, policy approvals and responsibility records", "Clear owners and review cycles"],
+      ["Prudential matters", "Applicable capital, asset classification and exposure controls", "Financial statements, calculations and supporting returns", "Gaps and monitoring actions identified"],
+      ["Reporting", "Returns, filings and regulatory communications", "Compliance calendar, submissions and reconciliations", "Timely and traceable reporting process"],
+      ["Customer and operations", "KYC, fair practices, complaints and outsourcing", "Customer records, process controls and service-provider oversight", "Practical control and evidence improvements"],
+    ],
+    structureEyebrow: "NBFC COMPLIANCE FRAMEWORK",
+    structureHeading: "Bring governance, reporting and operations into one view",
+    structurePoints: [
+      ["shield", "Obligation mapping", "Confirm requirements against the NBFC's category, activities and current regulatory directions."],
+      ["people", "Accountable ownership", "Assign clear responsibility across the board, management, compliance and operating teams."],
+      ["calendar", "Reporting and review", "Coordinate recurring returns, internal review cycles, records and escalation routes."],
+      ["search", "Supervisory readiness", "Maintain organised evidence and a considered process for queries, inspections and remediation."],
+    ],
+    benefits: [
+      ["compass", "Clear regulatory priorities", "Focus review efforts on obligations relevant to the entity's category and activities."],
+      ["calendar", "Structured reporting", "Organise recurring filings, reconciliations, due dates and accountable owners."],
+      ["building", "Stronger governance", "Connect board oversight, policy review, control ownership and records."],
+      ["shield", "Practical operating controls", "Translate applicable requirements into processes that teams can follow and evidence."],
+      ["people", "Customer-focused compliance", "Review onboarding, fair practices, disclosures, complaints and related responsibilities."],
+      ["search", "Supervisory preparedness", "Support a clear approach to information requests, inspections and remediation actions."],
+    ],
+    highlights: [
+      ["calendar", "Compliance calendars", "Coordinate recurring returns, filings and internal reviews."],
+      ["shield", "Governance controls", "Connect policies, owners and operational evidence."],
+      ["people", "Customer safeguards", "Review KYC, fair practices and complaint handling."],
+      ["search", "Inspection readiness", "Organise records and response responsibilities."],
+    ],
+    audiences: [
+      ["building", "Existing NBFCs and HFCs", "Regulated entities reviewing recurring obligations, governance or operational changes."],
+      ["people", "Compliance and legal teams", "Teams coordinating filings, internal controls, policies and regulatory correspondence."],
+      ["scale", "Boards and management", "Decision-makers strengthening oversight, reporting and accountability."],
+      ["network", "Lenders and service partners", "Stakeholders reviewing outsourcing, digital-lending or other operating arrangements."],
+    ],
+    services: [
+      ["search", "Regulatory obligation mapping", "Review the entity's category, activities and current directions to identify relevant obligations."],
+      ["calendar", "Returns, filings and reporting", "Coordinate calendars, supporting records, reconciliations and submission responsibilities."],
+      ["building", "Governance and board support", "Review governance routines, policy ownership, records and escalation arrangements."],
+      ["shield", "KYC, AML and customer protection", "Assess onboarding, monitoring, disclosures, complaints and related operating controls."],
+      ["scale", "Prudential and financial compliance", "Review applicable capital, asset classification, provisioning, exposure and related reporting processes."],
+      ["document", "Policies and compliance evidence", "Organise policy review, control documentation, registers and evidence of implementation."],
+      ["people", "Outsourcing and digital-lending review", "Assess responsibilities and oversight across relevant service providers and lending arrangements."],
+      ["search", "Inspection and remediation support", "Prepare information, coordinate responses and track agreed corrective actions."],
+    ],
+    structureSections: [
+      {
+        eyebrow: "OBLIGATIONS & GOVERNANCE",
+        title: "Build a compliance framework around the entity",
+        description:
+          "A usable framework links applicable requirements with the people, processes and records that support them.",
+        image: "/images/services/banking-nbfc-and-financial-services-advisory.webp",
+        imageAlt: "NBFC compliance team reviewing governance and reporting",
+        items: [
+          "Confirm category, layer and activity-specific requirements",
+          "Maintain a compliance inventory with owners and review dates",
+          "Connect policies, board oversight and operating controls",
+          "Coordinate periodic returns and supporting reconciliations",
+          "Retain records that demonstrate review and implementation",
+        ],
+      },
+      {
+        eyebrow: "SUPERVISORY READINESS",
+        title: "Prepare for queries, inspections and business change",
+        description:
+          "Readiness depends on organised information and a clear process for reviewing, approving and responding.",
+        image: "/corporate-regulatory-hero.png",
+        imageAlt: "Advisors preparing a regulatory response plan",
+        items: [
+          "Organise key policies, registers, returns and decision records",
+          "Assign response owners and escalation responsibilities",
+          "Track observations, remediation actions and completion evidence",
+          "Review changes to products, ownership, partners and operations",
+          "Confirm applicability of updated directions before changing controls",
+        ],
+      },
+    ],
+    processHeading: "A practical cycle for ongoing NBFC compliance",
+    processDescription:
+      "The review can be scoped as a periodic health check, a specific workstream or ongoing advisory support.",
+    process: [
+      ["Understand the entity", "Review category, activities, operating model, governance and existing compliance arrangements."],
+      ["Map applicable obligations", "Identify relevant requirements and confirm their applicability against current directions."],
+      ["Review controls and evidence", "Assess policies, owners, calendars, records, customer processes and reporting routines."],
+      ["Prioritise gaps and actions", "Agree practical remediation steps, dependencies, accountable teams and target dates."],
+      ["Support implementation", "Coordinate policy, process, reporting or response work within the agreed scope."],
+      ["Monitor and refresh", "Review regulatory changes, business developments, recurring obligations and control effectiveness."],
+    ],
+    documentsHeading: "Records that support an NBFC compliance review",
+    documentsDescription:
+      "The review scope determines which records are relevant. The following items are common starting points and may be refined after an initial discussion.",
+    documents: [
+      "Certificate of incorporation and current constitutional records",
+      "NBFC registration details, category and relevant regulatory correspondence",
+      "Board and committee minutes, governance policies and responsibility matrices",
+      "Compliance calendars, returns, filings and reconciliation records",
+      "Financial statements and relevant prudential calculations",
+      "KYC, customer-protection, grievance and operational policies",
+      "Outsourcing, digital-lending, technology and service-provider agreements",
+      "Inspection records, observations, remediation plans and closure evidence",
+    ],
+    requirementsHeading: "Core compliance review areas",
+    requirementsEyebrow: "TYPICAL WORKSTREAMS",
+    requirements: [
+      ["calendar", "Returns and regulatory reporting", "Scope depends on the entity and applicable reporting requirements"],
+      ["shield", "Governance and policy review", "Prioritised against the entity's current framework and activities"],
+      ["people", "Customer and operational controls", "Reviewed against relevant products, channels and service arrangements"],
+      ["search", "Inspection and remediation", "Planned according to the matter, records and response timeline"],
+    ],
+    faqs: [
+      ["What does NBFC compliance advisory cover?", "It may cover regulatory obligation mapping, reporting, governance, policies, customer-related controls, outsourcing, inspection readiness and remediation. The scope depends on the entity and applicable requirements."],
+      ["Do all NBFCs have the same compliance obligations?", "No. Requirements can vary by category, layer, activity, scale and current directions. Applicability should be confirmed for each entity."],
+      ["Can you help with regulatory returns and reporting calendars?", "Support can include organising recurring requirements, owners, due dates and supporting records, subject to the entity's reporting obligations and agreed scope."],
+      ["Can an NBFC get help preparing for an inspection or RBI query?", "Yes. Support may include organising information, coordinating response responsibilities and tracking remediation, based on the request and facts."],
+      ["How often should an NBFC review its compliance framework?", "The review cadence depends on the entity, regulatory changes and business activity. Periodic reviews and change-triggered checks can help keep responsibilities current."],
+      ["Can you review digital-lending or outsourcing arrangements?", "A review can assess roles, oversight, agreements, customer processes and applicable directions for the particular arrangement."],
+    ],
+    faqDescription:
+      "Common questions about ongoing NBFC compliance. Requirements and support should be scoped to the entity's activities and current regulatory position.",
+    insights: [
+      ["NBFC Compliance: Governance and Reporting Considerations", "", "NBFC Compliance"],
+      ["Preparing for an RBI Inspection or Supervisory Query", "", "Supervisory Readiness"],
+      ["Building a Practical Compliance Calendar", "", "Governance"],
+    ],
+    resources: [
+      ["CALENDAR", "NBFC compliance calendar overview", "calendar"],
+      ["CHECKLIST", "NBFC governance review checklist", "shield"],
+      ["GUIDE", "Inspection readiness and response planning", "document"],
+      ["RESOURCE", "KYC and customer-protection controls", "people"],
+    ],
+    resourcesDescription:
+      "Explore practical references for NBFC reporting, governance, inspection readiness and customer-related controls.",
+    insightImages: [
+      "/corporate-regulatory-hero.png",
+      "/images/services/banking-nbfc-and-financial-services-advisory.webp",
+      "/Part-18 .png",
+    ],
+    relatedPages: [
+      ["NBFC Formation / Licensing Advisory", "/services/banking-insolvency-restructuring-advisory/banking-and-financial-services/nbfc-formation-licensing-advisory"],
+      ["RBI Regulatory Advisory", "/services/banking-insolvency-restructuring-advisory/banking-and-financial-services/rbi-regulatory"],
+      ["Banking Advisory", "/services/banking-insolvency-restructuring-advisory/banking-and-financial-services/banking-advisory"],
+      ["FinTech Regulatory Advisory", "/services/banking-insolvency-restructuring-advisory/banking-and-financial-services/fintech-regulatory-advisory"],
+    ],
+    finalHeading: "Strengthen your NBFC compliance framework",
+    finalDescription:
+      "Discuss your entity's regulatory priorities, reporting needs or supervisory matter to plan a focused next step.",
+    finalAction: "Request Compliance Support",
+    serviceCardsBlueHover: true,
   },
 ];

@@ -282,23 +282,32 @@
 }
 
 .documentList {
-  border-top: 1px solid #dfe7f0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
 }
 
 .documentItem {
-  display: grid;
-  grid-template-columns: 42px minmax(0, 1fr);
-  gap: 14px;
-  padding: 21px 0;
-  border-bottom: 1px solid #dfe7f0;
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid #dfe7f0;
+  border-radius: 4px;
+  background: #fff;
+  box-shadow: 0 6px 18px rgb(6 30 59 / 5%);
+  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
 }
 
-.documentItem > span {
-  padding-top: 3px;
-  color: #0751db;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 1px;
+.documentItem:hover {
+  transform: translateY(-3px);
+  border-color: #0751db;
+  background: #0751db;
+  color: #fff;
+  box-shadow: 0 12px 24px rgb(7 81 219 / 22%);
+}
+
+.documentItem:hover h3,
+.documentItem:hover p {
+  color: #fff;
 }
 
 .documentItem h3,
@@ -457,10 +466,28 @@
   padding: 25px;
 }
 
+.relatedCard:hover,
+.relatedCard:focus-visible {
+  transform: translateY(-3px);
+  border-color: #0751db;
+  background: #0751db;
+  color: #fff;
+  box-shadow: 0 12px 24px rgb(7 81 219 / 22%);
+}
+
 .relatedCard > span:first-child {
   margin-bottom: 15px;
   color: #0a2949;
   font: 400 20px/1.3 Georgia, serif;
+}
+
+.relatedCard:hover > span:first-child,
+.relatedCard:hover p,
+.relatedCard:hover .relatedArrow,
+.relatedCard:focus-visible > span:first-child,
+.relatedCard:focus-visible p,
+.relatedCard:focus-visible .relatedArrow {
+  color: #fff;
 }
 
 .relatedArrow {
@@ -538,16 +565,19 @@
   .bankingServices :global([class*="serviceCard"]:hover) h3,
   .bankingServices :global([class*="serviceCard"]:hover) p,
   .bankingServices :global([class*="serviceCard"]:focus-visible) h3,
-  .bankingServices :global([class*="serviceCard"]:focus-visible) p,
+  .bankingServices :global([class*="serviceCard"]:focus-visible) p {
+    color: #fff !important;
+  }
+
   .bankingServices :global([class*="serviceCard"]:hover) .cardIcon,
   .bankingServices :global([class*="serviceCard"]:focus-visible) .cardIcon {
-    color: #fff !important;
+    color: var(--banking-hover-blue) !important;
   }
 
   .bankingServices :global([class*="serviceCard"]:hover) .cardIcon svg,
   .bankingServices :global([class*="serviceCard"]:focus-visible) .cardIcon svg {
-    color: #fff !important;
-    stroke: #fff !important;
+    color: var(--banking-hover-blue) !important;
+    stroke: var(--banking-hover-blue) !important;
   }
 }
 
@@ -634,14 +664,25 @@
   .resourceCard {
     min-height: 205px;
   }
+
+  .documentList {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .infoCard,
   .frameworkCard,
+  .documentItem,
   .resourceCard,
   .relatedCard,
   .consultationButton {
     transition: none;
+  }
+
+  .documentItem:hover,
+  .relatedCard:hover,
+  .relatedCard:focus-visible {
+    transform: none;
   }
 }
