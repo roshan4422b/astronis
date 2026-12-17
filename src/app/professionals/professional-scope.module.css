@@ -153,3 +153,34 @@
     grid-template-columns: 1fr;
   }
 }
+
+.scope :global([class*="__sectionHeading"]:has(> p)),
+.scope :global([class*="__sectionHeading"]:has(> div > p)) {
+  display: flex !important;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.scope :global([class*="__sectionHeading"] > p),
+.scope :global([class*="__sectionHeading"] > div > p) {
+  display: none !important;
+}
+
+.scope :global(:is(
+  [class*="__finalCta"],
+  [class*="__ctaSection"],
+  [class*="__footerCta"]
+)) h2 {
+  font-size: clamp(26px, 2.5vw, 40px) !important;
+  line-height: 1.15;
+}
+
+.scope :global(:is(
+  [class*="__finalCta"],
+  [class*="__ctaSection"],
+  [class*="__footerCta"]
+)) p {
+  font-size: clamp(16px, 1.15vw, 18px) !important;
+  line-height: 1.55;
+}

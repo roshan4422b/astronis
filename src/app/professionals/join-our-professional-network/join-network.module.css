@@ -34,6 +34,7 @@
   color:#fff!important;
 }
 .processGrid li:hover>span { background:#dcecff; color:#0d4b90; }
+.processGrid aside > h3,
 .processGrid aside > p { color:#fff!important; }
 @media(prefers-reduced-motion:reduce) {
   .benefitStrip>div,
