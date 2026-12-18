@@ -137,8 +137,8 @@
 .finalCta { position: relative; padding: 24px 0; color: #fff; background: #071f45 url("/hero_section.png") center 55% / cover no-repeat; }
 .finalCta::before { position: absolute; inset: 0; content: ""; background: linear-gradient(90deg, #071b3ff5 0%, #0a2859e8 62%, #071b3f70); }
 .ctaInner { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.ctaInner h2 { color: #fff; font-size: max(var(--font-size-min), 22px); }
-.ctaInner p { max-width: 650px; margin-top: 6px; color: #e1eaf4; font-size: max(var(--font-size-min), 12px); line-height: 1.4; }
+.ctaInner h2 { color: #fff; font-size: clamp(30px, 3.2vw, 46px); line-height: 1.08; }
+.ctaInner p { max-width: 650px; margin-top: 8px; color: #e1eaf4; font-size: clamp(16px, 1.2vw, 19px); line-height: 1.5; }
 .ctaActions { display: flex; flex: none; gap: 7px; }
 
 @media (max-width: 1050px) {
@@ -300,7 +300,7 @@
 .enquirySection { padding: 44px 0; color: #fff; background: linear-gradient(125deg, #102f4d, #06182c); }
 .enquiryGrid { display: grid; grid-template-columns: .95fr 1.05fr; align-items: start; gap: clamp(28px, 5vw, 72px); }
 .enquiryCopy h2 { color: #fff; font-size: max(var(--font-size-min), clamp(28px, 3vw, 40px)); line-height: 1.1; }
-.enquiryImage { position: relative; height: 185px; overflow: hidden; margin-top: 14px; }
+.enquiryImage { position: relative; height: clamp(250px, 28vw, 410px); overflow: hidden; margin-top: 14px; }
 .enquiryImage img { object-fit: cover; }
 .enquiryCopy > a { display: flex; align-items: center; gap: 10px; padding-block: 8px; color: #fff; font-size: max(var(--font-size-min), 14px); overflow-wrap: anywhere; }
 .enquiryCopy > a svg { width: 18px; height: 18px; flex: none; color: #e5c28a; }
