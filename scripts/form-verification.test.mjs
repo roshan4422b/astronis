@@ -425,7 +425,7 @@ test("keeps Turnstile optional and hides the unverified display-only widget", as
   }
   const legacyMeetingRoute = await readFile(new URL("../src/app/api/schedule-meeting/route.ts", import.meta.url), "utf8");
   assert.match(legacyMeetingRoute, /consumeFormVerification\(/);
-  assert.match(legacyMeetingRoute, /from\("cms_enquiries"\)/);
+  assert.match(legacyMeetingRoute, /\.from\("cms_enquiries"\)/);
   assert.match(legacyMeetingRoute, /form_type: "Schedule Meeting"/);
 });
 
@@ -532,11 +532,11 @@ test("validates Schedule Meeting proofs server-side before its direct hosted pay
   assert.match(hostedPaymentRoute, /raw\.enquiryAgreementAccepted !== "yes"/);
   assert.match(hostedPaymentRoute, /paymentPageUrl: config\.paymentPageUrl/);
   assert.doesNotMatch(hostedPaymentRoute, /createRazorpayOrder|createSupabaseServiceClient|cms_meeting_bookings/);
-  assert.match(modal, /fetch\("\/api\/schedule-meeting\/hosted-payment"/);
+  assert.match(modal, /fetch\("\/api\/schedule-meeting"/);
   assert.doesNotMatch(modal, /api\/schedule-meeting\/order|api\/schedule-meeting\/verify|loadRazorpayCheckout|window\.Razorpay/);
   assert.match(modal, /getFormVerification\(dialog\.current!\)/);
   assert.match(modal, /window\.location\.assign\(paymentPageUrl\)/);
-  assert.match(modal, /result\.paymentPageUrl !== paymentPageUrl/);
+  assert.match(modal, /result\.success !== true/);
   assert.doesNotMatch(modal, /if \(!config\.configured \|\| !config\.paymentPageUrl\) setMessage/);
   assert.match(orderRoute, /createRazorpayOrder\(config/);
   assert.match(verifyRoute, /verifyRazorpayCheckoutSignature\(/);
