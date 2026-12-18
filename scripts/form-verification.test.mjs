@@ -529,7 +529,9 @@ test("validates Schedule Meeting proofs server-side before its direct hosted pay
   assert.doesNotMatch(hostedPaymentRoute, /createRazorpayOrder|createSupabaseServiceClient|cms_meeting_bookings/);
   assert.match(modal, /fetch\("\/api\/schedule-meeting"/);
   assert.doesNotMatch(modal, /api\/schedule-meeting\/order|api\/schedule-meeting\/verify|loadRazorpayCheckout|window\.Razorpay/);
-  assert.match(modal, /getFormVerification\(dialog\.current!\)/);
+  assert.match(modal, /captchaRequester\.current/);
+  assert.match(modal, /getFormVerification\(dialog\.current!, freshCaptchaToken\)/);
+  assert.match(modal, /captchaPerRequest/);
   assert.match(modal, /window\.location\.assign\(paymentPageUrl\)/);
   assert.match(modal, /result\.success !== true/);
   assert.doesNotMatch(modal, /if \(!config\.configured \|\| !config\.paymentPageUrl\) setMessage/);
