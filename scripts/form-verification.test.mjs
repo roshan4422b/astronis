@@ -424,8 +424,9 @@ test("keeps Turnstile optional and hides the unverified display-only widget", as
     assert.match(route, /verificationFailure\(/);
   }
   const legacyMeetingRoute = await readFile(new URL("../src/app/api/schedule-meeting/route.ts", import.meta.url), "utf8");
-  assert.match(legacyMeetingRoute, /status: 410/);
-  assert.match(legacyMeetingRoute, /require verified online payment/);
+  assert.match(legacyMeetingRoute, /consumeFormVerification\(/);
+  assert.match(legacyMeetingRoute, /from\("cms_enquiries"\)/);
+  assert.match(legacyMeetingRoute, /form_type: "Schedule Meeting"/);
 });
 
 test("refreshes an expired application CAPTCHA while preserving server-side verification and email proof", async () => {

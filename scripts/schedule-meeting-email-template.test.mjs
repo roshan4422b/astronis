@@ -146,8 +146,8 @@ test("sends both notifications once for a verified booking and excludes payment 
   assert.equal(sent.length, 2);
   assert.deepEqual(sent[0].to, ["astronisglobal@gmail.com", "advisory@astronisglobal.com"]);
   assert.deepEqual(sent[1].to, [record.email]);
-  assert.match(sent[0].subject, /New confirmed meeting booking/);
-  assert.match(sent[1].subject, /Meeting Booking Confirmation/);
+  assert.equal(sent[0].subject, "New Schedule Meeting Request Received – Astronis Global");
+  assert.equal(sent[1].subject, "Schedule Meeting Request – Astronis Global");
   for (const message of sent) {
     assert.match(message.html, /Confirmed \(payment verified\)/);
     assert.match(message.text, /Consultation fee: ₹500\.00 \(INR\)/);

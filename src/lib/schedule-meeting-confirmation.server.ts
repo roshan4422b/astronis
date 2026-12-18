@@ -1,6 +1,6 @@
 import "server-only";
 
-import { Resend } from "resend";
+import { sendMailtrapTransactionalEmail } from "@/lib/form-verification.server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { MeetingBookingRow } from "@/lib/schedule-meeting-payment.server";
 import {
@@ -18,10 +18,8 @@ export async function sendMeetingConfirmationEmail(
     return;
   }
 
-  const apiKey = process.env.RESEND_API_KEY?.trim();
-  const from = process.env.RESEND_FROM_EMAIL?.trim();
-  if (!apiKey || !from) {
-    console.error("[schedule-meeting] Booking emails skipped: Resend is not configured.");
+  if (!process.env.MAILTRAP_API_KEY?.trim() || !process.env.MAILTRAP_FROM_EMAIL?.trim()) {
+    console.error("[schedule-meeting] Booking emails skipped: Mailtrap is not configured.");
     for (const column of ["confirmation_email_status", "internal_notification_status"] as const) {
       const { error } = await supabase.from("cms_meeting_bookings")
         .update({ [column]: "skipped" })
@@ -35,13 +33,14 @@ export async function sendMeetingConfirmationEmail(
     return;
   }
 
-  const resend = new Resend(apiKey);
+  const from = process.env.MAILTRAP_FROM_EMAIL.trim();
   await deliverMeetingConfirmationEmails(supabase, booking, paymentId, {
     from,
     sendEmail: async (message) => {
-      const { idempotencyKey, ...email } = message;
-      const result = await resend.emails.send(email, { idempotencyKey });
-      if (result.error) throw new Error(result.error.message);
+      const { idempotencyKey: _idempotencyKey, ...email } = message;
+      for (const recipient of email.to) {
+        await sendMailtrapTransactionalEmail(recipient, email.subject, email.text, [], email.html);
+      }
     },
   });
 }
