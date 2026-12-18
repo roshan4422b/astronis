@@ -608,7 +608,7 @@ export default function ProfessionalApplicationForm({
               if (verified) setStatus("");
             }}
             resetCaptchaOnSubmit={false}
-            captchaOptional
+            captchaPerRequest
             captchaTestModeCheck
             captchaTestMode={captchaTestMode}
             captchaTestModeWidget

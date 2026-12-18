@@ -462,12 +462,14 @@ test("refreshes an expired application CAPTCHA while preserving server-side veri
   assert.match(verification, /result\.retryable && attempt === 0/);
   assert.match(verificationServer, /TURNSTILE_SECRET_KEY\)\?\.trim\(\)/);
   assert.match(verificationServer, /expectedHostnames: \[\.\.\.hostnames\]/);
+  assert.match(verificationServer, /astronisglobal\.com/);
+  assert.match(verificationServer, /www\.astronisglobal\.com/);
   assert.match(verification, /setCaptchaReset\(\(current\) => current \+ 1\)/);
-  assert.match(form, /captchaOptional/);
+  assert.match(form, /captchaPerRequest/);
   assert.match(form, /captchaTestModeCheck/);
   assert.match(form, /captchaTestModeWidget/);
   assert.match(form, /api\/professional-application\/captcha-config/);
-  assert.doesNotMatch(form, /captchaPerRequest|sendOtpEndpoint=|verifyOtpEndpoint=/);
+  assert.doesNotMatch(form, /captchaOptional|sendOtpEndpoint=|verifyOtpEndpoint=/);
   assert.match(form, /onCaptchaRequestReady=\{handleCaptchaRequestReady\}/);
   assert.match(form, /resetCaptchaOnSubmit=\{false\}/);
   assert.match(form, /captchaRequest\.current\?\.\(\)/);
