@@ -486,6 +486,13 @@ test("keeps the Professional Application email-OTP-only with a static CAPTCHA im
   assert.doesNotMatch(applicationRoute, /consumeFormVerification|captchaToken|verifyTurnstile/);
 });
 
+test("renders readable UTF-8 punctuation in the Professional Application form", async () => {
+  const form = await readFile(new URL("../src/app/professionals/submit-profile/professional-application-form.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(form, /Ã|Â|â‚¬/);
+  assert.match(form, /\{item\.code\} · \{item\.label\}/);
+  assert.match(form, /\{selectedExperience\?\.code\} · \{selectedExperience\?\.label\}/);
+});
+
 test("uses labelled Cloudflare test-mode CAPTCHA placeholders for Schedule Meeting outside Production", async () => {
   const [modal, emailVerification, paymentConfigRoute, verificationServer] = await Promise.all([
     readFile(new URL("../src/app/_components/schedule-meeting-modal.tsx", import.meta.url), "utf8"),
