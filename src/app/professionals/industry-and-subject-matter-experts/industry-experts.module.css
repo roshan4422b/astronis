@@ -14,9 +14,8 @@
 .page section:not(.hero) { padding-top: 40px; padding-bottom: 20px; }
 .wrap, .heroInner { width: min(1400px, calc(100% - 72px)); margin-inline: auto; }
 .eyebrow { display: block; color: #b17d06; font-size: max(var(--font-size-min), 10px); font-weight: 700; letter-spacing: 1.4px; text-transform: uppercase; }
-.sectionHeading { display: grid; grid-template-columns: minmax(0, 1fr) minmax(180px, .72fr) auto; align-items: end; gap: 20px; margin-bottom: 12px; }
+.sectionHeading { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 20px; margin-bottom: 12px; }
 .sectionHeading h2 { margin-top: 3px; color: #102d57; font-size: max(var(--font-size-min), clamp(27px, 2.3vw, 34px)); line-height: 1.1; }
-.sectionHeading > p { color: #53667e; font-size: max(var(--font-size-min), 15px); line-height: 1.4; }
 .sectionHeading > a { display: inline-flex; align-items: center; gap: 5px; color: #0755a5; font-size: max(var(--font-size-min), 15px); font-weight: 700; white-space: nowrap; }
 .sectionHeading > a:hover { color: #a77508; }
 .sectionHeading > a svg { width: 13px; height: 13px; }
@@ -70,7 +69,6 @@
 .clearFilters { margin-top: 8px; padding: 5px 9px; border: 1px solid #b9cadc; border-radius: 3px; color: #173d68; background: #fff; font-size: max(var(--font-size-min), 10px); cursor: pointer; }
 
 .featuredSection { padding: 14px 0 22px; }
-.featuredSection .sectionHeading > p { max-width: 390px; }
 .featuredGrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 .featuredCard { min-width: 0; overflow: hidden; border: 1px solid #dfe7f0; border-radius: 5px; background: #fff; box-shadow: 0 2px 7px #0b2b4e0c; }
 .featuredImage { position: relative; display: block; height: 142px; overflow: hidden; background: #e5edf5; }
@@ -149,7 +147,6 @@
   .filters .searchInput { grid-column: 1 / -1; }
   .filters .searchButton { grid-column: 3; }
   .sectionHeading { grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 7px 12px; }
-  .sectionHeading > p { grid-column: 1 / -1; grid-row: 2; }
   .sectionHeading > a { max-width: 120px; grid-column: 2; grid-row: 1; font-size: max(var(--font-size-min), 13px); text-align: right; white-space: normal; }
   .professionalHeading { display: flex; align-items: center; }
   .industryGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
