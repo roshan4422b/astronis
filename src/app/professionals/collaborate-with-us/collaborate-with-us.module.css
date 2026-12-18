@@ -253,16 +253,16 @@
   padding: 14px;
 }
 
-.featureCard h2 {
-  color: #fff;
+.page .featureCard h2 {
+  color: #fff !important;
   font-size: max(var(--font-size-min), clamp(21px, 2.3vw, 29px));
   line-height: 1.05;
 }
 
-.featureCard p {
+.page .featureCard p {
   max-width: 300px;
   margin-top: 4px;
-  color: rgb(255 255 255 / 88%);
+  color: rgb(255 255 255 / 88%) !important;
   font-size: max(var(--font-size-min), 13px);
   line-height: 1.4;
 }

@@ -297,7 +297,7 @@
 .enquiryGrid { display: grid; grid-template-columns: .95fr 1.05fr; align-items: start; gap: clamp(28px, 5vw, 72px); }
 .enquiryCopy .eyebrow { color: #e5c28a; }
 .enquiryCopy h2 { color: #fff; font-size: max(var(--font-size-min), clamp(28px, 3vw, 40px)); line-height: 1.1; }
-.enquiryImage { position: relative; height: 185px; overflow: hidden; margin-top: 14px; }
+.enquiryImage { position: relative; height: clamp(250px, 28vw, 410px); overflow: hidden; margin-top: 14px; }
 .enquiryImage img { object-fit: cover; }
 .enquiryCopy > a { display: flex; align-items: center; gap: 10px; padding-block: 8px; color: #fff; font-size: max(var(--font-size-min), 14px); overflow-wrap: anywhere; }
 .enquiryCopy > a svg { width: 18px; height: 18px; flex: none; color: #e5c28a; }
