@@ -125,6 +125,7 @@ body:has([data-text-size="plus-two"]) .site-header .mega-menu[class*="services-m
   > input[autocomplete="name"],
   > input[autocomplete="email"],
   > input[autocomplete="tel"],
+  > div input[type="tel"],
   > input[autocomplete="organization"],
   > input[type="email"],
   > input[type="tel"],

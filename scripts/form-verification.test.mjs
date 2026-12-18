@@ -2,11 +2,25 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { getSupabaseQueryErrorDiagnostics } from "../src/lib/supabase/query-diagnostics.ts";
+import { formatPhoneNumber, splitPhoneNumber } from "../src/lib/phone-number.ts";
 
 process.env.UPSTASH_REDIS_REST_URL = "https://redis.test";
 process.env.UPSTASH_REDIS_REST_TOKEN = "test-token";
 process.env.EMAIL_OTP_SECRET = "test-only-signing-secret-with-at-least-32-characters";
 process.env.TURNSTILE_SECRET_KEY = "test-turnstile-secret";
+
+test("keeps country calling codes attached to phone numbers", () => {
+  assert.deepEqual(splitPhoneNumber("98765 43210", "+91"), {
+    dialCode: "+91",
+    nationalNumber: "98765 43210",
+  });
+  assert.deepEqual(splitPhoneNumber("+44 (0)20 1234", "+91"), {
+    dialCode: "+44",
+    nationalNumber: "20 1234",
+  });
+  assert.equal(formatPhoneNumber({ dialCode: "+1", nationalNumber: " 202 555 0184 " }), "+1 202 555 0184");
+  assert.equal(formatPhoneNumber({ dialCode: "+91", nationalNumber: "" }), "");
+});
 
 test("classifies Supabase booking lookup failures without logging provider messages", () => {
   assert.deepEqual(getSupabaseQueryErrorDiagnostics("42P01"), {

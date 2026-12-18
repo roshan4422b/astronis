@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import Icon from "../_components/icon";
+import CountryCodePhoneField from "@/app/_components/country-code-phone-field";
 import EnquiryAgreementCheckbox, { enquiryAgreementMessage } from "../_components/enquiry-agreement-checkbox";
 import EmailOtpVerification from "../_components/email-otp-verification";
 import styles from "./professional-collaboration.module.css";
@@ -102,7 +103,7 @@ export default function CollaborationForm() {
       <label><span>Name *</span><input name="name" autoComplete="name" placeholder="Your full name" required minLength={2} maxLength={100} /></label>
       <label><span>Organisation / Firm *</span><input name="company" autoComplete="organization" placeholder="Company / firm name" required maxLength={160} /></label>
       <label><span>Email *</span><input name="email" type="email" autoComplete="email" placeholder="you@company.com" required maxLength={180} /></label>
-      <label><span>Phone *</span><input name="phone" type="tel" autoComplete="tel" placeholder="Your phone number" required minLength={7} maxLength={25} /></label>
+      <label><span>Phone *</span><CountryCodePhoneField name="phone" placeholder="Enter your phone number" required minLength={7} maxLength={25} /></label>
       <ProfessionalLocationFields />
       <label><span>Professional Type *</span><select name="professionalType" required defaultValue=""><option value="" disabled>Select</option>{professionalTypes.map(type => <option key={type}>{type}</option>)}</select></label>
       <label className={styles.wideField}><span>Practice Area / Expertise *</span><select name="service" required defaultValue=""><option value="" disabled>Select</option>{practices.map(practice => <option key={practice}>{practice}</option>)}</select></label>

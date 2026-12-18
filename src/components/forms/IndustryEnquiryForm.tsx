@@ -171,7 +171,7 @@ export default function IndustryEnquiryForm({ defaultIndustry = "" }: { defaultI
         <div className={styles.grid}>
           <FormInput id="industry-full-name" label="Full Name *" value={form.fullName} onChange={(event) => updateField("fullName", event.target.value)} error={errors.fullName} autoComplete="name" placeholder="Your full name" />
           <FormInput id="industry-business-email" label="Business Email *" type="email" value={form.businessEmail} onChange={(event) => updateField("businessEmail", event.target.value)} error={errors.businessEmail} autoComplete="email" placeholder="you@company.com" />
-          <PhoneInput id="industry-phone" label="Phone / WhatsApp *" value={form.phone} onChange={(event) => updateField("phone", event.target.value)} error={errors.phone} placeholder="+91 98765 43210" />
+          <PhoneInput id="industry-phone" label="Phone / WhatsApp *" value={form.phone} onChange={(phone) => updateField("phone", phone)} error={errors.phone} placeholder="Enter your phone number" />
           <FormInput id="industry-company" label="Company / Organisation *" value={form.company} onChange={(event) => updateField("company", event.target.value)} error={errors.company} autoComplete="organization" placeholder="Your organisation" />
           <FormInput id="industry-designation" label="Designation" value={form.designation} onChange={(event) => updateField("designation", event.target.value)} autoComplete="organization-title" placeholder="Role / Title" />
           <FormSelect id="industry-contact" label="Preferred Contact Method" value={form.preferredContact} onChange={(event) => updateField("preferredContact", event.target.value)} options={contactOptions} />
