@@ -1,11 +1,20 @@
+import Link from "next/link";
 import Image from "../_components/asset-image";
-import { TextLink } from "../_components/ui";
+import Icon from "../_components/icon";
 import styles from "./professionals-page.module.css";
 
 export const founderRole = "Founder / Managing Partner / Global Head";
 
 export function isFounderRole(role: string) {
   return role === founderRole;
+}
+
+export function getProfessionalLocation(state: unknown, country: unknown, fallback = "") {
+  const location = [state, country]
+    .filter((value): value is string => typeof value === "string" && Boolean(value.trim()))
+    .map((value) => value.trim())
+    .join(", ");
+  return location || fallback.trim();
 }
 
 export type ProfessionalRecord = {
@@ -167,10 +176,10 @@ export default function Leadership({
           <div className={variant === "premium" ? styles.personBody : undefined}>
             <h3>{p.name}</h3>
             <span className={`${variant === "premium" ? styles.role : "eyebrow"} ${isFounderRole(p.role) ? styles.founderRole : ""}`}>{p.role}</span>
-            {p.location && <small className={styles.professionalLocation}>{p.location}</small>}
+            {p.location && <small className={styles.professionalLocation}><Icon name="pin" />{p.location}</small>}
             <p>{variant === "premium" ? p.description || p.expertise : p.expertise}</p>
             {variant === "premium" && <span className={styles.expertise}>{p.expertise}</span>}
-            <TextLink href={"/professionals/" + p.slug}>View Profile</TextLink>
+            <Link className="profile-card-action" href={"/professionals/" + p.slug}>View Profile <Icon name="arrow" /></Link>
           </div>
         </article>
       ))}

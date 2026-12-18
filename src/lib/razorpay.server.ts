@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { getRazorpayConfigReadiness, getRazorpayPaymentPageUrl } from "@/lib/razorpay-config";
 
 export type RazorpayConfig = {
   keyId: string;
@@ -31,11 +32,10 @@ export class RazorpayConfigurationError extends Error {
   }
 }
 
+const CONSULTATION_FEE_SUBUNITS = 50_000;
+
 function configuredAmount() {
-  const raw = process.env.RAZORPAY_CONSULTATION_FEE_SUBUNITS || "100000";
-  const amount = Number(raw);
-  if (!Number.isSafeInteger(amount) || amount < 100 || amount > 2_147_483_647) throw new RazorpayConfigurationError();
-  return amount;
+  return CONSULTATION_FEE_SUBUNITS;
 }
 
 function configuredCurrency() {
@@ -50,24 +50,46 @@ function configuredCurrency() {
 }
 
 export function getPublicRazorpayConfig() {
-  const mode = (process.env.RAZORPAY_MODE || "test").trim().toLowerCase();
-  const keyId = process.env.RAZORPAY_KEY_ID?.trim() || "";
-  const keySecret = process.env.RAZORPAY_KEY_SECRET?.trim() || "";
-  const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET?.trim() || "";
-  const expectedPrefix = mode === "test"
-    ? "rzp_test_"
-    : mode === "live" && process.env.RAZORPAY_LIVE_PAYMENTS_ENABLED === "true"
-      ? "rzp_live_"
-      : "";
+  const readinessInput = getRazorpayConfigReadinessInput();
+  const readiness = getRazorpayConfigReadiness(readinessInput);
+  const rawPaymentPageUrl = process.env.RAZORPAY_PAYMENT_PAGE_URL;
+  const paymentPageUrl = getRazorpayPaymentPageUrl(rawPaymentPageUrl, {
+    nodeEnv: process.env.NODE_ENV,
+    vercelEnv: process.env.VERCEL_ENV,
+  });
+  if (rawPaymentPageUrl?.trim() && !paymentPageUrl) {
+    console.warn("[schedule-meeting] Razorpay hosted payment URL was rejected", {
+      configured: true,
+      validForEnvironment: false,
+    });
+  }
   const amount = configuredAmount();
   const currency = configuredCurrency();
-  const configured = Boolean(expectedPrefix && keyId.startsWith(expectedPrefix) && keySecret && webhookSecret);
 
   return {
     amount,
     currency,
-    keyId: configured ? keyId : null,
-    configured,
+    keyId: readiness.configured ? readinessInput.keyId || null : null,
+    paymentPageUrl,
+    configured: readiness.configured || Boolean(paymentPageUrl),
+  };
+}
+
+export function getRazorpayConfigReadinessDiagnostics() {
+  return getRazorpayConfigReadiness(getRazorpayConfigReadinessInput());
+}
+
+function getRazorpayConfigReadinessInput() {
+  const mode = process.env.RAZORPAY_MODE?.trim().toLowerCase() || "";
+  const keyId = process.env.RAZORPAY_KEY_ID?.trim() || "";
+  const keySecret = process.env.RAZORPAY_KEY_SECRET?.trim() || "";
+  const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET?.trim() || "";
+  return {
+    mode,
+    livePaymentsEnabled: process.env.RAZORPAY_LIVE_PAYMENTS_ENABLED,
+    keyId,
+    keySecret,
+    webhookSecret,
   };
 }
 

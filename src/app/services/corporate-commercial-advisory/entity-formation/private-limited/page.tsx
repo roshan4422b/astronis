@@ -3,7 +3,6 @@ import Link from "next/link";
 import Image from "@/app/_components/asset-image";
 import Icon from "@/app/_components/icon";
 import { corporateArticles } from "@/content/corporate-articles";
-import { getServiceChildHeroImage } from "@/data/services";
 import PageSectionLayout from "../_components/page-section-layout";
 import PageSectionNav from "../_components/page-section-nav";
 import ServiceChildTestimonial from "../../../_template/service-child-testimonial";
@@ -142,8 +141,8 @@ export default function PrivateLimitedCompanyPage() {
     <div className={styles.page} data-text-size="plus-two">
       <section className={`${styles.hero} ${styles.heroNoOverlay} service-child-page-hero`} id="overview">
         <Image
-          src={getServiceChildHeroImage("private-limited-company-incorporation", "corporate-commercial-advisory") ?? "/images/services/corporate-commercial-heroes/private-limited-company.png"}
-          alt="Corporate services and compliance advisory"
+          src="/images/services/corporate-commercial-heroes/private-limited-company.png"
+          alt="Private Limited Company incorporation and corporate compliance"
           fill
           priority
           sizes="100vw"
@@ -418,7 +417,7 @@ export default function PrivateLimitedCompanyPage() {
                   <span>{article.category} · Astronis Insights</span>
                   <h3><Link href={`/insights/${article.slug}`}>{article.title}</Link></h3>
                   <p>{article.excerpt}</p>
-                  <Link href={`/insights/${article.slug}`} className={styles.readMore}>Read insight <Icon name="arrow" /></Link>
+                  <Link href={`/insights/${article.slug}`} className={`${styles.readMore} card-action-button`}>Read insight <Icon name="arrow" /></Link>
                 </div>
               </article>
             ))}

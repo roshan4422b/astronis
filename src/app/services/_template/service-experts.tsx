@@ -29,7 +29,7 @@ export default function ServiceExperts({ practice }: { practice: ServicePractice
             <span className={styles.expertRole}>{person.role}</span>
             <h3><Link href={`/professionals/${person.slug}`}>{person.name}</Link></h3>
             <p>{person.expertise}</p>
-            <div className={styles.expertActions}><Link href={`/professionals/${person.slug}`}>View Profile <Icon name="arrow" /></Link><Link href={`/professionals/enquiry?professional=${person.slug}`} aria-label={`Enquire about working with ${person.name}`}><Icon name="mail" /><span>Enquire</span></Link></div>
+            <div className={styles.expertActions}><Link className="profile-card-action" href={`/professionals/${person.slug}`}>View Profile <Icon name="arrow" /></Link><Link href={`/professionals/enquiry?professional=${person.slug}`} aria-label={`Enquire about working with ${person.name}`}><Icon name="mail" /><span>Enquire</span></Link></div>
           </div>
         </article>)}
       </div>

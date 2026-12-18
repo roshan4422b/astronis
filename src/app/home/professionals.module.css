@@ -49,7 +49,7 @@
 }
 
 :global(#main-content .home-page) .professionalDirectory :global(.leader-card h3) {
-  min-height: 2.45em;
+  min-height: 1.22em;
   margin: 0 0 7px;
   color: var(--card-ink);
   font-size: 23px;
@@ -57,7 +57,7 @@
 }
 
 :global(#main-content .home-page) .professionalDirectory :global(.leader-card .eyebrow) {
-  min-height: 2.8em;
+  min-height: 0;
   color: #38638a;
   font-size: 12px;
   letter-spacing: 0.08em;
@@ -65,11 +65,18 @@
   text-transform: uppercase;
 }
 
+:global(#main-content .home-page) .professionalDirectory :global(.leader-card .professionalLocation) {
+  margin: 0;
+  color: #52677d;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
 :global(#main-content .home-page) .professionalDirectory :global(.leader-card p) {
   display: -webkit-box;
-  min-height: 6em;
+  min-height: 0;
   overflow: hidden;
-  margin: 13px 0 18px;
+  margin: 8px 0 10px;
   color: var(--card-muted);
   font-size: 15px;
   line-height: 1.5;
@@ -80,7 +87,7 @@
 :global(#main-content .home-page) .professionalDirectory :global(.leader-card .text-link) {
   gap: 8px;
   margin-top: auto;
-  padding-top: 13px;
+  padding-top: 8px;
   border-top: 1px solid #e6edf3;
   border-bottom: 0;
   color: #16558b;

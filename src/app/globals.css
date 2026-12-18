@@ -373,6 +373,44 @@ main section[class*="hero"] :is(a, button):is(
 .button.secondary:hover {
   background: #3679f21c;
 }
+#main-content :is(.profile-card-action, .card-action-button) {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 40px;
+  padding: 9px 14px;
+  border: 1px solid #0d315e;
+  border-radius: 4px;
+  background: transparent;
+  color: #0d315e;
+  font-size: max(var(--font-size-min), 12px);
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+  transition: background .2s, border-color .2s, color .2s, box-shadow .2s;
+}
+#main-content :is(.profile-card-action, .card-action-button):is(:hover, :focus-visible) {
+  border-color: #0d315e;
+  background: #0d315e;
+  color: #fff !important;
+  box-shadow: 0 6px 16px #0d315e26;
+}
+#main-content :is(.profile-card-action, .card-action-button):is(:hover, :focus-visible) :is(span, strong, small, svg) {
+  color: #fff !important;
+}
+#main-content :is(.profile-card-action, .card-action-button) svg {
+  width: 14px;
+  height: 14px;
+}
+@media (prefers-reduced-motion: reduce) {
+  #main-content :is(.profile-card-action, .card-action-button) {
+    transition: none;
+  }
+}
 .button-row {
   display: flex;
   flex-wrap: wrap;
@@ -3672,7 +3710,7 @@ textarea::placeholder {
     scroll-padding-top: 110px;
   }
   .container {
-    width: calc(100% - 36px);
+    width: calc(100% - clamp(32px, 8vw, 56px));
   }
   .section {
     padding: 50px 0;
@@ -4034,18 +4072,6 @@ textarea::placeholder {
   .footer-bottom > div {
     gap: 12px;
   }
-  .floating-contact {
-    width: 45px;
-    height: 45px;
-    bottom: 17px;
-  }
-  .floating-contact.call {
-    right: 13px;
-    bottom: 70px;
-  }
-  .floating-contact.whatsapp {
-    right: 13px;
-  }
   .page-banner {
     min-height: 300px;
   }
@@ -4091,6 +4117,29 @@ textarea::placeholder {
   }
   .sitemap-links {
     columns: 2;
+  }
+}
+@media (max-width: 900px) {
+  .footer-bottom {
+    padding-bottom: 20px;
+  }
+  .floating-contact-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    width: calc(100% - clamp(32px, 8vw, 56px));
+    margin: 0 auto 18px;
+  }
+  .floating-contact {
+    position: static;
+    width: 45px;
+    height: 45px;
+    margin: 0;
+  }
+  .floating-contact.call,
+  .floating-contact.whatsapp {
+    right: auto;
+    bottom: auto;
   }
 }
 @media (max-width: 640px) {
@@ -5027,6 +5076,15 @@ main section[class*="faq"] [class*="faqLayout"] > div:first-child > a:focus-visi
   border-color: #0751db !important;
   background: #fff !important;
   color: #000 !important;
+}
+
+#main-content section[class*="knowledge"] [class*="resourceGrid"] > a:is(:hover, :focus-visible) [class*="resourceActionLabel"] {
+  color: #0751db !important;
+}
+
+#main-content section[class*="knowledge"] [class*="resourceGrid"] > a:is(:hover, :focus-visible) [class*="resourceAction"],
+#main-content section[class*="knowledge"] [class*="resourceGrid"] > a:is(:hover, :focus-visible) [class*="resourceAction"] :is(span, svg) {
+  color: #0751db !important;
 }
 
 /* Homepage hero contrast overlay */

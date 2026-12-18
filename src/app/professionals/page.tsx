@@ -1,6 +1,6 @@
 import Hero from "./hero";
 import Link from "next/link";
-import Leadership from "./leadership";
+import Leadership, { getProfessionalLocation, professionals as sourceProfessionals } from "./leadership";
 import Consultation from "../home/consultation";
 import { getPublishedContent, getPublishedPageMetadata, getUnpublishedSourceContentSlugs } from "@/lib/supabase/server";
 import CmsPageRoute from "@/app/_components/cms-page-route";
@@ -15,12 +15,13 @@ export default async function ProfessionalsPage() {
     getPublishedContent("professionals"),
     getUnpublishedSourceContentSlugs("professionals"),
   ]);
+  const sourceLocations = new Map(sourceProfessionals.map((person) => [person.slug, person.location]));
   const directoryProfessionals = cmsProfessionals.map((item) => ({
     slug: item.slug,
     name: String(item.data.title || ""),
     role: String(item.data.designation || ""),
     expertise: String(item.data.expertise || ""),
-    location: [item.data.state, item.data.country].filter((value): value is string => typeof value === "string" && Boolean(value.trim())).join(", "),
+    location: getProfessionalLocation(item.data.state, item.data.country, sourceLocations.get(item.slug)),
     description: String(item.data.description || item.data.content || ""),
     image: typeof item.data.featuredImage === "string" ? item.data.featuredImage : "",
   })).filter((item) => item.name);

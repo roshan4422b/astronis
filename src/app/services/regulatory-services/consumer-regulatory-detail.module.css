@@ -554,7 +554,7 @@
 .timeline {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0;
   margin: 58px 0 0;
   padding: 0;
@@ -574,22 +574,6 @@
 .timeline li {
   position: relative;
   padding: 0 14px;
-}
-
-.stepNumber {
-  position: absolute;
-  top: 14px;
-  right: 14px;
-  z-index: 1;
-  display: grid;
-  width: 30px;
-  height: 30px;
-  place-items: center;
-  border: 1px solid #d7e6f6;
-  border-radius: 50%;
-  background: #edf4fb;
-  color: #0751db;
-  font: 12px Georgia, "Times New Roman", serif;
 }
 
 .stepIcon {

@@ -6,6 +6,7 @@ import EmailOtpVerification from "@/app/_components/email-otp-verification";
 import { getEmailVerification } from "@/lib/form-verification.client";
 import Link from "next/link";
 import { professionals } from "@/app/professionals/leadership";
+import Icon from "@/app/_components/icon";
 import { useState, type FormEvent } from "react";
 import styles from "./expertise-page.module.css";
 import { notifyFormSubmission } from "@/app/_components/form-submission-notice";
@@ -147,22 +148,22 @@ export default function ExpertisePage() {
       </section>
 
       <div className={styles.content}>
-        <section id="practice-areas" className={styles.practiceSection}><SectionHeading eyebrow="OUR EXPERTISE" title="Expertise Across Practice Areas" text="A unified platform of legal, regulatory, financial and business expertise to support your most important decisions." />
+        <section id="practice-areas" className={styles.practiceSection}><SectionHeading eyebrow="OUR EXPERTISE" title="Expertise Across Practice Areas" />
           <div className={styles.practiceGrid}>{visibleAreas.map((area) => <article className={styles.practiceCard} key={area.title}>
             <div className={styles.practiceImage}><Image src={area.image} alt="" fill sizes="(max-width: 640px) 100vw, (max-width: 1050px) 33vw, 20vw" /></div>
-            <div className={styles.practiceBody}><span className={styles.practiceNumber}>{String(practiceAreas.indexOf(area) + 1).padStart(2, "0")}</span><h3>{area.title}</h3><p>{area.description}</p><Link href="/services">Explore Expertise <Arrow /></Link></div>
+            <div className={styles.practiceBody}><span className={styles.practiceNumber}>{String(practiceAreas.indexOf(area) + 1).padStart(2, "0")}</span><h3>{area.title}</h3><p>{area.description}</p><Link href="/services" className="card-action-button">Explore Expertise <Arrow /></Link></div>
           </article>)}{visibleAreas.length === 0 && <p className={styles.noResults}>No matching expertise.</p>}</div>
         </section>
 
-        <section className={styles.featuredSection}><SectionHeading eyebrow="FEATURED EXPERTISE" title="Expertise in Focus" text="Sector-relevant expertise to help you navigate opportunities, risks and regulatory change." />
-          <div className={styles.featuredGrid}>{featuredAreas.map((area) => <article className={styles.featuredCard} key={area.title}><div className={styles.featuredImage}><Image src={area.image} alt="" fill sizes="(max-width: 640px) 100vw, (max-width: 900px) 50vw, 25vw" /></div><div className={styles.featuredBody}><h3>{area.title}</h3><p>{area.description}</p><Link href="/professionals">Meet Our Experts <Arrow /></Link></div></article>)}</div>
+        <section className={styles.featuredSection}><SectionHeading eyebrow="FEATURED EXPERTISE" title="Expertise in Focus" />
+          <div className={styles.featuredGrid}>{featuredAreas.map((area) => <article className={styles.featuredCard} key={area.title}><div className={styles.featuredImage}><Image src={area.image} alt="" fill sizes="(max-width: 640px) 100vw, (max-width: 900px) 50vw, 25vw" /></div><div className={styles.featuredBody}><h3>{area.title}</h3><p>{area.description}</p><Link href="/professionals" className="card-action-button">Meet Our Experts <Arrow /></Link></div></article>)}</div>
         </section>
 
         <section id="professionals" className={styles.professionalsSection}>
           <div className={styles.professionalHeading}><h2>Our Legal Professionals</h2><span>{professionals.length} profiles</span></div>
           <div className={styles.professionalGrid}>{professionals.map((person) => <article className={styles.professionalCard} key={person.slug}>
             <div className={styles.professionalPhoto}><Image src={person.image} alt={person.name} fill sizes="(max-width: 760px) 100vw, (max-width: 1100px) 50vw, 25vw" /></div>
-            <div className={styles.professionalInfo}><h3>{person.name}</h3><span>{person.role}</span><p>{person.expertise}</p><small><span aria-hidden="true">⌖</span>New Delhi</small><Link className={styles.profileLink} href={`/professionals/${person.slug}`}>View Profile <Arrow /></Link></div>
+            <div className={styles.professionalInfo}><h3>{person.name}</h3><span>{person.role}</span><p>{person.expertise}</p><small><Icon name="pin" />New Delhi</small><Link className={`${styles.profileLink} profile-card-action`} href={`/professionals/${person.slug}`}>View Profile <Arrow /></Link></div>
           </article>)}</div>
         </section>
 
@@ -176,8 +177,8 @@ export default function ExpertisePage() {
           <div className={styles.advisoryDiagram} aria-label="Integrated advisory across five disciplines"><span className={`${styles.orbitLabel} ${styles.legal}`}>Legal</span><span className={`${styles.orbitLabel} ${styles.regulatory}`}>Regulatory</span><span className={`${styles.orbitLabel} ${styles.financial}`}>Financial</span><span className={`${styles.orbitLabel} ${styles.governance}`}>Governance &amp; Risk</span><span className={`${styles.orbitLabel} ${styles.strategy}`}>Business &amp; Strategy</span><span className={styles.diagramCenter}>INTEGRATED<br />ADVISORY</span></div>
         </section>
 
-        <section className={styles.insightsSection}><SectionHeading title="Insights by Our Professionals" text="Perspectives, analysis and updates from our multidisciplinary professionals." /><Link className={styles.viewInsights} href="/insights">View All Insights <Arrow /></Link>
-          <div className={styles.insightsGrid}>{insights.map((insight) => <article className={styles.insightCard} key={insight.title}><div className={styles.insightImage}><Image src={insight.image} alt="" fill sizes="(max-width: 650px) 100vw, 25vw" /></div><div className={styles.insightCopy}><div className={styles.insightMeta}><span>{insight.category}</span><time>{insight.date}</time></div><h3>{insight.title}</h3><small>{insight.author}</small><Link href="/insights">Read Insight <Arrow /></Link></div></article>)}</div>
+        <section className={styles.insightsSection}><SectionHeading title="Insights by Our Professionals" /><Link className={styles.viewInsights} href="/insights">View All Insights <Arrow /></Link>
+          <div className={styles.insightsGrid}>{insights.map((insight) => <article className={styles.insightCard} key={insight.title}><div className={styles.insightImage}><Image src={insight.image} alt="" fill sizes="(max-width: 650px) 100vw, 25vw" /></div><div className={styles.insightCopy}><div className={styles.insightMeta}><span>{insight.category}</span><time>{insight.date}</time></div><h3>{insight.title}</h3><small>{insight.author}</small><Link href="/insights" className="card-action-button">Read Insight <Arrow /></Link></div></article>)}</div>
         </section>
       </div>
 

@@ -63,13 +63,37 @@
 
 .heroInner {
   position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 660px) minmax(220px, 300px);
+  grid-template-rows: auto auto auto auto;
+  align-content: center;
+  align-items: start;
+  justify-content: space-between;
+  column-gap: 48px;
   padding-top: 42px;
   padding-bottom: 44px;
 }
 
 .hero .eyebrow {
-  color: var(--gold);
+  color: #f5cc56 !important;
 }
+
+.hero h1,
+.hero p {
+  color: #fff !important;
+}
+
+.hero > .heroInner > .eyebrow,
+.hero > .heroInner > h1,
+.hero > .heroInner > p,
+.heroActions {
+  grid-column: 1;
+}
+
+.hero > .heroInner > .eyebrow { grid-row: 1; }
+.hero > .heroInner > h1 { grid-row: 2; }
+.hero > .heroInner > p { grid-row: 3; }
+.heroActions { grid-row: 4; }
 
 .heroNote {
   position: absolute;
@@ -156,32 +180,78 @@
 }
 
 .heroNote {
-  display: inline-flex;
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  grid-template-rows: auto auto;
   align-items: center;
-  gap: 12px;
+  gap: 8px 12px;
+  width: fit-content;
+  max-width: min(460px, calc(100vw - 48px));
   margin-top: 28px;
-  color: var(--navy);
+  color: var(--white);
   font-weight: 700;
+}
+
+.heroInner > .heroNote {
+  position: relative;
+  inset: auto;
+  grid-column: 2;
+  grid-row: 1 / 5;
+  justify-self: end;
+  align-self: center;
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  gap: 10px 14px;
+  width: min(100%, 300px);
+  padding: 20px 22px;
+  border-color: rgba(188, 214, 255, 0.48);
+  background: rgba(9, 27, 56, 0.76);
+  backdrop-filter: blur(8px);
 }
 
 .heroNote span {
   display: block;
-  color: var(--navy);
+  color: var(--white);
   font-size: max(var(--font-size-min), 12px);
   line-height: 1.2;
 }
 
+.heroNote > svg {
+  grid-column: 1;
+  grid-row: 1;
+}
+
 .heroNote small {
   display: inline-flex;
+  grid-column: 2;
+  grid-row: 2;
+  justify-self: center;
   align-items: center;
   gap: 6px;
-  font-size: max(var(--font-size-min), 11px);
+  min-height: 46px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 12px 20px;
+  border: 1px solid rgba(188, 214, 255, 0.4);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--white);
+  font-size: max(var(--font-size-min), 12px);
+  transition: background .2s, border-color .2s, box-shadow .2s;
 }
+
+.heroNote:is(:hover, :focus-visible) small {
+  border-color: rgba(220, 235, 255, 0.7);
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: 0 6px 16px rgba(4, 30, 76, 0.2);
+}
+
+.heroNote > svg { grid-column: 1; grid-row: 1 / span 2; }
 
 .directorySection {
   position: relative;
   margin-top: -30px;
-  padding-bottom: 56px;
+  padding-bottom: 22px;
   scroll-margin-top: 90px;
 }
 
@@ -460,8 +530,8 @@
 .professionalsSection,
 .insightsSection,
 .insightsSectionOld {
-  padding-top: 40px;
-  padding-bottom: 40px;
+  padding-top: 22px;
+  padding-bottom: 22px;
 }
 
 .directorySection,
@@ -529,19 +599,26 @@
   color: #0a4c94;
   font-size: max(var(--font-size-min), 12px);
   font-weight: 700;
-  transition: transform .25s, background .25s, border-color .25s, box-shadow .25s;
+  transition: transform .25s, color .25s, background .25s, border-color .25s,
+    box-shadow .25s;
 }
 
-.expertiseGrid a:hover {
+.expertiseGrid a:is(:hover, :focus-visible) {
   transform: translateY(-5px);
-  background: #eaf3fe;
-  border-color: #9fc4e9;
-  box-shadow: 0 11px 22px #0a39641a;
+  background: #0755a5;
+  border-color: #0755a5;
+  box-shadow: 0 11px 22px #0a396433;
+  color: #fff;
 }
 
 .expertiseGrid svg {
   width: 32px;
   height: 32px;
+  transition: color .25s;
+}
+
+.expertiseGrid a:is(:hover, :focus-visible) svg {
+  color: #fff;
 }
 
 .professionalHeading {
@@ -765,12 +842,29 @@
   border-radius: 8px;
   background: var(--panel);
   text-align: center;
+  transition: transform .25s, color .25s, background .25s, border-color .25s,
+    box-shadow .25s;
+}
+
+.regulatorsGrid article:hover {
+  transform: translateY(-5px);
+  border-color: #0755a5;
+  background: #0755a5;
+  box-shadow: 0 11px 22px #0a396433;
+  color: #fff;
 }
 
 .regulatorsGrid svg {
   width: 30px;
   height: 30px;
   color: #0b4e9f;
+  transition: color .25s;
+}
+
+.regulatorsGrid article:hover svg,
+.regulatorsGrid article:hover h3,
+.regulatorsGrid article:hover p {
+  color: #fff !important;
 }
 
 .regulatorsGrid h3 {
@@ -854,6 +948,12 @@
   margin: 10px 0;
   font-size: max(var(--font-size-min), clamp(31px, 3vw, 43px));
   line-height: 1.1;
+}
+
+.standards h2,
+.standards p,
+.standards li {
+  color: #fff !important;
 }
 
 .standards p {
@@ -1004,6 +1104,11 @@
 }
 
 @media (max-width: 900px) {
+  .heroInner {
+    grid-template-columns: minmax(0, 1fr) minmax(190px, 240px);
+    column-gap: 24px;
+  }
+
   .peopleGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -1021,7 +1126,7 @@
   }
 
   .hero:after {
-    background: linear-gradient(90deg, #f0f7fff5, #edf6ffce);
+    background: linear-gradient(90deg, #04142cf5, #061a36df 70%, #061a36b8);
   }
 
   .heroInner {
@@ -1060,6 +1165,13 @@
     color: var(--white);
   }
 
+  .heroInner > .heroNote {
+    width: 100%;
+    grid-template-columns: 20px minmax(0, 1fr);
+    margin-top: 18px;
+    padding: 12px 14px;
+  }
+
   .heroNote > svg {
     grid-column: 1;
     grid-row: 1 / span 2;
@@ -1068,6 +1180,7 @@
   .heroNote span {
     grid-column: 2;
     color: inherit;
+    white-space: normal;
   }
 
   .heroNote small {
@@ -1187,9 +1300,33 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .heroNote small {
+    transition: none;
+  }
+
   .personCard,
   .personImage img,
-  .personCard > div > a svg {
+  .personCard > div > a svg,
+  .expertiseGrid a,
+  .expertiseGrid svg,
+  .regulatorsGrid article,
+  .regulatorsGrid svg {
     transition: none;
+  }
+
+  .expertiseGrid a:hover,
+  .expertiseGrid a:focus-visible,
+  .regulatorsGrid article:hover {
+    transform: none;
+  }
+}
+
+@media (min-width: 761px) {
+  :global(#main-content) .heroInner > .heroNote {
+    top: 50% !important;
+    right: 0;
+    bottom: auto !important;
+    margin-top: 0 !important;
+    transform: translateY(-50%) !important;
   }
 }

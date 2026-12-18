@@ -1,10 +1,16 @@
 import { randomUUID } from "node:crypto";
-import { services } from "@/data/services";
+import { scheduleMeetingCategories } from "@/data/schedule-meeting-options";
 import { consumeFormVerification, verificationFailure } from "@/lib/form-verification.server";
 import { isSameOriginRequest } from "@/lib/request-origin";
 import { readRequestText } from "@/lib/request-body.server";
-import { createRazorpayOrder, getRazorpayConfig, RazorpayConfigurationError } from "@/lib/razorpay.server";
+import {
+  createRazorpayOrder,
+  getPublicRazorpayConfig,
+  getRazorpayConfig,
+  RazorpayConfigurationError,
+} from "@/lib/razorpay.server";
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
+import { getSupabaseQueryErrorDiagnostics } from "@/lib/supabase/query-diagnostics";
 import {
   parseScheduleMeetingData,
   sameMeetingSubmission,
@@ -16,7 +22,7 @@ export const runtime = "nodejs";
 const error = (message: string, status = 400) => Response.json({ success: false, message }, { status });
 const validIdempotencyKey = (value: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 
-function orderResponse(booking: MeetingBookingRow, keyId: string) {
+function orderResponse(booking: MeetingBookingRow, keyId: string | null) {
   return Response.json({
     success: true,
     status: booking.payment_status,
@@ -30,13 +36,32 @@ function orderResponse(booking: MeetingBookingRow, keyId: string) {
   }, { headers: { "Cache-Control": "no-store" } });
 }
 
-async function findBooking(supabase: NonNullable<ReturnType<typeof createSupabaseServiceClient>>, idempotencyKey: string) {
+function hostedPaymentResponse(booking: MeetingBookingRow, paymentPageUrl: string) {
+  return Response.json({
+    success: true,
+    status: booking.payment_status,
+    amount: booking.amount,
+    currency: booking.currency,
+    paymentPageUrl,
+    bookingReference: booking.booking_reference,
+    customerName: booking.name,
+  }, { headers: { "Cache-Control": "no-store" } });
+}
+
+async function findBooking(
+  supabase: NonNullable<ReturnType<typeof createSupabaseServiceClient>>,
+  idempotencyKey: string,
+  stage: string,
+) {
   const { data, error: queryError } = await supabase.from("cms_meeting_bookings")
     .select("*")
     .eq("idempotency_key", idempotencyKey)
     .maybeSingle();
   if (queryError) {
-    console.error("[schedule-meeting] Could not load booking.", { code: queryError.code || "unknown" });
+    console.error("[schedule-meeting] Could not load booking.", {
+      stage,
+      ...getSupabaseQueryErrorDiagnostics(queryError.code),
+    });
     return { booking: null, failed: true };
   }
   return { booking: data as MeetingBookingRow | null, failed: false };
@@ -58,7 +83,7 @@ export async function POST(request: Request) {
     return error("Please review the form and try again.");
   }
 
-  const data = parseScheduleMeetingData(raw, new Set(services.map((service) => service.title)));
+  const data = parseScheduleMeetingData(raw, scheduleMeetingCategories);
   const idempotencyKey = String(raw.idempotencyKey || "").trim();
   if (!data || !validIdempotencyKey(idempotencyKey)) return error("Please review the meeting details and try again.");
   if (raw.consent !== true || raw.enquiryAgreementAccepted !== "yes" ||
@@ -66,19 +91,21 @@ export async function POST(request: Request) {
     return error("Please accept the consultation consent before continuing.");
   }
 
-  let config;
+  let paymentConfig;
   try {
-    config = getRazorpayConfig();
+    paymentConfig = getPublicRazorpayConfig();
   } catch (reason) {
     if (reason instanceof RazorpayConfigurationError) {
       return error("Online payment is not available yet. Please try again later.", 503);
     }
     throw reason;
   }
+  if (!paymentConfig.configured) return error("Online payment is not available yet. Please try again later.", 503);
+
   const supabase = createSupabaseServiceClient();
   if (!supabase) return error("Booking storage is not configured. Please try again later.", 503);
 
-  const initialLookup = await findBooking(supabase, idempotencyKey);
+  const initialLookup = await findBooking(supabase, idempotencyKey, "initial-idempotency-lookup");
   if (initialLookup.failed) return error("We couldn't load your booking. Please try again.", 503);
   let booking = initialLookup.booking;
   if (booking && !sameMeetingSubmission(booking, data)) {
@@ -107,6 +134,7 @@ export async function POST(request: Request) {
         email: data.email,
         phone: data.phone,
         organisation: data.organisation,
+        required_category: data.category,
         service: data.service,
         team: data.team,
         turnover: data.turnover,
@@ -116,14 +144,14 @@ export async function POST(request: Request) {
         meeting_mode: data.mode,
         enquiry_agreement_id: "enquiry-communication-consultation-consent",
         consent_accepted_at: new Date().toISOString(),
-        amount: config.amount,
-        currency: config.currency,
+        amount: paymentConfig.amount,
+        currency: paymentConfig.currency,
       })
       .select("*")
       .single();
 
     if (insertError?.code === "23505") {
-      const result = await findBooking(supabase, idempotencyKey);
+      const result = await findBooking(supabase, idempotencyKey, "after-booking-conflict");
       if (result.failed || !result.booking) return error("We couldn't save your booking. Please try again.", 503);
       if (!sameMeetingSubmission(result.booking, data)) return error("This booking reference is already associated with different details.", 409);
       booking = result.booking;
@@ -135,8 +163,32 @@ export async function POST(request: Request) {
     }
   }
 
-  if (booking.payment_status === "paid") return orderResponse(booking, config.keyId);
-  if (booking.razorpay_order_id) return orderResponse(booking, config.keyId);
+  if (booking.payment_status === "paid") return orderResponse(booking, paymentConfig.keyId);
+  if (booking.razorpay_order_id) {
+    try {
+      return orderResponse(booking, getRazorpayConfig().keyId);
+    } catch (reason) {
+      if (reason instanceof RazorpayConfigurationError) {
+        return error("The existing payment session is unavailable. Please contact support.", 503);
+      }
+      throw reason;
+    }
+  }
+  if (paymentConfig.paymentPageUrl &&
+      booking.amount === paymentConfig.amount &&
+      booking.currency === paymentConfig.currency) {
+    return hostedPaymentResponse(booking, paymentConfig.paymentPageUrl);
+  }
+
+  let config;
+  try {
+    config = getRazorpayConfig();
+  } catch (reason) {
+    if (reason instanceof RazorpayConfigurationError) {
+      return error("Online payment is not available for this booking. Please try again later.", 503);
+    }
+    throw reason;
+  }
 
   const lockStartedAt = new Date().toISOString();
   const lockExpiredAt = new Date(Date.now() - 2 * 60_000).toISOString();
@@ -152,7 +204,7 @@ export async function POST(request: Request) {
     return error("We couldn't start payment. Please try again.", 503);
   }
   if (!claim) {
-    const refreshed = await findBooking(supabase, idempotencyKey);
+    const refreshed = await findBooking(supabase, idempotencyKey, "after-order-lock-contention");
     if (refreshed.failed || !refreshed.booking) return error("We couldn't load your booking. Please try again.", 503);
     if (refreshed.booking.razorpay_order_id || refreshed.booking.payment_status === "paid") {
       return orderResponse(refreshed.booking, config.keyId);
@@ -179,7 +231,7 @@ export async function POST(request: Request) {
     }
     if (saved) return orderResponse(saved as MeetingBookingRow, config.keyId);
 
-    const refreshed = await findBooking(supabase, idempotencyKey);
+    const refreshed = await findBooking(supabase, idempotencyKey, "after-order-save-race");
     if (!refreshed.failed && refreshed.booking?.razorpay_order_id) {
       return orderResponse(refreshed.booking, config.keyId);
     }

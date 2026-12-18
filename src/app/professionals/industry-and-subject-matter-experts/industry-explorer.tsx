@@ -86,7 +86,7 @@ export default function IndustryExplorer({ items }: { items: readonly IndustryIt
 
     <section className={styles.industriesSection} id="industry-results" aria-labelledby="industries-title">
       <div className={styles.wrap}>
-        <div className={styles.sectionHeading}><div><span className={styles.eyebrow}>Explore Our Industry Expertise</span><h2 id="industries-title">21 Industries. Sector-Focused Professionals.</h2></div><p>Our professionals bring deep sector knowledge, regulatory understanding and multidisciplinary expertise across a wide range of industries.</p></div>
+        <div className={styles.sectionHeading}><div><span className={styles.eyebrow}>Explore Our Industry Expertise</span><h2 id="industries-title">21 Industries. Sector-Focused Professionals.</h2></div></div>
         {visibleIndustries.length > 0 ? <div className={styles.industryGrid}>{visibleIndustries.map((item) => <Link className={styles.industryCard} href={item.href} key={item.title}><Image src={item.image} alt={item.title} fill sizes="(max-width: 620px) 45vw, (max-width: 1000px) 25vw, 12vw" /><span>{item.title}</span></Link>)}</div> : <p className={styles.emptyResults} role="status">No industries match those filters. Adjust your selection and try again.</p>}
         {appliedFilters.query || appliedFilters.industry || appliedFilters.expertise || appliedFilters.service || appliedFilters.jurisdiction || appliedFilters.location ? <button className={styles.clearFilters} type="button" onClick={() => { setQuery(""); setIndustry(""); setExpertise(""); setService(""); setJurisdiction(""); setLocation(""); setAppliedFilters({ query: "", industry: "", expertise: "", service: "", jurisdiction: "", location: "" }); }}>Clear Filters</button> : null}
       </div>

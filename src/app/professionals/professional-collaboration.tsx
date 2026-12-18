@@ -92,7 +92,7 @@ export default function ProfessionalCollaboration() {
 
     <section className={`container ${styles.whySection}`} aria-labelledby="why-title">
       <div className={styles.whyHeading}>
-        <SectionTitle id="why-title" note="We believe in building trusted, long-term collaborations that create value for clients, professionals and our global network.">Why Collaborate With Astronis Global?</SectionTitle>
+        <SectionTitle id="why-title">Why Collaborate With Astronis Global?</SectionTitle>
       </div>
       <div className={styles.benefitGrid}>
         {benefits.map(([icon, title, description]) => <article className={styles.benefitCard} key={title}>
@@ -124,7 +124,7 @@ export default function ProfessionalCollaboration() {
 
     <section className={`container ${styles.modelsSection}`} aria-labelledby="models-title">
       <div className={styles.sectionTitleRow}>
-        <SectionTitle id="models-title" note="Flexible collaboration models to suit different professional requirements.">Collaboration Models</SectionTitle>
+        <SectionTitle id="models-title">Collaboration Models</SectionTitle>
       </div>
       <div className={styles.modelGrid}>
         {models.map(([title, description, image]) => <article className={styles.modelCard} key={title}>
@@ -134,7 +134,7 @@ export default function ProfessionalCollaboration() {
           <div className={styles.modelCopy}>
             <h3>{title}</h3>
             <p>{description}</p>
-            <Link href="#collaborate">Learn More <Icon name="arrow" /></Link>
+            <Link href="#collaborate" className="card-action-button">Learn More <Icon name="arrow" /></Link>
           </div>
         </article>)}
       </div>

@@ -164,6 +164,7 @@
 }
 
 .heroSubtitleWrap {
+  display: block !important;
   overflow: visible !important;
   text-overflow: clip !important;
   white-space: normal !important;
@@ -231,6 +232,28 @@
   border-left: 2px solid var(--gold);
   background: #082745b5;
   backdrop-filter: blur(6px);
+}
+
+.loweredHeroNote {
+  padding-bottom: 74px;
+}
+
+.loweredHeroNote .heroNote {
+  bottom: -16px;
+}
+
+@media (min-width: 1001px) {
+  .loweredHeroNote {
+    padding-bottom: 112px;
+  }
+
+  .loweredHeroNote .heroCopy {
+    max-width: calc(100% - 320px);
+  }
+
+  .loweredHeroNote .heroNote {
+    bottom: -54px;
+  }
 }
 
 .heroNote > span,
@@ -471,6 +494,10 @@
   gap: 62px;
 }
 
+.introWithoutPanel {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .highlights {
   padding: 22px 0;
   border-bottom: 1px solid var(--line);
@@ -488,6 +515,22 @@
   align-items: center;
   gap: 12px;
   min-width: 0;
+  padding: 8px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+
+.highlightGrid article:hover {
+  transform: translateY(-2px);
+  border-color: #0751db;
+  background: #0751db;
+  box-shadow: 0 8px 18px #0751db24;
+}
+
+.highlightGrid article:hover h2,
+.highlightGrid article:hover p {
+  color: #fff;
 }
 
 .highlightGrid .icon {
@@ -627,6 +670,28 @@
 
 .serviceCard:hover h3,
 .serviceCard:focus-visible h3 {
+  color: #0751db;
+}
+
+.blueServiceCards .serviceCard:hover,
+.blueServiceCards .serviceCard:focus-visible {
+  transform: translateY(-4px);
+  border-color: #0751db;
+  background: #0751db;
+  color: #fff;
+  box-shadow: 0 12px 24px #0751db36;
+}
+
+.blueServiceCards .serviceCard:hover h3,
+.blueServiceCards .serviceCard:hover p,
+.blueServiceCards .serviceCard:focus-visible h3,
+.blueServiceCards .serviceCard:focus-visible p {
+  color: #fff;
+}
+
+.blueServiceCards .serviceCard:hover .icon,
+.blueServiceCards .serviceCard:focus-visible .icon {
+  background: #eaf2fc;
   color: #0751db;
 }
 
@@ -785,6 +850,10 @@
   background: #fff;
 }
 
+.benefitsWithoutImage .benefitLayout {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .benefitLayout {
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(260px, 0.85fr);
@@ -940,13 +1009,23 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .highlightGrid article,
   .benefitCards article,
-  .benefitCardsStacked article {
+  .benefitCardsStacked article,
+  .structureNoImage .structurePoints li {
     transition: none;
+  }
+
+  .highlightGrid article:hover {
+    transform: none;
   }
 
   .benefitCards article:hover,
   .benefitCardsStacked article:hover {
+    transform: none;
+  }
+
+  .structureNoImage .structurePoints li:hover {
     transform: none;
   }
 }
@@ -969,6 +1048,12 @@
   gap: 65px;
 }
 
+.structureNoImage .structureGrid {
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 0;
+}
+
 .structurePoints {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -976,6 +1061,12 @@
   margin: 30px 0 0;
   padding: 0;
   list-style: none;
+}
+
+@media (min-width: 701px) {
+  .structureNoImage .structurePoints {
+    grid-auto-rows: 1fr;
+  }
 }
 
 .structurePoints li {
@@ -986,11 +1077,37 @@
   border-top: 1px solid #d3e0ed2b;
 }
 
+.structureNoImage .structurePoints li {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid #ffffff80;
+  border-radius: 6px;
+  background-color: #ffffff08;
+  transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.structureNoImage .structurePoints li > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .structureNoImage .structurePoints li:hover {
+    transform: translateY(-3px);
+    background-color: rgb(255 255 255 / 10%);
+    box-shadow: 0 8px 20px rgb(0 25 57 / 16%);
+  }
+}
+
 .structurePoints li > svg {
   width: 22px;
   height: 22px;
   flex-shrink: 0;
   color: var(--gold);
+}
+
+.structureNoImage .structurePoints li > svg {
+  color: #fff;
 }
 
 .structurePoints strong {
@@ -1168,35 +1285,6 @@
   color: var(--blue);
 }
 
-.stepNumber {
-  position: absolute;
-  z-index: 2;
-  top: -25px;
-  left: 12px;
-  display: grid;
-  width: 22px;
-  height: 22px;
-  place-items: center;
-  border: 1px solid #cbd9e8;
-  border-radius: 50%;
-  background: #fff;
-  color: #0751db;
-  font: 700 10px/1 Arial, sans-serif;
-}
-
-@media (max-width: 800px) {
-  .stepNumber {
-    left: 4px;
-  }
-}
-
-@media (max-width: 560px) {
-  .stepNumber {
-    top: -6px;
-    left: 0;
-  }
-}
-
 @media (max-width: 560px) {
   .structuringDetailWithImage {
     grid-template-columns: minmax(0, 1fr);
@@ -1274,7 +1362,7 @@
 .timeline {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0;
   margin: 48px 0 0;
   padding: 0;
@@ -1580,9 +1668,12 @@
   background: #ffffff08 !important;
 }
 
-.tribunalScreenshotPage :global(section[class*="features"]) :global([class*="featureStrip"] > div span),
-.tribunalScreenshotPage :global(section[class*="features"]) :global([class*="featureStrip"] > div small) {
+.tribunalScreenshotPage :global(section[class*="features"]) :global([class*="featureStrip"] > div span) {
   color: #e3eaf0 !important;
+}
+
+.tribunalScreenshotPage :global(section[class*="features"]) :global([class*="featureStrip"] > div small) {
+  color: #586c82 !important;
 }
 
 .tribunalScreenshotPage :global(section[class*="features"]) :global([class*="featureStrip"] > div svg) {
@@ -2343,7 +2434,7 @@
   }
 
   .timeline {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     row-gap: 34px;
   }
 

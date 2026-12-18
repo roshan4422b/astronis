@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import styles from "./cookie-consent.module.css";
 
@@ -19,7 +19,6 @@ type ConsentRecord = CookiePreferences & {
 
 const STORAGE_KEY = "astronis-cookie-consent";
 const CONSENT_VERSION = "2026.11.16";
-const CONSENT_TTL_MS = 365 * 24 * 60 * 60 * 1000;
 
 const defaultPreferences: CookiePreferences = {
   necessary: true,
@@ -53,20 +52,6 @@ function getConsentSnapshot() {
   } catch {
     return fallbackConsent;
   }
-}
-
-function getServerConsentSnapshot() {
-  return null;
-}
-
-function subscribeToConsent(onStoreChange: () => void) {
-  window.addEventListener("astronis-cookie-consent-change", onStoreChange);
-  window.addEventListener("storage", onStoreChange);
-
-  return () => {
-    window.removeEventListener("astronis-cookie-consent-change", onStoreChange);
-    window.removeEventListener("storage", onStoreChange);
-  };
 }
 
 function parseConsent(raw: string | null): ConsentRecord | null {
@@ -129,25 +114,12 @@ function persistConsent(nextPreferences: CookiePreferences) {
   }
 }
 
-function isConsentCurrent(record: ConsentRecord | null) {
-  if (!record) {
-    return false;
-  }
-
-  return Date.now() - record.timestamp < CONSENT_TTL_MS;
-}
-
 export default function CookieConsentManager() {
-  const consentSnapshot = useSyncExternalStore(
-    subscribeToConsent,
-    getConsentSnapshot,
-    getServerConsentSnapshot,
-  );
-  const bannerVisible = !isConsentCurrent(parseConsent(consentSnapshot));
+  const [bannerVisible, setBannerVisible] = useState(true);
   const [panelOpen, setPanelOpen] = useState(false);
   const [draftPreferences, setDraftPreferences] = useState<CookiePreferences>(() => {
     const saved = getSavedConsent();
-    return isConsentCurrent(saved) ? normalizePreferences(saved) : { ...defaultPreferences };
+    return saved ? normalizePreferences(saved) : { ...defaultPreferences };
   });
 
   useEffect(() => {
@@ -176,6 +148,7 @@ export default function CookieConsentManager() {
     persistConsent(nextPreferences);
     setDraftPreferences(nextPreferences);
     setPanelOpen(false);
+    setBannerVisible(false);
   };
 
   const acceptAll = () => {
@@ -221,20 +194,24 @@ export default function CookieConsentManager() {
           aria-label="Cookie consent banner"
         >
           <div className={styles.bannerInner}>
+            <div className={styles.brandMark} aria-hidden="true">
+              <svg viewBox="0 0 88 104" role="img">
+                <path d="M44 3 78 16v30c0 25-13 43-34 55C23 89 10 71 10 46V16Z" fill="none" stroke="currentColor" strokeWidth="5" />
+                <path d="M44 14 68 23v23c0 18-9 32-24 41-15-9-24-23-24-41V23Z" fill="currentColor" opacity=".18" />
+                <rect x="29" y="46" width="30" height="25" rx="4" fill="none" stroke="currentColor" strokeWidth="5" />
+                <path d="M35 46v-8a9 9 0 0 1 18 0v8" fill="none" stroke="currentColor" strokeWidth="5" />
+              </svg>
+            </div>
             <div className={styles.copy}>
               <h2>Your Privacy Matters</h2>
               <p>
-                At Astronis Global, we use cookies and similar technologies to ensure our website
-                functions properly, enhance your browsing experience, understand website usage, and
-                improve our services.
+                At Astronis Global, we use cookies and similar technologies to ensure our website functions securely, enhance your browsing experience, understand website usage and improve our services.
               </p>
               <p>
-                Essential cookies are necessary for the website to operate securely. With your
-                permission, we may also use analytics, functional, and other non-essential cookies.
+                Strictly necessary cookies enable essential website functionality. With your consent, we may also use functional, analytics and other non-essential cookies.
               </p>
               <p>
-                You can accept all cookies, reject non-essential cookies, or customise your
-                preferences at any time.
+                You can change or withdraw your consent at any time.
               </p>
               <p className={styles.links}>
                 <Link href="/legal/cookie-policy">Cookie Policy</Link>
@@ -244,10 +221,10 @@ export default function CookieConsentManager() {
             </div>
 
             <div className={styles.actions}>
-              <button type="button" className={`${styles.button} ${styles.secondary}`} onClick={() => setPanelOpen(true)}>
+              <button type="button" className={`${styles.button} ${styles.manage}`} onClick={() => setPanelOpen(true)}>
                 Manage Cookies
               </button>
-              <button type="button" className={`${styles.button} ${styles.ghost}`} onClick={rejectAll}>
+              <button type="button" className={`${styles.button} ${styles.primary}`} onClick={rejectAll}>
                 Reject All
               </button>
               <button type="button" className={`${styles.button} ${styles.primary}`} onClick={acceptAll}>

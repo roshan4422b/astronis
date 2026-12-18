@@ -10,19 +10,22 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "postinstall": "node scripts/ensure-lightningcss-native.js",
+    "postinstall": "node scripts/ensure-lightningcss-native.mjs",
     "test:admin-enquiries": "node --experimental-strip-types --test scripts/admin-enquiries.test.mjs",
     "test:verification": "node --experimental-strip-types --test scripts/form-verification.test.mjs",
+    "test:razorpay-config": "node --experimental-strip-types --test scripts/razorpay-config.test.mjs",
+    "test:schedule-meeting-options": "node --experimental-strip-types --test scripts/schedule-meeting-options.test.mjs",
+    "test:schedule-meeting-email": "node --experimental-strip-types --test scripts/schedule-meeting-email-template.test.mjs",
     "test:form-apis": "node scripts/public-form-smoke.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.118.0",
     "country-telephone-data": "^0.6.3",
-    "exceljs": "^4.4.0",
+    "exceljs": "^1.7.0",
     "fix-webm-duration": "^1.0.6",
     "mailtrap": "^5.0.0",
-    "next": "16.3.4",
+    "next": "^16.5.1",
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "react-globe.gl": "^2.38.0",
@@ -37,5 +40,8 @@
     "eslint-config-next": "16.3.4",
     "tailwindcss": "^4",
     "typescript": "^5"
+  },
+  "allowScripts": {
+    "unrs-resolver@1.12.2": true
   }
 }

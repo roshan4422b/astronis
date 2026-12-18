@@ -97,7 +97,7 @@ export default function BusinessAdvisoryDetailPage({ detail }: { detail: Busines
         items={sections.map(([label, id]) => ({ id, label }))}
       >
           <section className={styles.tax} id="overview">
-            <div className={`container ${styles.taxGrid}`}>
+            <div className="container">
               <div>
                 <Heading eyebrow="OVERVIEW" title={detail.overviewTitle} text={detail.overview} light />
                 <ul className={styles.taxPoints}>
@@ -106,10 +106,6 @@ export default function BusinessAdvisoryDetailPage({ detail }: { detail: Busines
                   ))}
                 </ul>
               </div>
-              <figure className={styles.taxImage}>
-                <Image src={detail.image} alt="" fill sizes="(max-width: 850px) 100vw, 42vw" />
-                <figcaption>Strategy for today.<br /><strong>Readiness for tomorrow.</strong></figcaption>
-              </figure>
             </div>
           </section>
 
@@ -186,7 +182,6 @@ export default function BusinessAdvisoryDetailPage({ detail }: { detail: Busines
               <ol className={`${styles.timeline} ${advisoryStyles.processTimeline}`}>
                 {detail.process.map((item, index) => (
                   <li key={item.title}>
-                    <span className={styles.stepNum}>{String(index + 1).padStart(2, "0")}</span>
                     <span className={styles.stepIcon}><Icon name={processIcons[index % processIcons.length] ?? "calendar"} /></span>
                     <h3>{item.title}</h3><p>{item.text}</p>
                   </li>
@@ -196,7 +191,7 @@ export default function BusinessAdvisoryDetailPage({ detail }: { detail: Busines
           </section>
 
           <section className={styles.documents} id="documents">
-            <div className={`container ${styles.documentGrid}`}>
+            <div className="container">
               <div>
                 <Heading
                   eyebrow="DOCUMENTS & PREPARATION"
@@ -206,10 +201,6 @@ export default function BusinessAdvisoryDetailPage({ detail }: { detail: Busines
                 <ul className={styles.checklist}>
                   {detail.documents.map((item) => <li key={item}><Icon name="shield" />{item}</li>)}
                 </ul>
-              </div>
-              <div className={styles.documentImage}>
-                <Image src={detail.image} alt="" fill sizes="(max-width: 800px) 100vw, 45vw" />
-                <span>Prepared with care.<br /><strong>Planned with clarity.</strong></span>
               </div>
             </div>
           </section>

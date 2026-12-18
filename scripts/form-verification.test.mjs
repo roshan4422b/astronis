@@ -1,11 +1,55 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
+import { getSupabaseQueryErrorDiagnostics } from "../src/lib/supabase/query-diagnostics.ts";
 
 process.env.UPSTASH_REDIS_REST_URL = "https://redis.test";
 process.env.UPSTASH_REDIS_REST_TOKEN = "test-token";
 process.env.EMAIL_OTP_SECRET = "test-only-signing-secret-with-at-least-32-characters";
 process.env.TURNSTILE_SECRET_KEY = "test-turnstile-secret";
+
+test("classifies Supabase booking lookup failures without logging provider messages", () => {
+  assert.deepEqual(getSupabaseQueryErrorDiagnostics("42P01"), {
+    code: "42P01",
+    missingTable: true,
+    missingColumn: false,
+    permissionDenied: false,
+  });
+  assert.deepEqual(getSupabaseQueryErrorDiagnostics("PGRST204"), {
+    code: "PGRST204",
+    missingTable: false,
+    missingColumn: true,
+    permissionDenied: false,
+  });
+  assert.deepEqual(getSupabaseQueryErrorDiagnostics("42501"), {
+    code: "42501",
+    missingTable: false,
+    missingColumn: false,
+    permissionDenied: true,
+  });
+  assert.deepEqual(getSupabaseQueryErrorDiagnostics("token=secret"), {
+    code: "unknown",
+    missingTable: false,
+    missingColumn: false,
+    permissionDenied: false,
+  });
+});
+
+test("passes professional state and country through to the homepage team cards", async () => {
+  const [homeProfessionals, professionalsPage, leadership, publicContentMigration] = await Promise.all([
+    readFile(new URL("../src/app/home/professionals.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/app/professionals/page.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/app/professionals/leadership.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../supabase/migrations/202612150001_expose_professional_locations.sql", import.meta.url), "utf8"),
+  ]);
+  assert.match(homeProfessionals, /getProfessionalLocation\(item\.data\.state,\s*item\.data\.country,\s*sourceLocations\.get\(item\.slug\)\)/);
+  assert.match(professionalsPage, /getProfessionalLocation\(item\.data\.state,\s*item\.data\.country,\s*sourceLocations\.get\(item\.slug\)\)/);
+  assert.match(leadership, /export function getProfessionalLocation\(state: unknown, country: unknown, fallback = ""\)/);
+  assert.match(leadership, /p\.location\s*&&\s*<small className=\{styles\.professionalLocation\}>\{p\.location\}<\/small>/);
+  const professionalProjection = publicContentMigration.split("when 'professionals' then")[1]?.split("when 'global-presence' then")[0] || "";
+  assert.match(professionalProjection, /'state', case when pg_catalog\.jsonb_typeof\(content\.data->'state'\) = 'string'/);
+  assert.match(professionalProjection, /'country', case when pg_catalog\.jsonb_typeof\(content\.data->'country'\) = 'string'/);
+});
 
 const entries = new Map();
 const realNow = Date.now;
@@ -72,9 +116,15 @@ globalThis.fetch = async (input, init = {}) => {
   if (url === "https://challenges.cloudflare.com/turnstile/v0/siteverify") {
     const body = new URLSearchParams(String(init.body));
     const token = body.get("response");
+    const secret = body.get("secret");
+    const officialTestToken = token === "XXXX.DUMMY.TOKEN.XXXX" &&
+      secret === "1x0000000000000000000000000000000AA";
     return Response.json({
-      success: token === "valid-captcha" || token === "foreign-host-token",
-      hostname: token === "foreign-host-token" ? "untrusted.example" : "astronis.test",
+      success: token === "valid-captcha" || token === "foreign-host-token" || officialTestToken,
+      hostname: officialTestToken ? "example.com"
+        : token === "foreign-host-token" ? "untrusted.example"
+          : token === "production-host-captcha" ? "www.astronisglobal.com"
+            : "astronis.test",
       "error-codes": token === "invalid-captcha"
         ? ["invalid-input-response"]
         : token === "expired-captcha"
@@ -94,6 +144,8 @@ const {
   sendEmailOtp,
   verifyEmailOtp,
   verifyTurnstile,
+  verifyTurnstileResult,
+  isTurnstileTestMode,
   createVerifiedTestimonialEmailProof,
   isVerifiedTestimonialEmail,
 } = await import("../src/lib/form-verification.server.ts");
@@ -339,7 +391,7 @@ test("keeps Turnstile optional and hides the unverified display-only widget", as
     readFile(new URL("../src/app/api/verification/send-enquiry-otp/route.ts", import.meta.url), "utf8"),
     readFile(new URL("../src/app/api/verification/verify-otp/route.ts", import.meta.url), "utf8"),
   ]);
-  assert.match(widget, /"expired-callback": \(\) => \{\s*reportError\("The CAPTCHA expired\.[\s\S]*?window\.turnstile\?\.reset\(idRef\.current\)/);
+  assert.match(widget, /"expired-callback": \(\) => \{\s*if \(autoRecover\) cb\.current\(""\);\s*else reportError\("The CAPTCHA expired\.[\s\S]*?window\.turnstile\?\.reset\(idRef\.current/);
   assert.match(form, /<EmailOtpVerification captchaDisplayOnly onVerificationChange=\{setEmailVerified\} \/>/);
   assert.doesNotMatch(form, /captchaToken|CAPTCHA expired/);
   const verification = await readFile(new URL("../src/app/_components/email-otp-verification.tsx", import.meta.url), "utf8");
@@ -347,9 +399,9 @@ test("keeps Turnstile optional and hides the unverified display-only widget", as
   assert.match(verification, /onToken=\{updateCaptchaToken\}/);
   assert.match(verification, /onError=\{setStatus\}/);
   assert.match(verification, /!captchaDisplayOnly && <input type="hidden" name="captchaToken"/);
-  assert.match(verification, /const captchaRequiredForOtp = !captchaOptional && !captchaDisplayOnly/);
-  assert.match(verification, /captchaRequiredForOtp && !captchaToken/);
-  assert.match(verification, /disabled=\{busy \|\| cooldownLeft > 0 \|\| \(captchaRequiredForOtp && !captchaToken\)\}/);
+  assert.match(verification, /const captchaRequiredForOtp = \(captchaPerRequest \|\| !captchaOptional\) && !captchaDisplayOnly/);
+  assert.match(verification, /captchaRequiredForOtp && !activeCaptchaToken/);
+  assert.match(verification, /disabled=\{busy \|\| cooldownLeft > 0 \|\| \(captchaTokenMissing && captchaMode !== "invisible"\)\}/);
   assert.match(verification, /fetch\(new URL\("\/api\/verification\/send-enquiry-otp", window\.location\.origin\)/);
   assert.match(verification, /JSON\.stringify\(\{ email: nextEmail \}\)/);
   assert.match(sendRoute, /await sendEmailOtp\(email\)/);
@@ -376,27 +428,128 @@ test("keeps Turnstile optional and hides the unverified display-only widget", as
   assert.match(legacyMeetingRoute, /require verified online payment/);
 });
 
-test("requires server-created payment orders and verified payment before confirming consultation bookings", async () => {
-  const [orderRoute, verifyRoute, webhookRoute, modal, config, razorpayServer] = await Promise.all([
+test("refreshes an expired application CAPTCHA while preserving server-side verification and email proof", async () => {
+  const [widget, verification, form, applicationRoute, captchaConfigRoute, verificationServer, contactForm, sendOtpRoute, verifyOtpRoute] = await Promise.all([
+    readFile(new URL("../src/components/TurnstileWidget.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/app/_components/email-otp-verification.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/app/professionals/submit-profile/professional-application-form.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/app/api/professional-application/route.ts", import.meta.url), "utf8"),
+    readFile(new URL("../src/app/api/professional-application/captcha-config/route.ts", import.meta.url), "utf8"),
+    readFile(new URL("../src/lib/form-verification.server.ts", import.meta.url), "utf8"),
+    readFile(new URL("../src/components/forms/HomeEnquiryForm.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/app/api/verification/send-enquiry-otp/route.ts", import.meta.url), "utf8"),
+    readFile(new URL("../src/app/api/verification/verify-otp/route.ts", import.meta.url), "utf8"),
+  ]);
+
+  assert.match(widget, /mode = "visible"/);
+  assert.match(widget, /testMode = false/);
+  assert.match(widget, /1x00000000000000000000AA/);
+  assert.match(widget, /autoRecover = false/);
+  assert.match(widget, /retry: autoRecover \? "never" : "auto"/);
+  assert.match(widget, /\[100, 300, 600\]\.includes\(errorFamily\)/);
+  assert.match(widget, /automaticRecoveries\.current >= 2/);
+  assert.match(widget, /window\.turnstile\.reset\(widgetId\)/);
+  assert.match(widget, /window\.turnstile\.execute\(widgetId\)/);
+  assert.match(widget, /pending\.resolve\(token\)/);
+  assert.match(widget, /readyCb\.current\?\.\(requestToken\)/);
+  assert.match(verification, /sendOtpEndpoint = "\/api\/verification\/send-enquiry-otp"/);
+  assert.match(verification, /verifyOtpEndpoint = "\/api\/verification\/verify-otp"/);
+  assert.match(verification, /const requestCaptchaForOtp = captchaMode === "invisible" \|\| captchaPerRequest/);
+  assert.match(verification, /requestCaptchaForOtp \? await requestCaptchaToken\(\) : undefined/);
+  assert.match(verification, /const captchaRequiredForOtp = \(captchaPerRequest \|\| !captchaOptional\) && !captchaDisplayOnly/);
+  assert.match(verification, /captchaTestModeWidget/);
+  assert.match(verification, /result\.retryable && attempt === 0/);
+  assert.match(verificationServer, /TURNSTILE_SECRET_KEY\)\?\.trim\(\)/);
+  assert.match(verificationServer, /expectedHostnames: \[\.\.\.hostnames\]/);
+  assert.match(verification, /setCaptchaReset\(\(current\) => current \+ 1\)/);
+  assert.match(form, /captchaOptional/);
+  assert.match(form, /captchaTestModeCheck/);
+  assert.match(form, /captchaTestModeWidget/);
+  assert.match(form, /api\/professional-application\/captcha-config/);
+  assert.doesNotMatch(form, /captchaPerRequest|sendOtpEndpoint=|verifyOtpEndpoint=/);
+  assert.match(form, /onCaptchaRequestReady=\{handleCaptchaRequestReady\}/);
+  assert.match(form, /resetCaptchaOnSubmit=\{false\}/);
+  assert.match(form, /captchaRequest\.current\?\.\(\)/);
+  assert.match(form, /result\.retryable && attempt === 0/);
+  assert.match(form, /getFormVerification\(form, freshCaptchaToken\)/);
+  assert.match(verification, /resetCaptchaOnSubmit = true/);
+  assert.match(verification, /resetCaptchaOnSubmit && captchaMode !== "invisible"/);
+  assert.match(captchaConfigRoute, /testMode: isTurnstileTestMode\(\)/);
+  assert.match(contactForm, /<EmailOtpVerification captchaOptional \/>/);
+  assert.doesNotMatch(contactForm, /captchaTestModeCheck|captchaTestModeWidget/);
+  assert.match(sendOtpRoute, /isSameOriginRequest\(request\)/);
+  assert.match(sendOtpRoute, /await sendEmailOtp\(email\)/);
+  assert.doesNotMatch(sendOtpRoute, /verifyTurnstile|captchaToken/);
+  assert.match(verifyOtpRoute, /isSameOriginRequest\(request\)/);
+  assert.match(verifyOtpRoute, /await verifyEmailOtp\(email, code\)/);
+  assert.doesNotMatch(verifyOtpRoute, /verifyTurnstile|captchaToken/);
+  assert.match(applicationRoute, /await consumeFormVerification\(/);
+  assert.match(applicationRoute, /allowTestToken: true/);
+});
+
+test("uses labelled Cloudflare test-mode CAPTCHA placeholders for Professional Application and Schedule Meeting outside Production", async () => {
+  const [modal, emailVerification, paymentConfigRoute, professionalForm, verificationServer] = await Promise.all([
+    readFile(new URL("../src/app/_components/schedule-meeting-modal.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/app/_components/email-otp-verification.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/app/api/schedule-meeting/payment-config/route.ts", import.meta.url), "utf8"),
+    readFile(new URL("../src/app/professionals/submit-profile/professional-application-form.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/lib/form-verification.server.ts", import.meta.url), "utf8"),
+  ]);
+  assert.match(modal, /captchaTestModeCheck captchaTestMode=\{paymentConfig\?\.captchaTestMode\}/);
+  assert.match(modal, /typeof config\.captchaTestMode !== "boolean"/);
+  assert.match(paymentConfigRoute, /captchaTestMode: isTurnstileTestMode\(\)/);
+  assert.match(emailVerification, /CAPTCHA test mode/);
+  assert.match(emailVerification, /TURNSTILE_TEST_TOKEN = "XXXX\.DUMMY\.TOKEN\.XXXX"/);
+  assert.match(verificationServer, /TURNSTILE_TEST_SECRET = "1x0000000000000000000000000000000AA"/);
+  assert.match(verificationServer, /process\.env\.VERCEL_ENV === "preview"/);
+  assert.match(verificationServer, /hostname === "example\.com"/);
+  assert.match(verificationServer, /options\.allowTestToken === true/);
+  assert.match(professionalForm, /captchaTestModeCheck/);
+  assert.match(professionalForm, /captchaTestMode=\{captchaTestMode\}/);
+  assert.match(modal, /captchaTestModeCheck captchaTestMode=\{paymentConfig\?\.captchaTestMode\}/);
+});
+
+test("validates Schedule Meeting proofs server-side before its direct hosted payment redirect", async () => {
+  const [orderRoute, verifyRoute, webhookRoute, hostedPaymentRoute, modal, config, razorpayServer, razorpayConfigPolicy, envExample] = await Promise.all([
     readFile(new URL("../src/app/api/schedule-meeting/order/route.ts", import.meta.url), "utf8"),
     readFile(new URL("../src/app/api/schedule-meeting/verify/route.ts", import.meta.url), "utf8"),
     readFile(new URL("../src/app/api/schedule-meeting/webhook/route.ts", import.meta.url), "utf8"),
+    readFile(new URL("../src/app/api/schedule-meeting/hosted-payment/route.ts", import.meta.url), "utf8"),
     readFile(new URL("../src/app/_components/schedule-meeting-modal.tsx", import.meta.url), "utf8"),
     readFile(new URL("../next.config.ts", import.meta.url), "utf8"),
     readFile(new URL("../src/lib/razorpay.server.ts", import.meta.url), "utf8"),
+    readFile(new URL("../src/lib/razorpay-config.ts", import.meta.url), "utf8"),
+    readFile(new URL("../.env.example", import.meta.url), "utf8"),
   ]);
+  assert.match(hostedPaymentRoute, /await consumeFormVerification\(/);
+  assert.match(hostedPaymentRoute, /raw\.consent !== true/);
+  assert.match(hostedPaymentRoute, /raw\.enquiryAgreementAccepted !== "yes"/);
+  assert.match(hostedPaymentRoute, /paymentPageUrl: config\.paymentPageUrl/);
+  assert.doesNotMatch(hostedPaymentRoute, /createRazorpayOrder|createSupabaseServiceClient|cms_meeting_bookings/);
+  assert.match(modal, /fetch\("\/api\/schedule-meeting\/hosted-payment"/);
+  assert.doesNotMatch(modal, /api\/schedule-meeting\/order|api\/schedule-meeting\/verify|loadRazorpayCheckout|window\.Razorpay/);
+  assert.match(modal, /getFormVerification\(dialog\.current!\)/);
+  assert.match(modal, /window\.location\.assign\(paymentPageUrl\)/);
+  assert.match(modal, /result\.paymentPageUrl !== paymentPageUrl/);
+  assert.doesNotMatch(modal, /if \(!config\.configured \|\| !config\.paymentPageUrl\) setMessage/);
   assert.match(orderRoute, /createRazorpayOrder\(config/);
-  assert.match(orderRoute, /await consumeFormVerification\(/);
-  assert.match(orderRoute, /amount: config\.amount/);
   assert.match(verifyRoute, /verifyRazorpayCheckoutSignature\(/);
   assert.match(verifyRoute, /payment\.status === "captured" && order\.status === "paid"/);
   assert.match(verifyRoute, /booking_status: "confirmed"/);
   assert.match(webhookRoute, /verifyRazorpayWebhookSignature\(/);
   assert.match(webhookRoute, /cms_meeting_payment_events/);
-  assert.match(razorpayServer, /mode === "live" && process\.env\.RAZORPAY_LIVE_PAYMENTS_ENABLED === "true"/);
-  assert.match(razorpayServer, /keyId: configured \? keyId : null/);
+  assert.match(razorpayServer, /getRazorpayConfigReadiness\(/);
+  assert.match(razorpayServer, /process\.env\.RAZORPAY_MODE\?\.trim\(\)\.toLowerCase\(\) \|\| ""/);
+  assert.doesNotMatch(razorpayServer, /RAZORPAY_MODE\s*\|\|\s*"test"/);
+  assert.match(razorpayConfigPolicy, /normalizedMode !== "live" \|\| livePaymentsOptedIn/);
+  assert.match(razorpayServer, /keyId: readiness\.configured \? readinessInput\.keyId \|\| null : null/);
+  assert.match(razorpayServer, /CONSULTATION_FEE_SUBUNITS = 50_000/);
+  assert.doesNotMatch(razorpayServer, /RAZORPAY_CONSULTATION_FEE_SUBUNITS/);
+  assert.match(razorpayServer, /RAZORPAY_PAYMENT_PAGE_URL/);
+  assert.match(razorpayServer, /configured: readiness\.configured \|\| Boolean\(paymentPageUrl\)/);
+  assert.doesNotMatch(envExample, /RAZORPAY_CONSULTATION_FEE_SUBUNITS/);
+  assert.match(envExample, /RAZORPAY_PAYMENT_PAGE_URL=/);
   assert.match(modal, /Proceed to Payment/);
-  assert.match(modal, /Check Payment Status/);
   assert.match(config, /https:\/\/checkout\.razorpay\.com/);
 });
 
@@ -556,6 +709,19 @@ test("rejects expired CAPTCHA without consuming email proof, then accepts a fres
     status: 400,
     message: "Please complete the CAPTCHA verification and try again.",
   });
+  const retryable = await consumeFormVerification(
+    request,
+    email,
+    "expired-captcha",
+    verified.proof,
+    { allowTestToken: true, exposeRetryableCaptchaFailure: true },
+  );
+  assert.deepEqual(retryable, {
+    ok: false,
+    status: 409,
+    message: "Please complete the CAPTCHA verification and try again.",
+    retryable: true,
+  });
   const accepted = await consumeFormVerification(request, email, "valid-captcha", verified.proof);
   assert.equal(accepted.ok, true);
 });
@@ -565,6 +731,48 @@ test("checks Turnstile hostname against the forwarded public host", async () => 
     headers: { "x-forwarded-host": "astronis.test" },
   });
   assert.equal(await verifyTurnstile("valid-captcha", proxiedRequest), true);
+});
+
+test("normalizes the Turnstile secret and accepts a same-origin production host behind a proxy", async () => {
+  const previousNodeEnv = process.env.NODE_ENV;
+  const previousVercelEnv = process.env.VERCEL_ENV;
+  const previousSecret = process.env.TURNSTILE_SECRET_KEY;
+  const previousFetch = globalThis.fetch;
+  const usedSecrets = [];
+  process.env.NODE_ENV = "production";
+  process.env.VERCEL_ENV = "production";
+  process.env.TURNSTILE_SECRET_KEY = " test-turnstile-secret ";
+  globalThis.fetch = async (_input, init = {}) => {
+    usedSecrets.push(new URLSearchParams(String(init.body)).get("secret"));
+    return Response.json({
+      success: true,
+      hostname: "www.astronisglobal.com",
+      "error-codes": [],
+    });
+  };
+  try {
+    const proxiedRequest = new Request("https://internal.vercel.invalid/api/professional-application", {
+      method: "POST",
+      headers: {
+        host: "www.astronisglobal.com",
+        "x-forwarded-host": "internal.vercel.invalid",
+        origin: "https://www.astronisglobal.com",
+      },
+    });
+    assert.deepEqual(
+      await verifyTurnstileResult("production-host-captcha", proxiedRequest, { allowProxyHostnames: true }),
+      { valid: true },
+    );
+    assert.deepEqual(usedSecrets, ["test-turnstile-secret"]);
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = previousNodeEnv;
+    if (previousVercelEnv === undefined) delete process.env.VERCEL_ENV;
+    else process.env.VERCEL_ENV = previousVercelEnv;
+    if (previousSecret === undefined) delete process.env.TURNSTILE_SECRET_KEY;
+    else process.env.TURNSTILE_SECRET_KEY = previousSecret;
+  }
 });
 
 test("uses configured Turnstile credentials and checks hostnames in development", async () => {
@@ -587,6 +795,51 @@ test("uses configured Turnstile credentials and checks hostnames in development"
     globalThis.fetch = previousFetch;
     if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
     else process.env.NODE_ENV = previousNodeEnv;
+  }
+});
+
+test("accepts Cloudflare's official dummy token only in local and Preview environments", async () => {
+  const previousNodeEnv = process.env.NODE_ENV;
+  const previousVercelEnv = process.env.VERCEL_ENV;
+  const previousFetch = globalThis.fetch;
+  const usedSecrets = [];
+  globalThis.fetch = async (_input, init = {}) => {
+    const body = new URLSearchParams(String(init.body));
+    usedSecrets.push(body.get("secret"));
+    const isOfficialTestPair = body.get("response") === "XXXX.DUMMY.TOKEN.XXXX" &&
+      body.get("secret") === "1x0000000000000000000000000000000AA";
+    return Response.json({
+      success: isOfficialTestPair,
+      hostname: isOfficialTestPair ? "example.com" : "astronis.test",
+    });
+  };
+  try {
+    process.env.NODE_ENV = "development";
+    delete process.env.VERCEL_ENV;
+    assert.equal(isTurnstileTestMode(), true);
+    assert.equal(await verifyTurnstile("XXXX.DUMMY.TOKEN.XXXX", request, { allowTestToken: true }), true);
+
+    process.env.NODE_ENV = "production";
+    process.env.VERCEL_ENV = "preview";
+    assert.equal(isTurnstileTestMode(), true);
+    assert.equal(await verifyTurnstile("XXXX.DUMMY.TOKEN.XXXX", request, { allowTestToken: true }), true);
+
+    process.env.VERCEL_ENV = "production";
+    assert.equal(isTurnstileTestMode(), false);
+    assert.equal(await verifyTurnstile("XXXX.DUMMY.TOKEN.XXXX", request, { allowTestToken: true }), false);
+    assert.equal(await verifyTurnstile("XXXX.DUMMY.TOKEN.XXXX", request), false);
+    assert.deepEqual(usedSecrets, [
+      "1x0000000000000000000000000000000AA",
+      "1x0000000000000000000000000000000AA",
+      "test-turnstile-secret",
+      "test-turnstile-secret",
+    ]);
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = previousNodeEnv;
+    if (previousVercelEnv === undefined) delete process.env.VERCEL_ENV;
+    else process.env.VERCEL_ENV = previousVercelEnv;
   }
 });
 

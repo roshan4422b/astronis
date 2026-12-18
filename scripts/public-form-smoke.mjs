@@ -71,7 +71,7 @@ if (!testimonialPage.ok || !testimonialHtml.includes("Write a Testimonial") || !
 
 const applicationPage = await fetch(new URL("/professionals/submit-profile", baseUrl));
 const applicationHtml = await applicationPage.text();
-if (!applicationPage.ok || !applicationHtml.includes("Professional application")) {
+if (!applicationPage.ok || !applicationHtml.includes("Professional Application")) {
   throw new Error(`Professional application page check failed (HTTP ${applicationPage.status}).`);
 }
 

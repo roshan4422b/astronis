@@ -100,7 +100,7 @@ export function matchesTestimonialExportFilters(
 export async function writeTestimonialWorkbook(testimonials: TestimonialExportRow[]) {
   const workbook = new ExcelJS.Workbook();
   workbook.creator = "Astronis Global";
-  workbook.subject = "Testimonials";
+  workbook.model = { ...workbook.model, subject: "Testimonials" };
   workbook.created = new Date();
   const worksheet = workbook.addWorksheet("Testimonials");
   worksheet.columns = [
