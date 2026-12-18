@@ -40,7 +40,7 @@
 .searchInput input::placeholder { color: #738094; }
 .magnifier { width: 11px; height: 11px; flex: 0 0 11px; }
 .filters { display: grid; grid-template-columns: repeat(5, minmax(70px, 1fr)) minmax(125px, 1.5fr); gap: 10px; margin-top: 11px; }
-.filters select, .enquiryForm select, .enquiryForm input, .enquiryForm textarea { min-width: 0; border: 1px solid #dce3ea; border-radius: 3px; background: #fff; color: #29384d; font: inherit; }
+.filters select, .enquiryForm select, .enquiryForm input:not([type="checkbox"]), .enquiryForm textarea { min-width: 0; border: 1px solid #dce3ea; border-radius: 3px; background: #fff; color: #29384d; font: inherit; }
 .filters select { height: 38px; padding: 0 10px; font-size: max(var(--font-size-min), 15px); }
 .navyButton { width: 100%; border: 1px solid var(--navy); background: var(--navy); color: #fff; cursor: pointer; }
 .searchPanel .navyButton { min-height: 38px; font-size: max(var(--font-size-min), 15px); }
@@ -157,8 +157,8 @@
 .formPanel h3 { color: #0b2342; font-family: Georgia, "Times New Roman", serif; font-size: max(var(--font-size-min), 28px); }
 .formPanel > p { margin: 12px 0 25px; }
 .enquiryForm { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; margin-top: 12px; }
-.enquiryForm > label { display: flex; min-width: 0; flex-direction: column; gap: 4px; color: #26364d; font-size: max(var(--font-size-min), 12px); font-weight: 700; }
-.enquiryForm input, .enquiryForm select { height: 38px; padding: 6px 9px; font-size: max(var(--font-size-min), 12px); font-weight: 400; }
+.enquiryForm > label:not([class~="enquiry-agreement-checkbox"]) { display: flex; min-width: 0; flex-direction: column; gap: 4px; color: #26364d; font-size: max(var(--font-size-min), 12px); font-weight: 700; }
+.enquiryForm input:not([type="checkbox"]), .enquiryForm select { height: 38px; padding: 6px 9px; font-size: max(var(--font-size-min), 12px); font-weight: 400; }
 .enquiryForm input::placeholder, .enquiryForm textarea::placeholder { color: #9aa5b2; }
 .requirementField { grid-column: 1 / -1; }
 .enquiryForm textarea { min-height: 90px; resize: vertical; padding: 8px 9px; font-size: max(var(--font-size-min), 12px); font-weight: 400; }

@@ -119,8 +119,8 @@
 .insightCopy { padding: 4px; }
 .insightMeta { display: flex; align-items: center; justify-content: space-between; gap: 2px; color: #69788a; font-size: max(var(--font-size-min), 5px); }
 .insightMeta span { color: #134c88; font-weight: 700; }
-.insightCard h3 { min-height: 24px; margin-top: 3px; color: #1b385d; font-size: max(var(--font-size-min), 7px); line-height: 1.15; }
-.insightCard small { color: #68788b; font-size: max(var(--font-size-min), 5px); }
+.insightCard h3 { min-height: 0; margin-top: 3px; color: #1b385d; font-size: max(var(--font-size-min), 7px); line-height: 1.15; }
+.insightCard small { display: block; margin-top: 4px; color: #68788b; font-size: max(var(--font-size-min), 5px); }
 .insightCopy > a:last-child { display: flex; align-items: center; gap: 2px; margin-top: 3px; color: #0755a5; font-size: max(var(--font-size-min), 6px); font-weight: 700; }
 .insightCopy > a svg { width: 8px; height: 8px; }
 .faqColumn { min-width: 0; }
@@ -133,8 +133,8 @@
 .formColumn { padding: 7px; border-radius: 3px; background: #eef4fa; }
 .formColumn h2 { margin-bottom: 5px; color: #16375e; font-size: max(var(--font-size-min), 13px); line-height: 1.1; }
 .enquiryForm { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
-.enquiryForm label { display: flex; min-width: 0; flex-direction: column; gap: 2px; color: #40536a; font-size: max(var(--font-size-min), 6px); }
-.enquiryForm input, .enquiryForm select, .enquiryForm textarea { width: 100%; min-width: 0; min-height: 18px; padding: 3px 4px; border: 1px solid #d5dfeb; border-radius: 2px; color: #344b66; background: #fff; font: inherit; font-size: max(var(--font-size-min), 7px); }
+.enquiryForm label:not([class~="enquiry-agreement-checkbox"]) { display: flex; min-width: 0; flex-direction: column; gap: 2px; color: #40536a; font-size: max(var(--font-size-min), 6px); }
+.enquiryForm input:not([type="checkbox"]), .enquiryForm select, .enquiryForm textarea { width: 100%; min-width: 0; min-height: 18px; padding: 3px 4px; border: 1px solid #d5dfeb; border-radius: 2px; color: #344b66; background: #fff; font: inherit; font-size: max(var(--font-size-min), 7px); }
 .enquiryForm textarea { min-height: 34px; resize: vertical; }
 .requirement, .upload, .submitButton, .formStatus { grid-column: 1 / -1; }
 .upload input { padding: 2px; }
@@ -279,11 +279,11 @@
 .insightGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .insightCard { border-radius: 5px; }
 .insightImage { height: 155px; }
-.insightCopy { padding: 10px 12px 12px; }
+.insightCopy { padding: 10px 12px 8px; }
 .insightMeta { gap: 5px; font-size: max(var(--font-size-min), 10px); }
-.insightCard h3 { min-height: 42px; margin-top: 6px; font-size: max(var(--font-size-min), 15px); line-height: 1.25; }
+.insightCard h3 { min-height: 0; margin-top: 6px; font-size: max(var(--font-size-min), 15px); line-height: 1.25; }
 .insightCard small { color: #68788b; font-size: max(var(--font-size-min), 10px); }
-.insightCopy > a:last-child { gap: 4px; margin-top: 6px; font-size: max(var(--font-size-min), 11px); }
+.insightCopy > a:last-child { gap: 4px; margin-top: 4px; font-size: max(var(--font-size-min), 11px); }
 .insightCopy > a svg { width: 13px; height: 13px; }
 
 .faqSection { padding: 36px 0; background: #f2f7fc; }
@@ -305,8 +305,8 @@
 .enquiryCopy > a svg { width: 18px; height: 18px; flex: none; color: #e5c28a; }
 .formPanel { min-width: 0; padding: 22px; border-top: 3px solid #d2b17b; border-radius: 8px; color: #123465; background: #fff; box-shadow: 0 14px 32px #0003; }
 .enquiryForm { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
-.enquiryForm label { gap: 4px; color: #40536a; font-size: max(var(--font-size-min), 11px); }
-.enquiryForm input, .enquiryForm select, .enquiryForm textarea { min-height: 34px; padding: 7px 8px; font-size: max(var(--font-size-min), 11px); }
+.enquiryForm label:not([class~="enquiry-agreement-checkbox"]) { gap: 4px; color: #40536a; font-size: max(var(--font-size-min), 11px); }
+.enquiryForm input:not([type="checkbox"]), .enquiryForm select, .enquiryForm textarea { min-height: 34px; padding: 7px 8px; font-size: max(var(--font-size-min), 11px); }
 .enquiryForm textarea { min-height: 62px; }
 .requirement, .upload, .submitButton, .formStatus { grid-column: 1 / -1; }
 .upload input { min-height: 35px; padding: 4px; }
