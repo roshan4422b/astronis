@@ -469,6 +469,9 @@ test("refreshes an expired application CAPTCHA while preserving server-side veri
   assert.match(form, /resetCaptchaOnSubmit=\{false\}/);
   assert.match(form, /captchaMode="invisible"/);
   assert.match(form, /captchaForOtp=\{false\}/);
+  assert.match(form, /captchaStaticImage/);
+  assert.match(verification, /captchaStaticImage \? \(/);
+  assert.match(verification, /\/images\/captcha-success-static\.png/);
   assert.match(form, /captchaRequest\.current\?\.\(\)/);
   assert.match(form, /result\.retryable && attempt === 0/);
   assert.match(form, /getFormVerification\(form, freshCaptchaToken\)/);
