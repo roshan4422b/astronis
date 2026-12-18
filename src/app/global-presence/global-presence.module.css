@@ -302,7 +302,8 @@
 .metricsGrid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0;
+  gap: 16px;
+  padding: 24px 0;
 }
 
 .metricItem {
@@ -312,16 +313,26 @@
   justify-content: center;
   min-height: 140px;
   padding: 20px 18px;
-  border-right: 1px solid #dfeaf8;
+  border: 1px solid #dfeaf8;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 10px 24px rgba(9, 28, 64, 0.04);
   text-align: center;
+  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
 }
 
 .metricItem:last-child {
-  border-right: none;
+  border-right: 1px solid #dfeaf8;
+}
+
+.metricItem:hover {
+  transform: translateY(-4px);
+  border-color: #b7cde8;
+  box-shadow: 0 16px 30px rgba(9, 28, 64, 0.1);
 }
 
 .metricItem strong {
-  color: #061a3a;
+  color: #000 !important;
   font-size: max(var(--font-size-min), clamp(2.1rem, 2.3vw, 3rem));
   font-family: Georgia, "Times New Roman", serif;
   line-height: 1;
@@ -329,11 +340,16 @@
 
 .metricItem span {
   margin-top: 10px;
-  color: #58708b;
+  color: #000 !important;
   font-size: max(var(--font-size-min), 0.8rem);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+}
+
+:global(#main-content .global-presence-route-scope) .metricItem strong,
+:global(#main-content .global-presence-route-scope) .metricItem span {
+  color: #000 !important;
 }
 
 .section {
@@ -473,7 +489,7 @@
 
 .regionGrid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 22px;
 }
 
@@ -549,6 +565,11 @@
   text-transform: uppercase;
 }
 
+:global(#main-content .global-presence-route-scope) .tagRow span {
+  padding: 5px 8px;
+  font-size: 0.65rem !important;
+}
+
 .cardLink {
   display: inline-flex;
   align-items: center;
@@ -559,6 +580,10 @@
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+}
+
+:global(#main-content .global-presence-route-scope) .cardLink {
+  font-size: 0.85rem !important;
 }
 
 .darkSection {
@@ -832,7 +857,7 @@
   margin: 12px 0 14px;
   color: #061a3a;
   font-family: Georgia, "Times New Roman", serif;
-  font-size: max(var(--font-size-min), clamp(2.1rem, 2.8vw, 3.2rem));
+  font-size: max(var(--font-size-min), clamp(2rem, 2.65vw, 2.375rem));
   line-height: 1.12;
 }
 
@@ -849,6 +874,14 @@
   margin: 22px 0 20px;
 }
 
+:global(#main-content .global-presence-route-scope) .professionalContent .featureList span {
+  font-size: 0.8rem !important;
+}
+
+:global(#main-content .global-presence-route-scope) .professionalContent .inlineLink {
+  font-size: 0.85rem !important;
+}
+
 .professionalPanel {
   position: relative;
   padding: 28px 24px;
@@ -858,16 +891,6 @@
   color: #eef5ff;
   min-height: 300px;
   overflow: hidden;
-}
-
-.professionalPanel::before {
-  content: "";
-  position: absolute;
-  inset: 20% 20% auto auto;
-  width: 220px;
-  height: 220px;
-  border-radius: 50%;
-  border: 1px solid rgba(142, 176, 232, 0.24);
 }
 
 .panelBadge {
@@ -894,11 +917,16 @@
 }
 
 .panelGrid > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   min-width: 0;
   padding: 18px 16px;
   border: 1px solid rgba(146, 178, 228, 0.28);
   border-radius: 16px;
   background: rgba(255, 255, 255, 0.04);
+  text-align: center;
 }
 
 .panelGrid strong {
@@ -1289,6 +1317,7 @@
   .linkButton,
   .linkButtonLight,
   .inlineLink,
+  .metricItem,
   .regionCard,
   .regionImage img,
   .industryCard,
@@ -1301,6 +1330,7 @@
   .linkButton:hover,
   .linkButtonLight:hover,
   .inlineLink:hover,
+  .metricItem:hover,
   .regionCard:hover,
   .industryCard:hover {
     transform: none;
