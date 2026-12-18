@@ -18,6 +18,7 @@ import {
 import { useAdminState } from "./admin-state";
 import type { AdminEnquiry, AdminTestimonial } from "./admin-state";
 import type { EnquiryStatus, TestimonialApprovalStatus } from "../admin-data";
+import CountryCodePhoneField from "@/app/_components/country-code-phone-field";
 import { enquiryStatuses, isEnquiryStatus } from "@/lib/admin/enquiry-status";
 import styles from "./admin.module.css";
 import {
@@ -1287,7 +1288,7 @@ export function TestimonialsManagement() {
                 <div className="admin-engagement-fields">
                   <label className="admin-field"><span>Contributor Name <i>*</i></span><input value={testimonialEdit.name} onChange={(event) => setTestimonialEdit((current) => ({ ...current, name: event.target.value }))} /></label>
                   <label className="admin-field"><span>Email Address</span><input type="email" value={testimonialEdit.email} onChange={(event) => setTestimonialEdit((current) => ({ ...current, email: event.target.value }))} /></label>
-                  <label className="admin-field"><span>Phone / WhatsApp (include country code)</span><input type="tel" placeholder="+91 98765 43210" value={testimonialEdit.phone} onChange={(event) => setTestimonialEdit((current) => ({ ...current, phone: event.target.value }))} /></label>
+                  <label className="admin-field"><span>Phone / WhatsApp</span><CountryCodePhoneField placeholder="Enter phone number" value={testimonialEdit.phone} onChange={(phone) => setTestimonialEdit((current) => ({ ...current, phone }))} /></label>
                   <label className="admin-field"><span>Testimonial Title</span><input value={testimonialEdit.title} onChange={(event) => setTestimonialEdit((current) => ({ ...current, title: event.target.value }))} /></label>
                   <label className="admin-field"><span>Company</span><input value={testimonialEdit.company} onChange={(event) => setTestimonialEdit((current) => ({ ...current, company: event.target.value }))} /></label>
                   <label className="admin-field"><span>Designation</span><input value={testimonialEdit.designation} onChange={(event) => setTestimonialEdit((current) => ({ ...current, designation: event.target.value }))} /></label>

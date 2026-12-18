@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import CountryCodePhoneField from "@/app/_components/country-code-phone-field";
 import Icon from "@/app/_components/icon";
 import EnquiryAgreementCheckbox, { enquiryAgreementMessage } from "@/app/_components/enquiry-agreement-checkbox";
 import EmailOtpVerification from "@/app/_components/email-otp-verification";
@@ -103,7 +104,7 @@ export default function CollaborateWithUsForm() {
       <label><span>Name *</span><input name="name" autoComplete="name" placeholder="Your Name" required minLength={2} maxLength={100} /></label>
       <label><span>Organisation / Firm *</span><input name="company" autoComplete="organization" placeholder="Company / Firm Name" required maxLength={160} /></label>
       <label><span>Email *</span><input name="email" type="email" autoComplete="email" placeholder="Your Email" required maxLength={180} /></label>
-      <label><span>Phone *</span><input name="phone" type="tel" autoComplete="tel" placeholder="Your Phone Number" required minLength={7} maxLength={25} /></label>
+      <label><span>Phone *</span><CountryCodePhoneField name="phone" placeholder="Enter your phone number" required minLength={7} maxLength={25} /></label>
       <ProfessionalLocationFields />
       <label><span>Professional Type *</span><select name="professionalType" defaultValue="" required><option value="" disabled>Select Type</option>{professionalTypes.map(item => <option key={item}>{item}</option>)}</select></label>
       <label><span>Practice Area / Expertise *</span><select name="service" defaultValue="" required><option value="" disabled>Select Practice Area</option>{practices.map(item => <option key={item}>{item}</option>)}</select></label>

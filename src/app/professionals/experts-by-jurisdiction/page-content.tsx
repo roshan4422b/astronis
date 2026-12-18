@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "@/app/_components/asset-image";
+import CountryCodePhoneField from "@/app/_components/country-code-phone-field";
 import Icon from "@/app/_components/icon";
 import EnquiryAgreementCheckbox, { enquiryAgreementMessage } from "@/app/_components/enquiry-agreement-checkbox";
 import EmailOtpVerification from "@/app/_components/email-otp-verification";
@@ -235,7 +236,7 @@ export default function ExpertsByJurisdiction() {
         <div className={styles.enquiryCopy}><h2>Discuss Your Jurisdictional Requirement</h2><div className={styles.enquiryImage}><Image src="/international-network-hero.png" alt="International professionals coordinating cross-border matters" fill sizes="(max-width: 720px) 100vw, 40vw" /></div><a href="tel:+919311664455"><Icon name="phone" />+91 93116 64455</a><a href="mailto:advisory@astronisglobal.com"><Icon name="mail" />advisory@astronisglobal.com</a></div>
         <div className={styles.formPanel}><form className={styles.enquiryForm} onSubmit={submitEnquiry}>
           <label><span>Name *</span><input name="name" autoComplete="name" placeholder="Your full name" minLength={2} required /></label><label><span>Organisation *</span><input name="organisation" autoComplete="organization" placeholder="Company / organisation" required /></label>
-          <label><span>Email *</span><input name="email" type="email" autoComplete="email" placeholder="you@company.com" required /></label><label><span>Phone *</span><input name="phone" type="tel" placeholder="Your phone number" minLength={7} required /></label>
+          <label><span>Email *</span><input name="email" type="email" autoComplete="email" placeholder="you@company.com" required /></label>          <label><span>Phone *</span><CountryCodePhoneField name="phone" placeholder="Enter your phone number" minLength={7} required /></label>
           <label><span>Jurisdiction *</span><select name="jurisdiction" required defaultValue=""><option value="" disabled>Select</option>{popularJurisdictions.map(item => <option key={item}>{item}</option>)}</select></label>
           <label><span>Expertise Required</span><select name="expertise" defaultValue=""><option value="">Select</option>{expertiseOptions.map(item => <option key={item}>{item}</option>)}</select></label>
           <label><span>Service Required</span><select name="service" defaultValue=""><option value="">Select</option>{serviceOptions.map(item => <option key={item}>{item}</option>)}</select></label>
