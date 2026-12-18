@@ -28,6 +28,8 @@
 .directory :global(.leader-card .eyebrow){min-height:2.8em;color:#0759d9;font-size:12px;font-weight:650;letter-spacing:.02em;line-height:1.4;text-transform:none}
 .directory :global(.leader-card p){margin:10px 0 6px;color:#4a5f75;font-size:13px;line-height:1.55}
 .directory :global(.leader-card .text-link){display:inline-flex;align-items:center;gap:8px;margin-top:12px;padding-top:9px;border-top:1px solid #e4ebf3;color:#0759d9;font-size:15px;font-weight:700;text-decoration:none;transition:color .2s ease}
+.professionalLocation{display:inline-flex;align-items:center;gap:5px}
+.professionalLocation svg{width:14px;height:14px;flex:none}
 .directory :global(.leader-card .professionalLocation){margin:0;color:#526981;font-size:13px;line-height:1.4}
 .directory :global(.leader-card .text-link svg){width:17px;height:17px;transition:transform .2s ease}
 .directory :global(.leader-card .text-link:hover){color:#0345ad}

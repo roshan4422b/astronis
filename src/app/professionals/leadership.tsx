@@ -176,7 +176,7 @@ export default function Leadership({
           <div className={variant === "premium" ? styles.personBody : undefined}>
             <h3>{p.name}</h3>
             <span className={`${variant === "premium" ? styles.role : "eyebrow"} ${isFounderRole(p.role) ? styles.founderRole : ""}`}>{p.role}</span>
-            {p.location && <small className={styles.professionalLocation}>{p.location}</small>}
+            {p.location && <small className={styles.professionalLocation}><Icon name="pin" />{p.location}</small>}
             <p>{variant === "premium" ? p.description || p.expertise : p.expertise}</p>
             {variant === "premium" && <span className={styles.expertise}>{p.expertise}</span>}
             <Link className="profile-card-action" href={"/professionals/" + p.slug}>View Profile <Icon name="arrow" /></Link>
