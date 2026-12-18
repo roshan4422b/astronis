@@ -187,7 +187,7 @@ export default function ExpertsByJurisdiction() {
 
     <section className={styles.jurisdictionsSection} id="jurisdiction-results" aria-labelledby="jurisdictions-heading">
       <div className={styles.wrap}>
-        <div className={styles.sectionHeading}><div><span className={styles.eyebrow}>EXPLORE OUR JURISDICTIONAL EXPERTISE</span><h2 id="jurisdictions-heading">Key Jurisdictions. Local Insight. Global Reach.</h2></div><p>Access professionals with in-depth knowledge of legal, regulatory and business frameworks across major global jurisdictions.</p></div>
+        <div className={styles.sectionHeading}><div><span className={styles.eyebrow}>EXPLORE OUR JURISDICTIONAL EXPERTISE</span><h2 id="jurisdictions-heading">Key Jurisdictions. Local Insight. Global Reach.</h2></div></div>
         <div className={styles.jurisdictionGrid}>{filteredJurisdictions.length ? filteredJurisdictions.map(item => <Link className={styles.jurisdictionCard} href={item.href} key={item.name}><span className={styles.jurisdictionImage}><Image src={item.image} alt={`${item.name} jurisdiction`} fill sizes="(max-width: 620px) 45vw, 16vw" /></span><span className={styles.jurisdictionBody}><strong>{item.name}</strong><span className="card-action-button">{item.description}<Icon name="arrow" /></span></span></Link>) : <p className={styles.noResults}>No jurisdictions match your search. Try another jurisdiction or search term.</p>}</div>
       </div>
     </section>
