@@ -454,7 +454,7 @@ test("refreshes an expired application CAPTCHA while preserving server-side veri
   assert.match(widget, /readyCb\.current\?\.\(requestToken\)/);
   assert.match(verification, /sendOtpEndpoint = "\/api\/verification\/send-enquiry-otp"/);
   assert.match(verification, /verifyOtpEndpoint = "\/api\/verification\/verify-otp"/);
-  assert.match(verification, /const requestCaptchaForOtp = captchaMode === "invisible" \|\| captchaPerRequest/);
+  assert.match(verification, /const requestCaptchaForOtp = captchaForOtp && \(captchaMode === "invisible" \|\| captchaPerRequest\)/);
   assert.match(verification, /requestCaptchaForOtp \? await requestCaptchaToken\(\) : undefined/);
   assert.match(verification, /const captchaRequiredForOtp = \(captchaPerRequest \|\| !captchaOptional\) && !captchaDisplayOnly/);
   assert.match(verification, /captchaTestModeWidget/);
@@ -469,6 +469,8 @@ test("refreshes an expired application CAPTCHA while preserving server-side veri
   assert.doesNotMatch(form, /captchaPerRequest|sendOtpEndpoint=|verifyOtpEndpoint=/);
   assert.match(form, /onCaptchaRequestReady=\{handleCaptchaRequestReady\}/);
   assert.match(form, /resetCaptchaOnSubmit=\{false\}/);
+  assert.match(form, /captchaMode="invisible"/);
+  assert.match(form, /captchaForOtp=\{false\}/);
   assert.match(form, /captchaRequest\.current\?\.\(\)/);
   assert.match(form, /result\.retryable && attempt === 0/);
   assert.match(form, /getFormVerification\(form, freshCaptchaToken\)/);
