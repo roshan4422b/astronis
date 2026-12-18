@@ -247,7 +247,7 @@ export function isValidVerificationEmail(email: string) {
   return email.length <= 254 && emailPattern.test(email);
 }
 
-export async function sendMailtrapTransactionalEmail(email: string, subject: string, text: string, attachments: Attachment[] = [], html?: string) {
+export async function sendMailtrapTransactionalEmail(email: string, subject: string, text: string, attachments: Attachment[] = [], html?: string, replyTo?: string) {
   const apiKey = process.env.MAILTRAP_API_KEY?.trim();
   const from = process.env.MAILTRAP_FROM_EMAIL?.trim();
   if (!apiKey || !from) {
@@ -263,6 +263,7 @@ export async function sendMailtrapTransactionalEmail(email: string, subject: str
     to: [{ email }],
     subject,
     text,
+    ...(replyTo ? { reply_to: { email: replyTo, name: "Astronis Global Visitor" } } : {}),
     ...(html ? { html } : {}),
     ...(attachments.length ? { attachments } : {}),
   });

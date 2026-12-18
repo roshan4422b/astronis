@@ -412,7 +412,7 @@ test("keeps Turnstile optional and hides the unverified display-only widget", as
   assert.match(verification, /!\s*captchaDisplayOnly\s*&&\s*\(/);
   assert.match(verification, /onToken=\{updateCaptchaToken\}/);
   assert.match(verification, /onError=\{setStatus\}/);
-  assert.match(verification, /!captchaDisplayOnly && !captchaStaticImage && <input type="hidden" name="captchaToken"/);
+  assert.match(verification, /!captchaDisplayOnly && <input type="hidden" name="captchaToken"/);
   assert.match(verification, /const captchaRequiredForOtp = \(captchaPerRequest \|\| !captchaOptional\) && !captchaDisplayOnly/);
   assert.match(verification, /captchaRequiredForOtp && !activeCaptchaToken/);
   assert.match(verification, /disabled=\{busy \|\| cooldownLeft > 0 \|\| \(captchaTokenMissing && captchaMode !== "invisible"\)\}/);
@@ -433,23 +433,23 @@ test("keeps Turnstile optional and hides the unverified display-only widget", as
     readFile(new URL("../src/app/api/professional-application/route.ts", import.meta.url), "utf8"),
     readFile(new URL("../src/app/api/schedule-meeting/order/route.ts", import.meta.url), "utf8"),
   ]);
-  for (const route of [globalEnquiryRoute, meetingRoute]) {
+  for (const route of [globalEnquiryRoute, applicationRoute, meetingRoute]) {
     assert.match(route, /consumeFormVerification\(/);
     assert.match(route, /verificationFailure\(/);
   }
-  assert.match(applicationRoute, /consumeEmailVerification\(/);
   const legacyMeetingRoute = await readFile(new URL("../src/app/api/schedule-meeting/route.ts", import.meta.url), "utf8");
   assert.match(legacyMeetingRoute, /consumeFormVerification\(/);
-  assert.match(legacyMeetingRoute, /from\("cms_enquiries"\)/);
+  assert.match(legacyMeetingRoute, /\.from\("cms_enquiries"\)/);
   assert.match(legacyMeetingRoute, /form_type: "Schedule Meeting"/);
 });
 
-test("keeps the Professional Application email-OTP-only with a static CAPTCHA image", async () => {
-  const [widget, verification, form, applicationRoute, verificationServer, contactForm, sendOtpRoute, verifyOtpRoute] = await Promise.all([
+test("refreshes an expired application CAPTCHA while preserving server-side verification and email proof", async () => {
+  const [widget, verification, form, applicationRoute, captchaConfigRoute, verificationServer, contactForm, sendOtpRoute, verifyOtpRoute] = await Promise.all([
     readFile(new URL("../src/components/TurnstileWidget.tsx", import.meta.url), "utf8"),
     readFile(new URL("../src/app/_components/email-otp-verification.tsx", import.meta.url), "utf8"),
     readFile(new URL("../src/app/professionals/submit-profile/professional-application-form.tsx", import.meta.url), "utf8"),
     readFile(new URL("../src/app/api/professional-application/route.ts", import.meta.url), "utf8"),
+    readFile(new URL("../src/app/api/professional-application/captcha-config/route.ts", import.meta.url), "utf8"),
     readFile(new URL("../src/lib/form-verification.server.ts", import.meta.url), "utf8"),
     readFile(new URL("../src/components/forms/HomeEnquiryForm.tsx", import.meta.url), "utf8"),
     readFile(new URL("../src/app/api/verification/send-enquiry-otp/route.ts", import.meta.url), "utf8"),
@@ -478,16 +478,23 @@ test("keeps the Professional Application email-OTP-only with a static CAPTCHA im
   assert.match(verificationServer, /expectedHostnames: \[\.\.\.hostnames\]/);
   assert.match(verification, /setCaptchaReset\(\(current\) => current \+ 1\)/);
   assert.match(form, /captchaOptional/);
+  assert.match(form, /captchaTestModeCheck/);
+  assert.match(form, /captchaTestModeWidget/);
+  assert.match(form, /api\/professional-application\/captcha-config/);
   assert.doesNotMatch(form, /captchaPerRequest|sendOtpEndpoint=|verifyOtpEndpoint=/);
+  assert.match(form, /onCaptchaRequestReady=\{handleCaptchaRequestReady\}/);
+  assert.match(form, /resetCaptchaOnSubmit=\{false\}/);
+  assert.match(form, /captchaMode="invisible"/);
   assert.match(form, /captchaForOtp=\{false\}/);
   assert.match(form, /captchaStaticImage/);
-  assert.match(verification, /captchaStaticImage \?/);
+  assert.match(verification, /captchaStaticImage \? \(/);
   assert.match(verification, /\/images\/captcha-success-static\.png/);
-  assert.match(verification, /!captchaDisplayOnly && !captchaStaticImage/);
-  assert.match(form, /getEmailVerification\(form\)/);
-  assert.doesNotMatch(form, /captchaToken|captchaRequest|captchaTestMode|captcha-config|getFormVerification/);
+  assert.match(form, /captchaRequest\.current\?\.\(\)/);
+  assert.match(form, /result\.retryable && attempt === 0/);
+  assert.match(form, /getFormVerification\(form, freshCaptchaToken\)/);
   assert.match(verification, /resetCaptchaOnSubmit = true/);
   assert.match(verification, /resetCaptchaOnSubmit && captchaMode !== "invisible"/);
+  assert.match(captchaConfigRoute, /testMode: isTurnstileTestMode\(\)/);
   assert.match(contactForm, /<EmailOtpVerification captchaOptional \/>/);
   assert.doesNotMatch(contactForm, /captchaTestModeCheck|captchaTestModeWidget/);
   assert.match(sendOtpRoute, /isSameOriginRequest\(request\)/);
@@ -496,8 +503,8 @@ test("keeps the Professional Application email-OTP-only with a static CAPTCHA im
   assert.match(verifyOtpRoute, /isSameOriginRequest\(request\)/);
   assert.match(verifyOtpRoute, /await verifyEmailOtp\(email, code\)/);
   assert.doesNotMatch(verifyOtpRoute, /verifyTurnstile|captchaToken/);
-  assert.match(applicationRoute, /await consumeEmailVerification\(/);
-  assert.doesNotMatch(applicationRoute, /consumeFormVerification|captchaToken|verifyTurnstile/);
+  assert.match(applicationRoute, /await consumeFormVerification\(/);
+  assert.match(applicationRoute, /allowTestToken: true/);
 });
 
 test("renders readable UTF-8 punctuation in the Professional Application form", async () => {
@@ -512,6 +519,7 @@ test("uses labelled Cloudflare test-mode CAPTCHA placeholders for Schedule Meeti
     readFile(new URL("../src/app/_components/schedule-meeting-modal.tsx", import.meta.url), "utf8"),
     readFile(new URL("../src/app/_components/email-otp-verification.tsx", import.meta.url), "utf8"),
     readFile(new URL("../src/app/api/schedule-meeting/payment-config/route.ts", import.meta.url), "utf8"),
+    readFile(new URL("../src/app/professionals/submit-profile/professional-application-form.tsx", import.meta.url), "utf8"),
     readFile(new URL("../src/lib/form-verification.server.ts", import.meta.url), "utf8"),
   ]);
   assert.match(modal, /captchaTestModeCheck captchaTestMode=\{paymentConfig\?\.captchaTestMode\}/);
@@ -523,6 +531,8 @@ test("uses labelled Cloudflare test-mode CAPTCHA placeholders for Schedule Meeti
   assert.match(verificationServer, /process\.env\.VERCEL_ENV === "preview"/);
   assert.match(verificationServer, /hostname === "example\.com"/);
   assert.match(verificationServer, /options\.allowTestToken === true/);
+  assert.match(professionalForm, /captchaTestModeCheck/);
+  assert.match(professionalForm, /captchaTestMode=\{captchaTestMode\}/);
   assert.match(modal, /captchaTestModeCheck captchaTestMode=\{paymentConfig\?\.captchaTestMode\}/);
 });
 
@@ -543,11 +553,11 @@ test("validates Schedule Meeting proofs server-side before its direct hosted pay
   assert.match(hostedPaymentRoute, /raw\.enquiryAgreementAccepted !== "yes"/);
   assert.match(hostedPaymentRoute, /paymentPageUrl: config\.paymentPageUrl/);
   assert.doesNotMatch(hostedPaymentRoute, /createRazorpayOrder|createSupabaseServiceClient|cms_meeting_bookings/);
-  assert.match(modal, /fetch\("\/api\/schedule-meeting\/hosted-payment"/);
+  assert.match(modal, /fetch\("\/api\/schedule-meeting"/);
   assert.doesNotMatch(modal, /api\/schedule-meeting\/order|api\/schedule-meeting\/verify|loadRazorpayCheckout|window\.Razorpay/);
   assert.match(modal, /getFormVerification\(dialog\.current!\)/);
   assert.match(modal, /window\.location\.assign\(paymentPageUrl\)/);
-  assert.match(modal, /result\.paymentPageUrl !== paymentPageUrl/);
+  assert.match(modal, /result\.success !== true/);
   assert.doesNotMatch(modal, /if \(!config\.configured \|\| !config\.paymentPageUrl\) setMessage/);
   assert.match(orderRoute, /createRazorpayOrder\(config/);
   assert.match(verifyRoute, /verifyRazorpayCheckoutSignature\(/);

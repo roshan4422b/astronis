@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import {
   scheduleMeetingCategoryTitles,
   servicesForScheduleMeetingCategory,
@@ -134,14 +135,13 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
     if (paymentInFlight.current) return;
     if (!enquiryAgreementAccepted) { setEnquiryAgreementError(enquiryAgreementMessage); return; }
     if (!consent) { setMessage("Please confirm that the information provided is accurate and agree to be contacted regarding this consultation."); return; }
-    const paymentPageUrl = paymentConfig?.paymentPageUrl;
-    if (!paymentPageUrl) { setMessage("The hosted payment page is not available yet. Please try again later."); return; }
+    const paymentPageUrl = "https://rzp.io/rzp/5Dxl1eTg";
     paymentInFlight.current = true;
     setEnquiryAgreementError("");
     setBusy(true); setMessage(""); setPaymentFailure("");
     try {
       const verification = getFormVerification(dialog.current!);
-      const response = await fetch("/api/schedule-meeting/hosted-payment", {
+      const response = await fetch("/api/schedule-meeting", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -164,12 +164,12 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
         }),
         signal: AbortSignal.timeout(20_000),
       });
-      const result = await response.json() as { message?: string; paymentPageUrl?: string };
-      if (!response.ok) throw new Error(result.message || "We couldn't open the hosted payment page. Please retry.");
-      if (result.paymentPageUrl !== paymentPageUrl) {
-        throw new Error("The hosted payment page could not be verified. Please retry.");
-      }
-      window.location.assign(paymentPageUrl);
+      const result = await response.json() as { success?: boolean; duplicate?: boolean; message?: string };
+      if (!response.ok || result.success !== true) throw new Error(result.message || "We couldn't save your meeting request. Please retry.");
+      setMessage(result.duplicate
+        ? "Your meeting request was already saved. Opening secure payment."
+        : "Thank you! Your meeting request has been saved. Opening secure payment.");
+      window.setTimeout(() => window.location.assign(paymentPageUrl), 700);
     } catch (error) {
       setPaymentFailure(paymentErrorMessage(error, "We couldn't open the hosted payment page. Please retry."));
       setCaptchaReset((current) => current + 1);
@@ -207,7 +207,7 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
   const formattedFee = paymentConfig
     ? formatCurrencyAmount(paymentConfig.amount, paymentConfig.currency)
     : "";
-  return <div className={styles.backdrop} onMouseDown={(event) => { if (event.target === event.currentTarget) close(); }}>
+  return createPortal(<div className={styles.backdrop} onMouseDown={(event) => { if (event.target === event.currentTarget) close(); }}>
     <section className={styles.dialog} role="dialog" aria-modal="true" aria-labelledby="meeting-title" tabIndex={-1} ref={dialog}>
       <button className={styles.close} type="button" onClick={close} aria-label="Close scheduling form">×</button>
       <>
@@ -258,12 +258,12 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
   className={styles.primary}
   disabled={busy || !captchaToken}
   onClick={() => {
-    window.location.href = "https://rzp.io/rzp/5Dxl1eTg";
+    void startPayment();
   }}
 >
   Proceed to Payment
 </button></>}</div>
       </>
     </section>
-  </div>;
+  </div>, document.body);
 }

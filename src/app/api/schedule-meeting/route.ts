@@ -155,7 +155,7 @@ export async function POST(request: Request) {
     for (const recipient of ["astronisglobal@gmail.com", "advisory@astronisglobal.com"]) {
       await sendMailtrapTransactionalEmail(recipient, "New Schedule Meeting Request Received – Astronis Global",
         ["A new Schedule Meeting request has been received.", "", ...textDetails].join("\n"),
-        [], companyMeetingEmailTemplate(details));
+        [], companyMeetingEmailTemplate(details), data.email);
     }
   } catch (emailError) {
     console.error("[schedule-meeting] Owner email delivery failed.", { error: emailError instanceof Error ? emailError.name : "UnknownError" });
