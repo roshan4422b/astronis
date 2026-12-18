@@ -30,8 +30,8 @@
 .sectionNav a{flex:none;padding:15px 18px;border-bottom:3px solid transparent;color:#345a7e!important;font-size:16px!important;font-weight:650;text-decoration:none;white-space:nowrap}
 .sectionNav a:hover,.sectionNav a:focus-visible{border-bottom-color:#2b75af;background:#e9f2fa;color:#102d50!important}
 .contentGrid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:clamp(24px,4vw,56px);align-items:start;padding:52px 0 64px}
-.mainContent{display:grid;gap:46px;min-width:0}
-.contentSection{scroll-margin-top:105px;padding-bottom:38px}
+.mainContent{display:grid;gap:20px;min-width:0}
+.contentSection{scroll-margin-top:105px;padding-bottom:12px}
 .contentSection#services{padding-bottom:0;border-bottom:0}
 .sectionEyebrow{margin-bottom:8px;color:#47739b!important;font-size:16px!important;letter-spacing:.1em}
 .contentSection h2,.detailsPanel h2,.credentialPanel h2,.contactPanel h2,.relatedHeading h2{margin:0 0 15px;color:var(--navy)!important;font-family:Georgia,"Times New Roman",serif;font-size:clamp(27px,3vw,36px);font-weight:500;line-height:1.15}
@@ -69,6 +69,6 @@
 @keyframes profile-rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
 @keyframes portrait-reveal{from{opacity:.7;clip-path:inset(0 0 12%)}to{opacity:1;clip-path:inset(0)}}
 @media(max-width:960px){.wrap{width:min(100% - 44px,1280px)}.executiveBanner{grid-template-columns:minmax(0,1.1fr) minmax(270px,.9fr);gap:34px;padding-inline:32px}.contentGrid{grid-template-columns:minmax(0,1fr) 285px;gap:32px}}
-@media(max-width:760px){.wrap{width:min(100% - 32px,1280px)}.executiveBanner{grid-template-columns:1fr;gap:25px;padding:22px 22px 24px}.breadcrumb{margin-bottom:27px}.portraitFrame{grid-row:1;min-height:0;height:clamp(320px,78vw,500px);max-width:520px;width:100%;margin-inline:auto}.executiveCopy{grid-row:2}.profileActions{gap:10px}.contentGrid{grid-template-columns:1fr;padding:38px 0 48px}.sidebar{grid-template-columns:repeat(2,minmax(0,1fr))}.contactPanel{grid-column:1/-1}.sectionNav{margin-top:16px}.mainContent{gap:36px}.contentSection{padding-bottom:30px}}
+@media(max-width:760px){.wrap{width:min(100% - 32px,1280px)}.executiveBanner{grid-template-columns:1fr;gap:25px;padding:22px 22px 24px}.breadcrumb{margin-bottom:27px}.portraitFrame{grid-row:1;min-height:0;height:clamp(320px,78vw,500px);max-width:520px;width:100%;margin-inline:auto}.executiveCopy{grid-row:2}.profileActions{gap:10px}.contentGrid{grid-template-columns:1fr;padding:38px 0 48px}.sidebar{grid-template-columns:repeat(2,minmax(0,1fr))}.contactPanel{grid-column:1/-1}.sectionNav{margin-top:16px}.mainContent{gap:24px}.contentSection{padding-bottom:14px}}
 @media(max-width:520px){.wrap{width:min(100% - 24px,1280px)}.executiveBanner{padding:16px}.portraitFrame{height:clamp(300px,90vw,430px)}.executiveBanner h1{font-size:clamp(39px,11vw,54px)}.role{font-size:19px!important}.intro{font-size:17px!important}.credentialCard{grid-template-columns:1fr;gap:8px}.credentialCard p{padding:8px 0 0;border-top:1px solid #dce6ee;border-left:0}.profileActions{display:grid;grid-template-columns:1fr}.profileActions a{width:100%}.sectionNav a{padding:13px 14px}.contentGrid{padding-top:32px}.serviceGrid,.sidebar{grid-template-columns:1fr}.relatedHeading{align-items:flex-start;flex-direction:column}.bottomCta{padding:48px 18px}}
 @media(prefers-reduced-motion:reduce){.page a,.executiveCopy,.portraitFrame img{animation:none!important;transition:none!important;scroll-behavior:auto}.page a:hover{transform:none}}

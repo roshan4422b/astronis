@@ -154,7 +154,7 @@ export default function ExpertisePage() {
           </article>)}{visibleAreas.length === 0 && <p className={styles.noResults}>No matching expertise.</p>}</div>
         </section>
 
-        <section className={styles.featuredSection}><SectionHeading eyebrow="FEATURED EXPERTISE" title="Expertise in Focus" text="Sector-relevant expertise to help you navigate opportunities, risks and regulatory change." />
+        <section className={styles.featuredSection}><SectionHeading eyebrow="FEATURED EXPERTISE" title="Expertise in Focus" />
           <div className={styles.featuredGrid}>{featuredAreas.map((area) => <article className={styles.featuredCard} key={area.title}><div className={styles.featuredImage}><Image src={area.image} alt="" fill sizes="(max-width: 640px) 100vw, (max-width: 900px) 50vw, 25vw" /></div><div className={styles.featuredBody}><h3>{area.title}</h3><p>{area.description}</p><Link href="/professionals" className="card-action-button">Meet Our Experts <Arrow /></Link></div></article>)}</div>
         </section>
 
