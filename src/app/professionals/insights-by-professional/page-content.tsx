@@ -199,5 +199,5 @@ function PopularList({ title, items, action, href, styles }: { title: string; it
 
 type DiscoveryItem = readonly [string, string, string];
 function DiscoveryGroup({ title, action, href, items, styles }: { title: string; action: string; href: string; items: readonly DiscoveryItem[]; styles: ListStyles }) {
-  return <section className={styles.discoveryGroup}><div className={styles.discoveryHeading}><h2>{title}</h2></div><div className={styles.discoveryGrid}>{items.map(([name, image, destination]) => <Link className={styles.discoveryCard} href={destination} key={name}><span><Image src={image} alt="" fill sizes="(max-width: 720px) 45vw, 15vw" /></span><strong>{name}</strong></Link>)}</div><Link className={styles.discoveryAction} href={href}>{action} <Icon name="arrow" /></Link></section>;
+  return <section className={styles.discoveryGroup}><div className={styles.discoveryHeading}><h2>{title}</h2><Link className={styles.discoveryAction} href={href}>{action} <Icon name="arrow" /></Link></div><div className={styles.discoveryGrid}>{items.map(([name, image, destination]) => <Link className={styles.discoveryCard} href={destination} key={name}><span><Image src={image} alt="" fill sizes="(max-width: 720px) 45vw, 15vw" /></span><strong>{name}</strong></Link>)}</div></section>;
 }
