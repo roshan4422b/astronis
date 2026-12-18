@@ -271,22 +271,15 @@ export default function EmailOtpVerification({
       <p className={styles.heading}>Verify your email to continue</p>
       <div ref={container} />
       <div className={styles.actions}>
-        {captchaStaticImage ? (
-          <div className={styles.captchaStaticImage}>
-            <Image src="/images/captcha-success-static.png" alt="" width={375} height={82} />
-            <span className={styles.srOnly}>CAPTCHA illustration. Verify your email address to submit.</span>
-          </div>
-        ) : !captchaDisplayOnly && (
-          captchaTestModeCheck ? (
-            captchaTestModePending ? (
-              <p className={styles.captchaTestMode} role="status">Checking CAPTCHA environment…</p>
-            ) : captchaTestModeActive ? (
-              captchaTestModeWidget ? (
-                <div className={styles.captchaTestWidget}>
-                  <div className={styles.captchaTestMode} role="note">
-                    <strong>CAPTCHA test mode</strong>
-                    <span>Cloudflare’s official test keys are active in Development and Preview.</span>
-                  </div>
+        {!captchaDisplayOnly && (captchaStaticImage ? (
+          <>
+            <div className={styles.captchaStaticImage}>
+              <Image src="/images/captcha-success-static.png" alt="" width={375} height={82} />
+              <span className={styles.srOnly}>CAPTCHA verification is performed securely when you submit.</span>
+            </div>
+            <div className={styles.captchaRuntime}>
+              {captchaTestModeCheck ? (
+                captchaTestModePending ? null : (
                   <TurnstileWidget
                     onToken={updateCaptchaToken}
                     onError={setStatus}
@@ -294,26 +287,58 @@ export default function EmailOtpVerification({
                     mode={captchaMode}
                     autoRecover={captchaPerRequest}
                     onReady={setCaptchaRequester}
-                    testMode
+                    testMode={captchaTestModeActive}
                   />
-                </div>
+                )
               ) : (
+                <TurnstileWidget
+                  onToken={updateCaptchaToken}
+                  onError={setStatus}
+                  resetKey={resetKey + captchaReset}
+                  mode={captchaMode}
+                  autoRecover={captchaPerRequest}
+                  onReady={setCaptchaRequester}
+                />
+              )}
+            </div>
+          </>
+        ) : captchaTestModeCheck ? (
+          captchaTestModePending ? (
+            <p className={styles.captchaTestMode} role="status">Checking CAPTCHA environment…</p>
+          ) : captchaTestModeActive ? (
+            captchaTestModeWidget ? (
+              <div className={styles.captchaTestWidget}>
                 <div className={styles.captchaTestMode} role="note">
                   <strong>CAPTCHA test mode</strong>
-                  <span>Cloudflare’s official test token is used for local and Preview testing only.</span>
+                  <span>Cloudflare’s official test keys are active in Development and Preview.</span>
                 </div>
-              )
+                <TurnstileWidget
+                  onToken={updateCaptchaToken}
+                  onError={setStatus}
+                  resetKey={resetKey + captchaReset}
+                  mode={captchaMode}
+                  autoRecover={captchaPerRequest}
+                  onReady={setCaptchaRequester}
+                  testMode
+                />
+              </div>
             ) : (
-              <TurnstileWidget
-                onToken={updateCaptchaToken}
-                onError={setStatus}
-                resetKey={resetKey + captchaReset}
-                mode={captchaMode}
-                autoRecover={captchaPerRequest}
-                onReady={setCaptchaRequester}
-              />
+              <div className={styles.captchaTestMode} role="note">
+                <strong>CAPTCHA test mode</strong>
+                <span>Cloudflare’s official test token is used for local and Preview testing only.</span>
+              </div>
             )
           ) : (
+            <TurnstileWidget
+              onToken={updateCaptchaToken}
+              onError={setStatus}
+              resetKey={resetKey + captchaReset}
+              mode={captchaMode}
+              autoRecover={captchaPerRequest}
+              onReady={setCaptchaRequester}
+            />
+          )
+        ) : (
           <TurnstileWidget
             onToken={updateCaptchaToken}
             onError={setStatus}
@@ -322,8 +347,7 @@ export default function EmailOtpVerification({
             autoRecover={captchaPerRequest}
             onReady={setCaptchaRequester}
           />
-          )
-        )}
+        ))}
         <button type="button" className={styles.secondary} onClick={sendCode} disabled={busy || cooldownLeft > 0 || (captchaTokenMissing && captchaMode !== "invisible")}>
           {busy ? "Please wait..." : codeSent ? cooldownLeft ? `Resend in ${cooldownLeft}s` : "Resend code" : "Send email code"}
         </button>
@@ -349,7 +373,7 @@ export default function EmailOtpVerification({
         )}
       </div>
       {verificationToken ? <span className={styles.verifiedTick} role="status" aria-label="Email verified"><Icon name="check" /></span> : status && <p className={styles.status} role="status" aria-live="polite">{status}</p>}
-      {!captchaDisplayOnly && !captchaStaticImage && <input type="hidden" name="captchaToken" value={activeCaptchaToken} readOnly />}
+      {!captchaDisplayOnly && <input type="hidden" name="captchaToken" value={activeCaptchaToken} readOnly />}
       <input type="hidden" name="emailVerificationToken" value={verificationToken} readOnly />
     </section>
   );
