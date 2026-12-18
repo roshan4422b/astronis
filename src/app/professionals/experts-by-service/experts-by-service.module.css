@@ -419,9 +419,11 @@
 .serviceSection .sectionHeading > p,
 .featuredSection .sectionHeading > p,
 .compactSection .sectionHeading > p { font-size: max(var(--font-size-min), 16px); line-height: 1.5; }
+.featuredCard { display: flex; flex-direction: column; }
+.featuredCard > div { display: flex; flex: 1; flex-direction: column; }
 .featuredCard h3 { font-size: max(var(--font-size-min), 18px); }
 .featuredCard p { font-size: max(var(--font-size-min), 16px); line-height: 1.45; }
-.featuredCard > div > a { font-size: max(var(--font-size-min), 14px); }
+.featuredCard > div > a { margin-top: auto; font-size: max(var(--font-size-min), 14px); }
 
 .professionalHeading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
 .professionalHeading h2 { margin: 0; font-size: max(var(--font-size-min), 30px); font-weight: 400; }

@@ -365,6 +365,21 @@
   margin-bottom: 20px;
 }
 
+.sectionHeadingLight {
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.sectionHeadingLight > div {
+  width: 100%;
+}
+
+.sectionHeading > .linkButton {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
 .sectionHeading h2,
 .sectionHeadingLight h2 {
   margin: 0;
@@ -385,8 +400,10 @@
   line-height: 1.75;
 }
 
-.sectionHeadingLight p {
-  max-width: 620px;
+:global(#main-content .global-presence-route-scope) .sectionHeadingLight > p {
+  display: block !important;
+  max-width: 900px;
+  margin: 12px auto 0;
   color: rgba(229, 238, 255, 0.8);
   line-height: 1.75;
 }
@@ -1284,8 +1301,7 @@
     grid-template-columns: 1fr;
   }
 
-  .sectionHeading,
-  .sectionHeadingLight {
+  .sectionHeading {
     flex-direction: column;
     align-items: flex-start;
   }
