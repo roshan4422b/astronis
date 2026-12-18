@@ -609,6 +609,8 @@ export default function ProfessionalApplicationForm({
             }}
             resetCaptchaOnSubmit={false}
             captchaOptional
+            captchaMode="invisible"
+            captchaForOtp={false}
             captchaTestModeCheck
             captchaTestMode={captchaTestMode}
             captchaTestModeWidget

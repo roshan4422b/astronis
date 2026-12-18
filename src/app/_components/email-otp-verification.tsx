@@ -27,6 +27,7 @@ export default function EmailOtpVerification({
   compact = false,
   captchaMode = "visible",
   captchaPerRequest = false,
+  captchaForOtp = true,
   resetCaptchaOnSubmit = true,
   captchaTestModeCheck = false,
   captchaTestMode,
@@ -44,6 +45,7 @@ export default function EmailOtpVerification({
   compact?: boolean;
   captchaMode?: "visible" | "invisible";
   captchaPerRequest?: boolean;
+  captchaForOtp?: boolean;
   resetCaptchaOnSubmit?: boolean;
   captchaTestModeCheck?: boolean;
   captchaTestMode?: boolean;
@@ -55,6 +57,7 @@ export default function EmailOtpVerification({
   const container = useRef<HTMLDivElement>(null);
   const requestInFlight = useRef(false);
   const captchaRequest = useRef<(() => Promise<string>) | null>(null);
+  const onVerificationChangeRef = useRef(onVerificationChange);
   const codeInputId = useId();
   const [captchaToken, setCaptchaToken] = useState("");
   const [captchaReset, setCaptchaReset] = useState(0);
@@ -67,7 +70,7 @@ export default function EmailOtpVerification({
   const [cooldownUntil, setCooldownUntil] = useState(0);
   const [now, setNow] = useState(0);
   const cooldownLeft = Math.max(0, Math.ceil((cooldownUntil - now) / 1000));
-  const requestCaptchaForOtp = captchaMode === "invisible" || captchaPerRequest;
+  const requestCaptchaForOtp = captchaForOtp && (captchaMode === "invisible" || captchaPerRequest);
   const captchaRequiredForOtp = (captchaPerRequest || !captchaOptional) && !captchaDisplayOnly;
   const captchaTestModePending = captchaTestModeCheck && captchaTestMode === undefined;
   const captchaTestModeActive = captchaTestModeCheck && captchaTestMode === true;
@@ -88,9 +91,13 @@ export default function EmailOtpVerification({
     return requestToken();
   }, []);
 
+  useEffect(() => {
+    onVerificationChangeRef.current = onVerificationChange;
+  }, [onVerificationChange]);
+
   useEffect(() => () => {
-    if (captchaMode === "invisible") onVerificationChange?.(false);
-  }, [captchaMode, onVerificationChange]);
+    if (captchaMode === "invisible") onVerificationChangeRef.current?.(false);
+  }, [captchaMode]);
 
   useEffect(() => {
     if (!cooldownUntil) return;
