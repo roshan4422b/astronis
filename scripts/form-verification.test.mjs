@@ -417,9 +417,10 @@ test("keeps Turnstile optional and hides the unverified display-only widget", as
   assert.match(verification, /captchaRequiredForOtp && !activeCaptchaToken/);
   assert.match(verification, /disabled=\{busy \|\| cooldownLeft > 0 \|\| \(captchaTokenMissing && captchaMode !== "invisible"\)\}/);
   assert.match(verification, /fetch\(new URL\("\/api\/verification\/send-enquiry-otp", window\.location\.origin\)/);
-  assert.match(verification, /JSON\.stringify\(\{ email: nextEmail \}\)/);
+  assert.match(verification, /captchaToken: captcha/);
   assert.match(sendRoute, /await sendEmailOtp\(email\)/);
-  assert.doesNotMatch(sendRoute, /verifyTurnstile|captchaToken/);
+  assert.match(sendRoute, /verifyTurnstileResult/);
+  assert.match(sendRoute, /captchaToken/);
   assert.match(sendRoute, /emailOtpFailureResponse\(error\)/);
   assert.match(verification, /Enter a valid email address before requesting a verification code/);
   assert.match(verification, /finally \{\s*requestInFlight\.current = false;\s*setBusy\(false\);/);
@@ -501,10 +502,12 @@ test("refreshes an expired application CAPTCHA while preserving server-side veri
   assert.doesNotMatch(contactForm, /captchaTestModeCheck|captchaTestModeWidget/);
   assert.match(sendOtpRoute, /isSameOriginRequest\(request\)/);
   assert.match(sendOtpRoute, /await sendEmailOtp\(email\)/);
-  assert.doesNotMatch(sendOtpRoute, /verifyTurnstile|captchaToken/);
+  assert.match(sendOtpRoute, /verifyTurnstileResult/);
+  assert.match(sendOtpRoute, /captchaToken/);
   assert.match(verifyOtpRoute, /isSameOriginRequest\(request\)/);
   assert.match(verifyOtpRoute, /await verifyEmailOtp\(email, code\)/);
-  assert.doesNotMatch(verifyOtpRoute, /verifyTurnstile|captchaToken/);
+  assert.match(verifyOtpRoute, /verifyTurnstileResult/);
+  assert.match(verifyOtpRoute, /captchaToken/);
   assert.match(applicationRoute, /await consumeFormVerification\(/);
   assert.match(applicationRoute, /allowTestToken: true/);
 });
