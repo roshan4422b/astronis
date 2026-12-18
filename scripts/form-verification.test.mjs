@@ -426,7 +426,7 @@ test("keeps Turnstile optional and hides the unverified display-only widget", as
   assert.match(legacyMeetingRoute, /require verified online payment/);
 });
 
-test("matches homepage email OTP verification while server-validating the final application CAPTCHA", async () => {
+test("refreshes an expired application CAPTCHA while preserving server-side verification and email proof", async () => {
   const [widget, verification, form, applicationRoute, captchaConfigRoute, verificationServer, contactForm, sendOtpRoute, verifyOtpRoute] = await Promise.all([
     readFile(new URL("../src/components/TurnstileWidget.tsx", import.meta.url), "utf8"),
     readFile(new URL("../src/app/_components/email-otp-verification.tsx", import.meta.url), "utf8"),
@@ -465,10 +465,13 @@ test("matches homepage email OTP verification while server-validating the final 
   assert.match(form, /captchaTestModeWidget/);
   assert.match(form, /api\/professional-application\/captcha-config/);
   assert.doesNotMatch(form, /captchaPerRequest|sendOtpEndpoint=|verifyOtpEndpoint=/);
-  assert.doesNotMatch(form, /await requestCaptchaToken\(\)|captchaRequest|onCaptchaRequestReady/);
-  assert.match(form, /getFormVerification\(form\)/);
-  assert.doesNotMatch(form, /onCaptchaToken=|resetCaptchaOnSubmit/);
-  assert.doesNotMatch(form, /requestCaptchaToken/);
+  assert.match(form, /onCaptchaRequestReady=\{handleCaptchaRequestReady\}/);
+  assert.match(form, /resetCaptchaOnSubmit=\{false\}/);
+  assert.match(form, /captchaRequest\.current\?\.\(\)/);
+  assert.match(form, /result\.retryable && attempt === 0/);
+  assert.match(form, /getFormVerification\(form, freshCaptchaToken\)/);
+  assert.match(verification, /resetCaptchaOnSubmit = true/);
+  assert.match(verification, /resetCaptchaOnSubmit && captchaMode !== "invisible"/);
   assert.match(captchaConfigRoute, /testMode: isTurnstileTestMode\(\)/);
   assert.match(contactForm, /<EmailOtpVerification captchaOptional \/>/);
   assert.doesNotMatch(contactForm, /captchaTestModeCheck|captchaTestModeWidget/);
