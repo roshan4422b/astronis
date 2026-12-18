@@ -168,16 +168,21 @@ export default function ExpertisePage() {
         </section>
 
         <section className={styles.exploreGrid}>{explorationGroups.map((group) => <div className={`${styles.exploreColumn} ${group.layout === "service" ? styles.serviceGroup : ""} ${group.layout === "industry" ? styles.industryGroup : ""} ${group.layout === "jurisdiction" ? styles.jurisdictionGroup : ""}`} key={group.title}>
-          <h2>{group.title}</h2><p>{group.title === "Explore by Industry" ? "Discover professionals with relevant sector experience." : group.title === "Explore by Service" ? "Find professionals for specific services and requirements." : "Professionals with experience across key jurisdictions."}</p>
+          <div className={styles.exploreHeading}>
+            <div>
+              <h2>{group.title}</h2>
+              <p>{group.title === "Explore by Industry" ? "Discover professionals with relevant sector experience." : group.title === "Explore by Service" ? "Find professionals for specific services and requirements." : "Professionals with experience across key jurisdictions."}</p>
+            </div>
+            <Link className={styles.exploreAll} href={group.title === "Explore by Industry" ? "/industries" : group.title === "Explore by Service" ? "/services" : "/global-presence"}>{group.title === "Explore by Industry" ? "Explore All Industries" : group.title === "Explore by Service" ? "Explore All Services" : "Explore All Jurisdictions"} <Arrow /></Link>
+          </div>
           <div className={styles.exploreTiles}>{group.items.map(([title, image]) => <Link href={group.title === "Explore by Industry" ? "/industries" : group.title === "Explore by Service" ? "/services" : "/global-presence"} className={styles.exploreTile} key={title}><Image src={image} alt="" fill sizes="(max-width: 640px) 50vw, 15vw" /><span>{title}</span></Link>)}</div>
-          <Link className={styles.exploreAll} href={group.title === "Explore by Industry" ? "/industries" : group.title === "Explore by Service" ? "/services" : "/global-presence"}>{group.title === "Explore by Industry" ? "Explore All Industries" : group.title === "Explore by Service" ? "Explore All Services" : "Explore All Jurisdictions"} <Arrow /></Link>
         </div>)}</section>
 
-        <section className={styles.advisorySection}><div className={styles.advisoryCopy}><h2>One Requirement. Multiple Perspectives.</h2><p>Complex business requirements often require a combination of legal, regulatory, financial and strategic expertise.</p><a href="#enquiry" className={styles.advisoryButton}>Explore Our Integrated Advisory Model <Arrow /></a></div>
+        <section className={styles.advisorySection}><div className={styles.advisoryCopy}><h2>One Requirement.<br />Multiple Perspectives.</h2><p>Complex business requirements often demand a comprehensive understanding of legal, regulatory, financial, and strategic matters. Our experienced professionals provide integrated expertise, practical insights, and achieve sustainable long-term growth.</p><a href="#enquiry" className={styles.advisoryButton}>Explore Our Integrated Advisory Model <Arrow /></a></div>
           <div className={styles.advisoryDiagram} aria-label="Integrated advisory across five disciplines"><span className={`${styles.orbitLabel} ${styles.legal}`}>Legal</span><span className={`${styles.orbitLabel} ${styles.regulatory}`}>Regulatory</span><span className={`${styles.orbitLabel} ${styles.financial}`}>Financial</span><span className={`${styles.orbitLabel} ${styles.governance}`}>Governance &amp; Risk</span><span className={`${styles.orbitLabel} ${styles.strategy}`}>Business &amp; Strategy</span><span className={styles.diagramCenter}>INTEGRATED<br />ADVISORY</span></div>
         </section>
 
-        <section className={styles.insightsSection}><SectionHeading title="Insights by Our Professionals" /><Link className={styles.viewInsights} href="/insights">View All Insights <Arrow /></Link>
+        <section className={styles.insightsSection}><div className={styles.insightsHeader}><h2>Insights by Our Professionals</h2><Link className={styles.viewInsights} href="/insights">View All Insights <Arrow /></Link></div>
           <div className={styles.insightsGrid}>{insights.map((insight) => <article className={styles.insightCard} key={insight.title}><div className={styles.insightImage}><Image src={insight.image} alt="" fill sizes="(max-width: 650px) 100vw, 25vw" /></div><div className={styles.insightCopy}><div className={styles.insightMeta}><span>{insight.category}</span><time>{insight.date}</time></div><h3>{insight.title}</h3><small>{insight.author}</small><Link href="/insights" className="card-action-button">Read Insight <Arrow /></Link></div></article>)}</div>
         </section>
       </div>

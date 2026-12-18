@@ -94,22 +94,24 @@
 .professionalInfo small svg { width: 14px; height: 14px; flex: none; }
 .profileLink { display: inline-flex; align-items: center; gap: 6px; margin-top: auto; padding-top: 14px; border-top: 1px solid #dce6f1; color: var(--navy); font-size: max(var(--font-size-min), 14px); font-weight: 700; }
 .profileLink:hover { color: #0755a5; }
-.exploreGrid { display: flex; flex-direction: column; gap: 40px; }
+.exploreGrid { display: flex; flex-direction: column; gap: 40px; margin-bottom: 0; }
 .exploreColumn { width: 100%; }
-.exploreColumn h2 { font-size: max(var(--font-size-min), 30px); }
-.exploreColumn > p { min-height: 42px; max-width: 320px; margin-top: 4px; font-size: max(var(--font-size-min), 16px); line-height: 1.4; }
+.exploreHeading { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; margin-bottom: 12px; }
+.exploreHeading > div { min-width: 0; }
+.exploreColumn h2 { margin: 0; font-size: max(var(--font-size-min), 30px); }
+.exploreHeading p { min-height: 0; max-width: none; margin-top: 4px; font-size: max(var(--font-size-min), 16px); line-height: 1.4; }
 .exploreTiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 .serviceGroup .exploreTiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .exploreTile { position: relative; height: clamp(130px, 10vw, 168px); display: flex; align-items: end; overflow: hidden; border-radius: 6px; background: #0b1f4d; }
 .exploreTile::after { content: ""; position: absolute; inset: 35% 0 0; background: linear-gradient(transparent, #061832d9); }
 .exploreTile span { position: relative; z-index: 1; width: 100%; padding: 6px 7px; color: white; font-size: max(var(--font-size-min), 13px); font-weight: 700; }
-.exploreAll { margin-top: 8px; }
-.advisorySection { display: grid; grid-template-columns: 1.2fr .8fr; align-items: center; gap: 30px; min-height: 360px; padding: 42px 24px; }
-.advisoryCopy h2 { font-size: max(var(--font-size-min), 21px); }
-.advisoryCopy p { max-width: 490px; margin-top: 5px; font-size: max(var(--font-size-min), 14px); }
+.exploreHeading .exploreAll { flex: none; margin-top: 5px; white-space: nowrap; }
+.advisorySection { display: grid; grid-template-columns: 1.2fr .8fr; align-items: center; gap: 30px; margin: 0; padding: 0 24px 12px; }
+.advisoryCopy h2 { font-size: max(var(--font-size-min), clamp(34px, 3vw, 46px)); line-height: 1.12; }
+.advisoryCopy p { max-width: 650px; margin-top: 10px; font-size: max(var(--font-size-min), 21px); line-height: 1.5; }
 .advisoryButton { min-height: 38px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; margin-top: 10px; padding: 8px 16px; border: 1px solid #163c7e; border-radius: 4px; color: var(--navy); font-size: max(var(--font-size-min), 12px); font-weight: 700; }
 .advisoryButton:hover { background: var(--navy); color: #fff; }
-.advisoryDiagram { position: relative; width: min(100%, 360px); height: 340px; justify-self: center; }
+.advisoryDiagram { position: relative; width: min(100%, 360px); height: 260px; justify-self: center; }
 .advisoryDiagram::before { content: ""; position: absolute; inset: 22px; border: 1px solid #e0e7ed; border-radius: 50%; }
 .diagramCenter { position: absolute; left: 50%; top: 50%; width: 106px; height: 106px; display: grid; place-content: center; transform: translate(-50%, -50%); border: 1px solid #e3e9ef; border-radius: 50%; background: #fff; box-shadow: 0 4px 10px #0b1f4d15; color: #263c62; text-align: center; font-size: max(var(--font-size-min), 10px); font-weight: 700; }
 .orbitLabel { position: absolute; z-index: 1; min-width: 52px; height: 52px; display: grid; place-items: center; padding: 0 12px; border: 2px solid #fff; border-radius: 26px; background: #178d83; box-shadow: 0 2px 5px #10295322; color: #fff; font-size: max(var(--font-size-min), 10px); font-weight: 700; white-space: nowrap; }
@@ -118,11 +120,10 @@
 .financial { top: 68px; right: 8px; background: #244ba5; }
 .governance { right: 20px; bottom: 8px; background: #85299a; }
 .strategy { bottom: 8px; left: 20px; background: #2497bd; }
-.insightsSection { position: relative; }
-.insightsSection .sectionHeading { margin-bottom: 8px; }
-.insightsSection .sectionHeading > div:only-child { width: 100%; }
-.insightsSection .sectionHeading p { max-width: none; padding: 0; border: 0; margin-top: 3px; }
-.viewInsights { position: absolute; top: 6px; right: 0; display: inline-flex; align-items: center; gap: 4px; color: #0747ad; font-size: max(var(--font-size-min), 9px); font-weight: 700; }
+.insightsSection { margin-top: 18px; }
+.insightsHeader { display: flex; align-items: baseline; justify-content: space-between; gap: 18px; margin-bottom: 8px; }
+.insightsHeader h2 { margin: 0; font-size: max(var(--font-size-min), 22px); }
+.viewInsights { display: inline-flex; flex: none; align-items: center; gap: 4px; color: #0747ad; font-size: max(var(--font-size-min), 9px); font-weight: 700; }
 .insightsGrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .insightCard { min-width: 0; display: flex; flex-direction: column; overflow: hidden; border: 1px solid #e5eaf0; border-radius: 8px; box-shadow: 0 2px 8px #10295308; }
 .insightImage { position: relative; height: clamp(180px, 15vw, 225px); overflow: hidden; background: #e7edf2; }
@@ -145,7 +146,8 @@
 .faqItem p { margin: 0; padding: 0 18px 18px; font-size: max(var(--font-size-min), 15px); }
 .enquirySection { padding-block: 60px; color: #fff; background: linear-gradient(125deg, #102f4d, #06182c); }
 .enquiryGrid { width: min(1360px, calc(100% - 80px)); display: grid; grid-template-columns: .95fr 1.05fr; align-items: start; gap: clamp(30px, 6vw, 90px); margin-inline: auto; }
-.enquiryCopy .eyebrow, .formPanel .eyebrow { color: #e5c28a; }
+.enquiryCopy .eyebrow { color: #e5c28a; }
+.formPanel .eyebrow { color: #864b24; }
 .enquiryCopy h2 { color: #fff; }
 .page .enquiryCopy > p { margin: 20px 0 25px; color: #fff !important; }
 .enquiryImage { position: relative; height: clamp(250px, 28vw, 410px); overflow: hidden; margin-bottom: 12px; }
@@ -190,12 +192,12 @@
   .practiceGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }.practiceImage { height: clamp(90px, 23vw, 145px); }.practiceBody { min-height: 120px; padding: 8px; }.practiceBody h3 { font-size: max(var(--font-size-min), 11px); }.practiceBody p { min-height: 58px; font-size: max(var(--font-size-min), 13px); }
   .featuredGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }.featuredImage { height: clamp(100px, 34vw, 165px); }.featuredBody { min-height: 92px; padding: 8px; }
   .professionalHeading { gap: 10px; }.professionalHeading h2 { font-size: max(var(--font-size-min), 22px); }.professionalHeading > span { font-size: max(var(--font-size-min), 12px); }.professionalGrid { gap: 12px; }.professionalPhoto { aspect-ratio: .9; }.professionalInfo { min-height: 190px; padding: 13px 12px 12px; }.professionalInfo h3 { font-size: max(var(--font-size-min), 18px); }.professionalInfo > span { font-size: max(var(--font-size-min), 13px); }.professionalInfo p { font-size: max(var(--font-size-min), 14px); }.profileLink { font-size: max(var(--font-size-min), 13px); }
-  .exploreGrid { grid-template-columns: 1fr; gap: 20px; }.exploreColumn h2 { font-size: max(var(--font-size-min), 21px); }.exploreColumn > p { min-height: 0; margin-bottom: 9px; font-size: max(var(--font-size-min), 14px); }.exploreTile { height: clamp(92px, 22vw, 120px); }.exploreTile span { font-size: max(var(--font-size-min), 13px); }
-  .advisorySection { grid-template-columns: 1fr; gap: 10px; padding: 24px 0; }.advisoryCopy h2 { font-size: max(var(--font-size-min), 18px); }.advisoryDiagram { width: min(100%, 300px); height: 300px; }
+  .exploreGrid { grid-template-columns: 1fr; gap: 20px; }.exploreHeading { flex-wrap: wrap; gap: 4px 12px; }.exploreHeading > div { flex: 1 1 100%; }.exploreHeading .exploreAll { margin-top: 0; margin-left: auto; }.exploreColumn h2 { font-size: max(var(--font-size-min), 21px); }.exploreHeading p { margin-bottom: 0; font-size: max(var(--font-size-min), 14px); }.exploreTile { height: clamp(92px, 22vw, 120px); }.exploreTile span { font-size: max(var(--font-size-min), 13px); }
+  .advisorySection { grid-template-columns: 1fr; gap: 10px; padding: 20px 0; }.advisoryCopy h2 { font-size: max(var(--font-size-min), clamp(28px, 7vw, 38px)); }.advisoryCopy p { font-size: max(var(--font-size-min), 18px); }.advisoryDiagram { width: min(100%, 300px); height: 300px; }
   .orbitLabel.strategy, .orbitLabel.governance { width: calc(50% - 5px); height: 52px; bottom: 8px; padding-inline: 6px; white-space: normal; text-align: center; line-height: 1.1; }
   .orbitLabel.strategy { left: 0; }
   .orbitLabel.governance { right: 0; }
-  .insightsSection .sectionHeading { padding-right: 0; }.viewInsights { top: 0; font-size: max(var(--font-size-min), 8px); }.insightsGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }.insightImage { height: 170px; }.insightCopy { min-height: 0; padding: 10px; }.insightCopy h3 { font-size: max(var(--font-size-min), 15px); }
+  .insightsHeader { flex-wrap: wrap; align-items: center; gap: 8px 10px; }.insightsHeader h2 { flex: 1 1 100%; font-size: max(var(--font-size-min), 21px); }.viewInsights { margin-left: auto; font-size: max(var(--font-size-min), 8px); }.insightsGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }.insightImage { height: 170px; }.insightCopy { min-height: 0; padding: 10px; }.insightCopy h3 { font-size: max(var(--font-size-min), 15px); }
   .faqSection { padding-block: 36px; }.faqGrid, .enquiryGrid { width: calc(100% - 32px); grid-template-columns: 1fr; gap: 30px; }.faqItem button { font-size: max(var(--font-size-min), 14px); }.enquirySection { padding-block: 42px; }.enquiryImage { height: 190px; }.formPanel { padding: 24px 18px; }
   .footerCtaInner { align-items: flex-start; flex-direction: column; gap: 12px; }.footerActions { justify-content: flex-start; }
 }
