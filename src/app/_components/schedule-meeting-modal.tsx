@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   scheduleMeetingCategoryTitles,
   servicesForScheduleMeetingCategory,
@@ -43,6 +43,11 @@ function paymentErrorMessage(error: unknown, fallback: string) {
 }
 
 export default function ScheduleMeetingModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
   const [step, setStep] = useState(1);
   const [details, setDetails] = useState(blank);
   const [date, setDate] = useState("");
@@ -114,7 +119,7 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
     return () => { active = false; };
   }, [open, step, paymentConfig]);
 
-  if (!open) return null;
+  if (!open || !mounted) return null;
   const update = (key: keyof Details, value: string) => setDetails((current) => ({ ...current, [key]: value }));
   const firstDay = new Date(month.getFullYear(), month.getMonth(), 1);
   const offset = (firstDay.getDay() + 6) % 7;

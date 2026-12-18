@@ -461,7 +461,9 @@ test("matches homepage email OTP verification while server-validating the final 
   assert.match(verificationServer, /expectedHostnames: \[\.\.\.hostnames\]/);
   assert.match(verification, /setCaptchaReset\(\(current\) => current \+ 1\)/);
   assert.match(form, /captchaOptional/);
-  assert.doesNotMatch(form, /captchaTestModeCheck|captchaTestModeWidget|captcha-config|captchaResetKey/);
+  assert.match(form, /captchaTestModeCheck/);
+  assert.match(form, /captchaTestModeWidget/);
+  assert.match(form, /api\/professional-application\/captcha-config/);
   assert.doesNotMatch(form, /captchaPerRequest|sendOtpEndpoint=|verifyOtpEndpoint=/);
   assert.doesNotMatch(form, /await requestCaptchaToken\(\)|captchaRequest|onCaptchaRequestReady/);
   assert.match(form, /getFormVerification\(form\)/);
@@ -480,7 +482,7 @@ test("matches homepage email OTP verification while server-validating the final 
   assert.match(applicationRoute, /allowTestToken: true/);
 });
 
-test("uses a labelled Cloudflare test-mode CAPTCHA placeholder only for Schedule Meeting outside Production", async () => {
+test("uses labelled Cloudflare test-mode CAPTCHA placeholders for Professional Application and Schedule Meeting outside Production", async () => {
   const [modal, emailVerification, paymentConfigRoute, professionalForm, verificationServer] = await Promise.all([
     readFile(new URL("../src/app/_components/schedule-meeting-modal.tsx", import.meta.url), "utf8"),
     readFile(new URL("../src/app/_components/email-otp-verification.tsx", import.meta.url), "utf8"),
@@ -497,7 +499,8 @@ test("uses a labelled Cloudflare test-mode CAPTCHA placeholder only for Schedule
   assert.match(verificationServer, /process\.env\.VERCEL_ENV === "preview"/);
   assert.match(verificationServer, /hostname === "example\.com"/);
   assert.match(verificationServer, /options\.allowTestToken === true/);
-  assert.doesNotMatch(professionalForm, /captchaTestModeCheck|captchaTestMode=/);
+  assert.match(professionalForm, /captchaTestModeCheck/);
+  assert.match(professionalForm, /captchaTestMode=\{captchaTestMode\}/);
   assert.match(modal, /captchaTestModeCheck captchaTestMode=\{paymentConfig\?\.captchaTestMode\}/);
 });
 
