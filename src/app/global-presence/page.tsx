@@ -575,7 +575,7 @@ export default async function GlobalPresencePage() {
           <div className={styles.enquiryWrap}>
             <div className={styles.enquiryContent}>
               <span className={styles.sectionLabel}>Global Enquiry</span>
-              <h2>Planning an International Move, Investment or Expansion?</h2>
+              <h2>Planning an International Move,<br className={styles.enquiryTitleBreak} /> Investment or Expansion?</h2>
               <p>
                 Tell us the jurisdictions, transaction or business objective involved and our team will connect you with the relevant advisory capability.
               </p>
