@@ -1,7 +1,7 @@
 .root { position: relative; min-width: 0; }
 .root.large .trigger { min-height: 52px; }
 .trigger { display: flex; width: 100%; min-height: 40px; align-items: center; gap: 5px; border: 1px solid #cfd8e6; border-radius: 5px; background: #fff; color: #122346; padding: 0 7px; cursor: pointer; }
-.flag { display: inline-block; min-width: 20px; font-family: "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif; font-size: 20px; line-height: 1; }
+.flag { display: inline-block; flex: 0 0 24px; width: 24px; height: 18px; background-position: center; background-repeat: no-repeat; background-size: 100% 100%; }
 .code { margin-left: 1px; font-size: 13px; font-weight: 600; }
 .chevron { margin-left: auto; font-size: 12px; }
 .popover { position: fixed; z-index: 1300; border: 1px solid #d8e1ed; border-radius: 8px; background: #fff; box-shadow: 0 16px 44px #00102d33; overflow: hidden; }
