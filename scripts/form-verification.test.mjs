@@ -426,17 +426,17 @@ test("keeps Turnstile optional and hides the unverified display-only widget", as
   assert.match(legacyMeetingRoute, /require verified online payment/);
 });
 
-test("keeps the professional application widget visible and uses fresh server-validated Turnstile tokens", async () => {
-  const [widget, verification, form, sendRoute, verifyRoute, applicationRoute, captchaConfigRoute, verificationServer, contactForm] = await Promise.all([
+test("matches homepage email OTP verification while server-validating the final application CAPTCHA", async () => {
+  const [widget, verification, form, applicationRoute, captchaConfigRoute, verificationServer, contactForm, sendOtpRoute, verifyOtpRoute] = await Promise.all([
     readFile(new URL("../src/components/TurnstileWidget.tsx", import.meta.url), "utf8"),
     readFile(new URL("../src/app/_components/email-otp-verification.tsx", import.meta.url), "utf8"),
     readFile(new URL("../src/app/professionals/submit-profile/professional-application-form.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../src/app/api/professional-application/send-otp/route.ts", import.meta.url), "utf8"),
-    readFile(new URL("../src/app/api/professional-application/verify-otp/route.ts", import.meta.url), "utf8"),
     readFile(new URL("../src/app/api/professional-application/route.ts", import.meta.url), "utf8"),
     readFile(new URL("../src/app/api/professional-application/captcha-config/route.ts", import.meta.url), "utf8"),
     readFile(new URL("../src/lib/form-verification.server.ts", import.meta.url), "utf8"),
     readFile(new URL("../src/components/forms/HomeEnquiryForm.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/app/api/verification/send-enquiry-otp/route.ts", import.meta.url), "utf8"),
+    readFile(new URL("../src/app/api/verification/verify-otp/route.ts", import.meta.url), "utf8"),
   ]);
 
   assert.match(widget, /mode = "visible"/);
@@ -450,37 +450,32 @@ test("keeps the professional application widget visible and uses fresh server-va
   assert.match(widget, /window\.turnstile\.execute\(widgetId\)/);
   assert.match(widget, /pending\.resolve\(token\)/);
   assert.match(widget, /readyCb\.current\?\.\(requestToken\)/);
+  assert.match(verification, /sendOtpEndpoint = "\/api\/verification\/send-enquiry-otp"/);
+  assert.match(verification, /verifyOtpEndpoint = "\/api\/verification\/verify-otp"/);
   assert.match(verification, /const requestCaptchaForOtp = captchaMode === "invisible" \|\| captchaPerRequest/);
   assert.match(verification, /requestCaptchaForOtp \? await requestCaptchaToken\(\) : undefined/);
-  assert.match(verification, /captchaPerRequest/);
-  assert.match(verification, /autoRecover=\{captchaPerRequest\}/);
-  assert.match(verification, /sendOtpEndpoint/);
-  assert.match(verification, /verifyOtpEndpoint/);
+  assert.match(verification, /const captchaRequiredForOtp = \(captchaPerRequest \|\| !captchaOptional\) && !captchaDisplayOnly/);
   assert.match(verification, /captchaTestModeWidget/);
   assert.match(verification, /result\.retryable && attempt === 0/);
   assert.match(verificationServer, /TURNSTILE_SECRET_KEY\)\?\.trim\(\)/);
   assert.match(verificationServer, /expectedHostnames: \[\.\.\.hostnames\]/);
   assert.match(verification, /setCaptchaReset\(\(current\) => current \+ 1\)/);
-  assert.match(form, /captchaMode="visible"/);
-  assert.match(form, /captchaPerRequest/);
-  assert.match(form, /captchaTestModeCheck/);
-  assert.match(form, /captchaTestModeWidget/);
-  assert.match(form, /api\/professional-application\/captcha-config/);
-  assert.match(form, /setCaptchaResetKey\(\(current\) => current \+ 1\)/);
-  assert.match(form, /sendOtpEndpoint="\/api\/professional-application\/send-otp"/);
-  assert.match(form, /verifyOtpEndpoint="\/api\/professional-application\/verify-otp"/);
-  assert.match(form, /await requestCaptchaToken\(\)/);
-  assert.match(form, /getFormVerification\(form, captchaToken\)/);
-  assert.match(form, /result\.retryable && attempt === 0/);
+  assert.match(form, /captchaOptional/);
+  assert.doesNotMatch(form, /captchaTestModeCheck|captchaTestModeWidget|captcha-config|captchaResetKey/);
+  assert.doesNotMatch(form, /captchaPerRequest|sendOtpEndpoint=|verifyOtpEndpoint=/);
+  assert.doesNotMatch(form, /await requestCaptchaToken\(\)|captchaRequest|onCaptchaRequestReady/);
+  assert.match(form, /getFormVerification\(form\)/);
+  assert.doesNotMatch(form, /onCaptchaToken=|resetCaptchaOnSubmit/);
+  assert.doesNotMatch(form, /requestCaptchaToken/);
   assert.match(captchaConfigRoute, /testMode: isTurnstileTestMode\(\)/);
   assert.match(contactForm, /<EmailOtpVerification captchaOptional \/>/);
   assert.doesNotMatch(contactForm, /captchaTestModeCheck|captchaTestModeWidget/);
-  assert.match(sendRoute, /verifyTurnstileResult\(captchaToken, request, \{[\s\S]*allowTestToken: true,[\s\S]*allowProxyHostnames: true/);
-  assert.match(verifyRoute, /verifyTurnstileResult\(captchaToken, request, \{[\s\S]*allowTestToken: true,[\s\S]*allowProxyHostnames: true/);
-  assert.ok(sendRoute.indexOf("await sendEmailOtp(email)") > sendRoute.indexOf("verifyTurnstileResult(captchaToken, request"));
-  assert.ok(verifyRoute.indexOf("await verifyEmailOtp(email, code)") > verifyRoute.indexOf("verifyTurnstileResult(captchaToken, request"));
-  assert.match(sendRoute, /isSameOriginRequest\(request\)/);
-  assert.match(verifyRoute, /isSameOriginRequest\(request\)/);
+  assert.match(sendOtpRoute, /isSameOriginRequest\(request\)/);
+  assert.match(sendOtpRoute, /await sendEmailOtp\(email\)/);
+  assert.doesNotMatch(sendOtpRoute, /verifyTurnstile|captchaToken/);
+  assert.match(verifyOtpRoute, /isSameOriginRequest\(request\)/);
+  assert.match(verifyOtpRoute, /await verifyEmailOtp\(email, code\)/);
+  assert.doesNotMatch(verifyOtpRoute, /verifyTurnstile|captchaToken/);
   assert.match(applicationRoute, /await consumeFormVerification\(/);
   assert.match(applicationRoute, /allowTestToken: true/);
 });
@@ -502,8 +497,7 @@ test("uses a labelled Cloudflare test-mode CAPTCHA placeholder only for Schedule
   assert.match(verificationServer, /process\.env\.VERCEL_ENV === "preview"/);
   assert.match(verificationServer, /hostname === "example\.com"/);
   assert.match(verificationServer, /options\.allowTestToken === true/);
-  assert.match(professionalForm, /captchaTestModeCheck/);
-  assert.match(professionalForm, /captchaTestMode=\{captchaTestMode\}/);
+  assert.doesNotMatch(professionalForm, /captchaTestModeCheck|captchaTestMode=/);
   assert.match(modal, /captchaTestModeCheck captchaTestMode=\{paymentConfig\?\.captchaTestMode\}/);
 });
 
@@ -749,7 +743,7 @@ test("normalizes the Turnstile secret and accepts a same-origin production host 
     });
   };
   try {
-    const proxiedRequest = new Request("https://internal.vercel.invalid/api/professional-application/send-otp", {
+    const proxiedRequest = new Request("https://internal.vercel.invalid/api/professional-application", {
       method: "POST",
       headers: {
         host: "www.astronisglobal.com",

@@ -3,6 +3,10 @@ import "server-only";
 import { Resend } from "resend";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { MeetingBookingRow } from "@/lib/schedule-meeting-payment.server";
+import {
+  companyMeetingEmailTemplate,
+  visitorMeetingEmailTemplate,
+} from "@/lib/schedule-meeting-email.templates";
 
 type DeliveryStatusColumn = "confirmation_email_status" | "internal_notification_status";
 type DeliveryTimestampColumn = "confirmation_email_sent_at" | "internal_notification_sent_at";
@@ -15,9 +19,10 @@ async function sendBookingEmail(
   delivery: {
     statusColumn: DeliveryStatusColumn;
     timestampColumn: DeliveryTimestampColumn;
-    recipient: string;
+    recipient: string | string[];
     subject: string;
     text: string;
+    html?: string;
     replyTo?: string;
   },
 ) {
@@ -39,9 +44,12 @@ async function sendBookingEmail(
   try {
     const result = await resend.emails.send({
       from,
-      to: [delivery.recipient],
+      to: Array.isArray(delivery.recipient)
+        ? delivery.recipient
+        : [delivery.recipient],
       subject: delivery.subject,
       text: delivery.text,
+      ...(delivery.html ? { html: delivery.html } : {}),
       ...(delivery.replyTo ? { replyTo: delivery.replyTo } : {}),
     });
     if (result.error) throw new Error(result.error.message);
@@ -97,7 +105,8 @@ export async function sendMeetingConfirmationEmail(
     `Customer email: ${booking.email}`,
     `Mobile: ${booking.phone}`,
     `Organisation: ${booking.organisation}`,
-    `Service required: ${booking.service}`,
+    `Required category: ${booking.required_category}`,
+    `Service: ${booking.service}`,
     `Team size: ${booking.team}`,
     `Annual turnover: ${booking.turnover}`,
     `Meeting date: ${booking.preferred_date}`,
@@ -127,18 +136,35 @@ export async function sendMeetingConfirmationEmail(
   }
   const receiptDetails = [
     `Booking reference: ${booking.booking_reference}`,
+    `Required category: ${booking.required_category}`,
+    `Service: ${booking.service}`,
     `Meeting date: ${booking.preferred_date}`,
     `Meeting time: ${booking.preferred_time} (${booking.timezone})`,
     `Meeting mode: ${booking.meeting_mode}`,
     `Amount paid: ${amount}`,
     `Payment ID: ${paymentId}`,
   ];
+  const emailTemplateDetails = {
+    customerName: booking.name,
+    customerEmail: booking.email,
+    phone: booking.phone,
+    category: booking.required_category,
+    service: booking.service,
+    meetingDate: booking.preferred_date,
+    meetingTime: booking.preferred_time,
+    meetingMode: booking.meeting_mode,
+    timezone: booking.timezone,
+    fee: amount,
+    bookingReference: booking.booking_reference,
+    paymentStatus: "Verified",
+  };
   await sendBookingEmail(supabase, booking, resend, from, {
     statusColumn: "internal_notification_status",
     timestampColumn: "internal_notification_sent_at",
-    recipient: "advisory@astronisglobal.com",
+    recipient: ["astronisglobal@gmail.com", "advisory@astronisglobal.com"],
     subject: `Paid consultation booking ${booking.booking_reference} | ${booking.name}`,
     text: ["A consultation payment has been verified.", "", ...details].join("\n"),
+    html: companyMeetingEmailTemplate(emailTemplateDetails),
     replyTo: booking.email,
   });
   await sendBookingEmail(supabase, booking, resend, from, {
@@ -157,5 +183,6 @@ export async function sendMeetingConfirmationEmail(
       "Astronis Global",
       "advisory@astronisglobal.com",
     ].join("\n"),
+    html: visitorMeetingEmailTemplate(emailTemplateDetails),
   });
 }

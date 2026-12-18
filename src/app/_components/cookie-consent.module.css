@@ -12,50 +12,66 @@
   bottom: 0;
   left: 0;
   z-index: 999;
-  padding: 0 20px 18px;
+  padding: 0 24px 20px;
 }
 
 .bannerInner {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 22px;
-  width: min(1360px, calc(100% - 32px));
+  gap: 28px;
+  width: min(1480px, calc(100% - 48px));
   margin: 0 auto;
-  padding: 24px 26px 22px;
-  border: 1px solid rgba(174, 200, 233, 0.28);
-  border-radius: 14px 14px 0 0;
-  background: linear-gradient(180deg, #172744 0%, #0f203a 100%);
-  box-shadow: 0 -16px 34px rgba(2, 12, 24, 0.26);
+  padding: 26px 30px;
+  border: 1px solid rgba(217, 229, 242, 0.72);
+  border-radius: 16px;
+  background: linear-gradient(120deg, #08152f 0%, #102b50 58%, #0a1b38 100%);
+  box-shadow: 0 -16px 38px rgba(2, 12, 24, 0.34);
+}
+
+.brandMark {
+  width: 92px;
+  flex: 0 0 92px;
+  color: #d9ad50;
+  padding-right: 26px;
+  border-right: 1px solid rgba(217, 173, 80, 0.72);
+}
+
+.brandMark svg {
+  display: block;
+  width: 64px;
+  height: 76px;
 }
 
 .copy {
-  flex: 1 1 auto;
+  flex: 1 1 58%;
   min-width: 0;
   color: #fff;
+  padding-right: 28px;
+  border-right: 1px solid rgba(217, 173, 80, 0.52);
 }
 
 .copy h2 {
-  margin: 0 0 8px;
+  margin: 0 0 12px;
   color: #fff;
-  font-size: clamp(1.3rem, 2vw, 2rem);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(2rem, 3.2vw, 3.35rem);
   font-weight: 700;
-  line-height: 1.2;
+  line-height: 1.02;
 }
 
 .copy p {
-  margin: 0 0 8px;
-  max-width: 780px;
+  margin: 0 0 7px;
+  max-width: 860px;
   color: rgba(255, 255, 255, 0.9);
   font-size: max(var(--font-size-min), 13px);
-  line-height: 1.7;
+  line-height: 1.55;
 }
 
 .links {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-top: 12px;
+  margin-top: 10px;
   font-weight: 600;
 }
 
@@ -67,11 +83,11 @@
 
 .actions {
   display: flex;
-  flex: 0 0 auto;
+  flex: 0 1 300px;
   align-items: center;
   justify-content: flex-end;
   gap: 12px;
-  flex-wrap: wrap;
+  flex-direction: column;
 }
 
 .button {
@@ -96,18 +112,26 @@
 
 .primary {
   color: #fff;
-  background: var(--blue, #145b9b);
-  border-color: rgba(255, 255, 255, 0.2);
+  background: #1686d9;
+  border-color: #1686d9;
 }
 
-.secondary {
+.manage {
   color: #fff;
-  background: rgba(255, 255, 255, 0.04);
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.88);
 }
 
+.secondary,
 .ghost {
   color: #fff;
   background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.72);
+}
+
+.actions .button {
+  width: 100%;
+  max-width: 250px;
 }
 
 .modalBackdrop {
@@ -273,10 +297,40 @@
 }
 
 @media (max-width: 860px) {
+  .banner {
+    padding: 0 12px 12px;
+  }
+
   .bannerInner {
     flex-direction: column;
     align-items: stretch;
-    border-radius: 18px 18px 0 0;
+    width: 100%;
+    gap: 18px;
+    padding: 22px 20px;
+  }
+
+  .brandMark {
+    width: 72px;
+    flex-basis: 72px;
+    padding: 0 0 14px;
+    border-right: 0;
+    border-bottom: 1px solid rgba(217, 173, 80, 0.72);
+  }
+
+  .brandMark svg {
+    width: 58px;
+    height: 68px;
+  }
+
+  .copy {
+    padding-right: 0;
+    padding-bottom: 18px;
+    border-right: 0;
+    border-bottom: 1px solid rgba(217, 173, 80, 0.52);
+  }
+
+  .copy h2 {
+    font-size: clamp(1.85rem, 10vw, 2.7rem);
   }
 
   .actions,
@@ -288,7 +342,10 @@
   .actions .button,
   .modalActions .button {
     flex: 1 1 0;
+    max-width: none;
   }
+
+  .actions { flex: none; }
 
   .preferenceRow {
     flex-direction: column;
@@ -297,5 +354,29 @@
 
   .status {
     min-width: 0;
+  }
+}
+
+@media (max-width: 520px) {
+  .bannerInner {
+    padding: 18px 16px;
+  }
+
+  .copy p {
+    line-height: 1.45;
+  }
+
+  .actions,
+  .modalActions {
+    flex-direction: column;
+  }
+
+  .actions .button,
+  .modalActions .button {
+    width: 100%;
+  }
+
+  .modalBackdrop {
+    padding: 12px;
   }
 }
