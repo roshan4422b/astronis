@@ -287,6 +287,21 @@ export function EnquiryDetailsDialog({
         <div><dt>Name</dt><dd>{details.name || "Not provided"}</dd></div>
         <div><dt>Email</dt><dd>{details.email || "Not provided"}</dd></div>
         <div><dt>Mobile Number</dt><dd>{details.phone || "Not provided"}</dd></div>
+        {details.formType === "Schedule Meeting" ? <>
+          <div><dt>Organisation / Company</dt><dd>{enquiryDataText(details, "organisation", "companyName", "company")}</dd></div>
+          <div><dt>Required Category</dt><dd>{enquiryDataText(details, "requiredCategory", "category")}</dd></div>
+          <div><dt>Required Service</dt><dd>{enquiryDataText(details, "service")}</dd></div>
+          <div><dt>Selected Team</dt><dd>{enquiryDataText(details, "team", "teamSize")}</dd></div>
+          <div><dt>Company Turnover</dt><dd>{enquiryDataText(details, "turnover", "annualTurnover")}</dd></div>
+          <div><dt>Preferred Meeting Date</dt><dd>{enquiryDataText(details, "preferredDate", "meetingDate")}</dd></div>
+          <div><dt>Day of the Week</dt><dd>{enquiryDataText(details, "dayOfWeek")}</dd></div>
+          <div><dt>Preferred Meeting Time</dt><dd>{enquiryDataText(details, "preferredTime", "meetingTime")}</dd></div>
+          <div><dt>Timezone</dt><dd>{enquiryDataText(details, "timezone")}</dd></div>
+          <div><dt>Meeting Mode</dt><dd>{enquiryDataText(details, "meetingMode", "mode")}</dd></div>
+          <div><dt>Additional Information / Requirements</dt><dd>{enquiryDataText(details, "additionalRequirements", "additionalRequirements")}</dd></div>
+          <div><dt>Meeting Reference</dt><dd>{enquiryDataText(details, "meetingReference", "bookingReference")}</dd></div>
+          <div><dt>Appointment Status</dt><dd>{enquiryDataText(details, "appointmentStatus", "bookingStatus")}</dd></div>
+        </> : null}
         <div><dt>Page Submitted</dt><dd>{enquiryDataText(details, "pageUrl", "pathname", "pageTitle")}</dd></div>
         <div><dt>Date</dt><dd>{displayDate(details.date)}</dd></div>
         <div><dt>Status</dt><dd><StatusBadge status={details.status} /></dd></div>
