@@ -69,15 +69,10 @@ export default async function IndustryExpertsPage() {
   const professionals = await getPublicProfessionals();
   return <div className={styles.page}>
     <section className={styles.hero} aria-labelledby="industry-title">
+      <Image className={styles.heroBackground} src="/Manufacturing & Industrial .png" alt="" fill priority sizes="100vw" />
       <div className={styles.heroInner}>
         <nav className={styles.breadcrumb} aria-label="Breadcrumb"><Link href="/">Home</Link><span aria-hidden="true">›</span><Link href="/professionals">Professionals</Link><span aria-hidden="true">›</span><span aria-current="page">Experts by Industry</span></nav>
         <div className={styles.heroCopy}><span className={styles.eyebrow}>Industry Expertise</span><h1 id="industry-title">Professionals Who<br />Understand Your Industry.</h1><p>Industry knowledge is essential to effective legal, regulatory and business advice. Our professionals combine multidisciplinary expertise with an understanding of sector-specific regulations, commercial structures and emerging opportunities.</p><div className={styles.heroActions}><a className={styles.goldButton} href="#industries">Find Your Industry <Icon name="arrow" /></a><a className={styles.outlineButton} href="#professionals">Find a Professional <Icon name="arrow" /></a></div></div>
-        <div className={styles.heroCollage} aria-label="Industry sectors including aviation, infrastructure, manufacturing and healthcare">
-          <Image src="/images/india-presence/mumbai.jpg" alt="Commercial city skyline" fill priority sizes="(max-width: 760px) 100vw, 55vw" />
-          <div><Image src="/Banner-Indus- Aviation, Aerospace & Defence .png" alt="Aviation and aerospace industry" fill sizes="(max-width: 760px) 50vw, 25vw" /></div>
-          <div><Image src="/Banner-Infrastructure & Projects .png" alt="Infrastructure and industrial projects" fill sizes="(max-width: 760px) 50vw, 25vw" /></div>
-          <div><Image src="/Banner-Healthcare & Medical Scien .png" alt="Healthcare and life sciences" fill sizes="(max-width: 760px) 50vw, 25vw" /></div>
-        </div>
       </div>
     </section>
 
@@ -86,7 +81,7 @@ export default async function IndustryExpertsPage() {
     <section className={styles.featuredSection} aria-labelledby="featured-title">
       <div className={styles.wrap}>
         <div className={styles.sectionHeading}><div><span className={styles.eyebrow}>Featured Industries</span><h2 id="featured-title">Industry Expertise in Focus.</h2></div><p>Selected sectors where our professionals are actively advising on key regulatory, commercial and strategic matters.</p></div>
-        <div className={styles.featuredGrid}>{featuredIndustries.map((industry) => <article className={styles.featuredCard} key={industry.title}><Link className={styles.featuredImage} href={industry.href}><Image src={industry.image} alt={industry.title} fill sizes="(max-width: 760px) 50vw, 25vw" /></Link><div><h3>{industry.title}</h3><p>{industry.description}</p><Link href={industry.href}>{industry.link} <Icon name="arrow" /></Link></div></article>)}</div>
+        <div className={styles.featuredGrid}>{featuredIndustries.map((industry) => <article className={styles.featuredCard} key={industry.title}><Link className={styles.featuredImage} href={industry.href}><Image src={industry.image} alt={industry.title} fill sizes="(max-width: 760px) 50vw, 25vw" /></Link><div><h3>{industry.title}</h3><p>{industry.description}</p><Link href={industry.href} className="card-action-button">{industry.link} <Icon name="arrow" /></Link></div></article>)}</div>
       </div>
     </section>
 
@@ -107,7 +102,7 @@ export default async function IndustryExpertsPage() {
     <section className={styles.insightsSection} aria-labelledby="insights-title">
       <div className={styles.wrap}>
         <div className={styles.sectionHeading}><div><span className={styles.eyebrow}>Industry Insights</span><h2 id="insights-title">Latest Thinking for Your Industry.</h2></div><p>Perspectives, analysis and updates from our professionals.</p><Link href="/insights">View All Insights <Icon name="arrow" /></Link></div>
-        <div className={styles.insightGrid}>{insights.map((insight) => <article className={styles.insightCard} key={insight.title}><Link className={styles.insightImage} href={insight.href}><Image src={insight.image} alt="" fill sizes="(max-width: 650px) 50vw, 25vw" /></Link><div><div className={styles.insightMeta}><span>{insight.category}</span><time>{insight.date}</time></div><h3>{insight.title}</h3><p>{insight.author}</p><Link href={insight.href}>Read Insight <Icon name="arrow" /></Link></div></article>)}</div>
+        <div className={styles.insightGrid}>{insights.map((insight) => <article className={styles.insightCard} key={insight.title}><Link className={styles.insightImage} href={insight.href}><Image src={insight.image} alt="" fill sizes="(max-width: 650px) 50vw, 25vw" /></Link><div><div className={styles.insightMeta}><span>{insight.category}</span><time>{insight.date}</time></div><h3>{insight.title}</h3><p>{insight.author}</p><Link href={insight.href} className="card-action-button">Read Insight <Icon name="arrow" /></Link></div></article>)}</div>
       </div>
     </section>
 

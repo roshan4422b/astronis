@@ -417,7 +417,7 @@ export default function PrivateLimitedCompanyPage() {
                   <span>{article.category} · Astronis Insights</span>
                   <h3><Link href={`/insights/${article.slug}`}>{article.title}</Link></h3>
                   <p>{article.excerpt}</p>
-                  <Link href={`/insights/${article.slug}`} className={styles.readMore}>Read insight <Icon name="arrow" /></Link>
+                  <Link href={`/insights/${article.slug}`} className={`${styles.readMore} card-action-button`}>Read insight <Icon name="arrow" /></Link>
                 </div>
               </article>
             ))}

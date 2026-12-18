@@ -275,7 +275,7 @@ export default async function GlobalPresencePage() {
                       <span key={tag}>{tag}</span>
                     ))}
                   </div>
-                  <span className={styles.cardLink}>
+                  <span className={`${styles.cardLink} card-action-button`}>
                     Explore {region.name} Desk
                     <Icon name="arrow" />
                   </span>
@@ -292,7 +292,7 @@ export default async function GlobalPresencePage() {
                 <div className={styles.regionBody}>
                   <h3>{item.title}</h3>
                   {item.description ? <p>{item.description}</p> : null}
-                  <span className={styles.cardLink}>
+                  <span className={`${styles.cardLink} card-action-button`}>
                     Explore {item.title}
                     <Icon name="arrow" />
                   </span>
@@ -377,7 +377,7 @@ export default async function GlobalPresencePage() {
                 <li>FDI, FEMA and compliance mapping</li>
                 <li>Licensing, tax and operational planning</li>
               </ul>
-              <Link href="/services/foreign-investment" className={styles.inlineLink}>
+              <Link href="/services/foreign-investment" className={`${styles.inlineLink} card-action-button`}>
                 Explore India Entry Advisory <Icon name="arrow" />
               </Link>
             </div>
@@ -400,7 +400,7 @@ export default async function GlobalPresencePage() {
                 <li>Commercial contracts and coordination</li>
                 <li>Cross-border governance and compliance</li>
               </ul>
-              <Link href="/services/foreign-investment" className={styles.inlineLink}>
+              <Link href="/services/foreign-investment" className={`${styles.inlineLink} card-action-button`}>
                 Explore Cross-Border Advisory <Icon name="arrow" />
               </Link>
             </div>
@@ -451,7 +451,7 @@ export default async function GlobalPresencePage() {
                   <span key={item}>{item}</span>
                 ))}
               </div>
-              <Link href="/professionals" className={styles.inlineLink}>
+              <Link href="/professionals" className={`${styles.inlineLink} card-action-button`}>
                 Explore Our Professional Network <Icon name="arrow" />
               </Link>
             </div>
@@ -523,7 +523,7 @@ export default async function GlobalPresencePage() {
                   <span className={styles.articleMeta}>{article.category}</span>
                   <h3>{article.title}</h3>
                   <p>{article.excerpt}</p>
-                  <Link href={`/insights/${article.slug}`} className={styles.inlineLink}>
+                  <Link href={`/insights/${article.slug}`} className={`${styles.inlineLink} card-action-button`}>
                     Read Article <Icon name="arrow" />
                   </Link>
                 </div>

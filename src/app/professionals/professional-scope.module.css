@@ -83,6 +83,10 @@
   color: #fff !important;
 }
 
+.scope :global(section[class*="__enquirySection"] [class*="__enquiryCopy"] > p) {
+  color: #fff !important;
+}
+
 .scope :global(a :is(h1, h2, h3, h4, h5, h6, p, li, dt, dd, blockquote, figcaption, strong, small)),
 .scope :global(button :is(h1, h2, h3, h4, h5, h6, p, li, dt, dd, blockquote, figcaption, strong, small)) {
   color: inherit !important;
@@ -183,4 +187,18 @@
 )) p {
   font-size: clamp(16px, 1.15vw, 18px) !important;
   line-height: 1.55;
+}
+
+.scope > div :global(section:not([class*="hero"]):not([class*="cta"]):not([class*="Cta"]):has(+ section:not([class*="hero"]):not([class*="cta"]):not([class*="Cta"]))),
+.scope > main :global(section:not([class*="hero"]):not([class*="cta"]):not([class*="Cta"]):has(+ section:not([class*="hero"]):not([class*="cta"]):not([class*="Cta"]))) {
+  margin-bottom: 0 !important;
+}
+
+.scope > div :global(section:not([class*="hero"]):not([class*="cta"]):not([class*="Cta"]) + section:not([class*="hero"]):not([class*="cta"]):not([class*="Cta"])),
+.scope > main :global(section:not([class*="hero"]):not([class*="cta"]):not([class*="Cta"]) + section:not([class*="hero"]):not([class*="cta"]):not([class*="Cta"])) {
+  margin-top: 22px !important;
+}
+
+.scope :global([class*="__enquiryImage"]) {
+  height: clamp(280px, 32vw, 410px) !important;
 }

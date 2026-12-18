@@ -227,7 +227,7 @@ export default function ClientEnterprisePortalsPage() {
           <div className={styles.specialistGrid}>
             {professionals.slice(0, 2).map((person) => <Link className={styles.specialistCard} href={`/professionals/${person.slug}`} key={person.slug}>
               <div className={styles.specialistPhoto}><AssetImage src={person.image} alt={person.name} fill sizes="(max-width: 800px) 40vw, 180px" /></div>
-              <div><h3>{person.name}</h3><span>{person.role}</span><p>{person.expertise}</p><small>View Profile <Icon name="arrow" /></small></div>
+              <div><h3>{person.name}</h3><span>{person.role}</span><p>{person.expertise}</p><small className="profile-card-action">View Profile <Icon name="arrow" /></small></div>
             </Link>)}
             <Link className={styles.extendedTeam} href="/professionals">
               <AssetImage src="/professional-collaboration-hero.png" alt="Astronis multidisciplinary professionals working together" fill sizes="(max-width: 800px) 90vw, 420px" />

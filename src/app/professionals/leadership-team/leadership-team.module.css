@@ -388,14 +388,16 @@
 
 .teamGrid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 20px;
 }
 
 .teamCard {
-  display: grid;
-  grid-template-columns: minmax(160px, 36%) minmax(0, 1fr);
-  align-items: stretch;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 310px;
+  justify-self: center;
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.3);
   border-radius: 10px;
@@ -412,10 +414,10 @@
 }
 
 .teamPortrait {
-  align-self: start;
+  width: 100%;
+  flex: none;
   min-height: 0;
-  height: auto;
-  aspect-ratio: .9;
+  aspect-ratio: 1.1;
   background: #eaf2fb;
 }
 
@@ -427,20 +429,23 @@
 
 .teamCard > div {
   display: flex;
+  flex: 1;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
   justify-content: center;
-  padding: 23px;
+  min-height: 90px;
+  padding: 10px 12px;
+  text-align: center;
 }
 
 .teamCard h3 {
-  margin: 0 0 8px;
+  margin: 0 0 4px;
   font-size: max(var(--font-size-min), clamp(20px, 1.8vw, 26px));
   line-height: 1.15;
 }
 
 .teamCard p {
-  margin: 0 0 18px;
+  margin: 0 0 8px;
   color: #54677e;
   font-size: max(var(--font-size-min), 13px);
   line-height: 1.45;
@@ -449,9 +454,10 @@
 .teamCard > div > a {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
   margin-top: auto;
-  padding-top: 5px;
+  padding-top: 0;
   color: #114d91;
   font-size: max(var(--font-size-min), 12px);
   font-weight: 700;
@@ -783,6 +789,10 @@
     width: min(calc(100% - 48px), 1330px);
   }
 
+  .teamGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
   .philosophyGrid {
     grid-template-columns: 1fr;
   }
@@ -836,12 +846,12 @@
   }
 
   .teamGrid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .teamPortrait {
     min-height: 0;
-    aspect-ratio: .9;
+    aspect-ratio: 1.1;
   }
 
   .values {
@@ -873,6 +883,10 @@
 }
 
 @media (max-width: 600px) {
+  .teamGrid {
+    grid-template-columns: 1fr;
+  }
+
   .founder {
     grid-template-columns: 1fr;
   }
@@ -887,13 +901,9 @@
     margin-inline: auto;
   }
 
-  .teamCard {
-    grid-template-columns: minmax(125px, 38%) minmax(0, 1fr);
-  }
-
   .teamPortrait {
     min-height: 0;
-    aspect-ratio: .9;
+    aspect-ratio: 1.1;
   }
 
   .teamCard > div {
@@ -939,7 +949,7 @@
 
   .teamPortrait {
     height: auto;
-    aspect-ratio: .9;
+    aspect-ratio: 1.1;
   }
 
   .teamCard h3 {
@@ -952,13 +962,9 @@
 }
 
 @media (max-width: 380px) {
-  .teamCard {
-    grid-template-columns: 1fr;
-  }
-
   .teamPortrait {
     height: auto;
-    aspect-ratio: .9;
+    aspect-ratio: 1.1;
   }
 
   .teamCard > div {

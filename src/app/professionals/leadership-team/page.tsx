@@ -54,8 +54,8 @@ export default async function LeadershipTeamPage() {
     </div></section>
 
     <section className={styles.teamSection} aria-labelledby="team-title"><div className={styles.wrap}>
-      <div className={styles.sectionTop}><div className={styles.sectionLabel} id="team-title">OUR PROFESSIONAL TEAM</div><Link href="/professionals">Meet Our Professionals <Icon name="arrow" /></Link></div>
-      <div className={styles.teamGrid}>{team.map(person => <article className={styles.teamCard} key={person.slug}><Link href={`/professionals/${person.slug}`} className={styles.teamPortrait}><Image src={person.image} alt={person.name} fill sizes="(max-width: 600px) 50vw, 230px" /></Link><div><h3>{person.name}</h3><p>{person.expertise}</p><Link href={`/professionals/${person.slug}`}>View Profile <Icon name="arrow" /></Link></div></article>)}</div>
+      <div className={styles.sectionTop}><div className={styles.sectionLabel} id="team-title">OUR LEADERSHIP TEAM</div><Link href="/professionals">Meet Our Professionals <Icon name="arrow" /></Link></div>
+      <div className={styles.teamGrid}>{team.map(person => <article className={styles.teamCard} key={person.slug}><Link href={`/professionals/${person.slug}`} className={styles.teamPortrait}><Image src={person.image} alt={person.name} fill sizes="(max-width: 380px) calc(100vw - 48px), 310px" /></Link><div><h3>{person.name}</h3><p>{person.expertise}</p><Link className="profile-card-action" href={`/professionals/${person.slug}`}>View Profile <Icon name="arrow" /></Link></div></article>)}</div>
     </div></section>
 
     <section className={styles.philosophy} aria-labelledby="philosophy-title"><div className={`${styles.wrap} ${styles.philosophyGrid}`}>

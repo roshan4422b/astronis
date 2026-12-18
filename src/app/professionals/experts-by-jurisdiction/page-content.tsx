@@ -188,14 +188,14 @@ export default function ExpertsByJurisdiction() {
     <section className={styles.jurisdictionsSection} id="jurisdiction-results" aria-labelledby="jurisdictions-heading">
       <div className={styles.wrap}>
         <div className={styles.sectionHeading}><div><span className={styles.eyebrow}>EXPLORE OUR JURISDICTIONAL EXPERTISE</span><h2 id="jurisdictions-heading">Key Jurisdictions. Local Insight. Global Reach.</h2></div><p>Access professionals with in-depth knowledge of legal, regulatory and business frameworks across major global jurisdictions.</p></div>
-        <div className={styles.jurisdictionGrid}>{filteredJurisdictions.length ? filteredJurisdictions.map(item => <Link className={styles.jurisdictionCard} href={item.href} key={item.name}><span className={styles.jurisdictionImage}><Image src={item.image} alt={`${item.name} jurisdiction`} fill sizes="(max-width: 620px) 45vw, 16vw" /></span><span className={styles.jurisdictionBody}><strong>{item.name}</strong><span>{item.description}</span><Icon name="arrow" /></span></Link>) : <p className={styles.noResults}>No jurisdictions match your search. Try another jurisdiction or search term.</p>}</div>
+        <div className={styles.jurisdictionGrid}>{filteredJurisdictions.length ? filteredJurisdictions.map(item => <Link className={styles.jurisdictionCard} href={item.href} key={item.name}><span className={styles.jurisdictionImage}><Image src={item.image} alt={`${item.name} jurisdiction`} fill sizes="(max-width: 620px) 45vw, 16vw" /></span><span className={styles.jurisdictionBody}><strong>{item.name}</strong><span className="card-action-button">{item.description}<Icon name="arrow" /></span></span></Link>) : <p className={styles.noResults}>No jurisdictions match your search. Try another jurisdiction or search term.</p>}</div>
       </div>
     </section>
 
     <section className={styles.featuredSection}>
       <div className={styles.wrap}>
         <div className={styles.sectionHeading}><div><span className={styles.eyebrow}>FEATURED JURISDICTIONS</span><h2>Jurisdictional Expertise in Focus.</h2></div><p>Selected jurisdictions where our professionals actively advise on corporate, regulatory and cross-border matters.</p></div>
-        <div className={styles.featuredGrid}>{featuredJurisdictions.map(item => <article className={styles.featuredCard} key={item.name}><Link className={styles.featuredImage} href={item.href}><Image src={item.image} alt={item.name} fill sizes="(max-width: 620px) 100vw, 25vw" /></Link><div><h3>{item.name}</h3><p>{item.description}</p><Link href="#professionals">{item.link} <Icon name="arrow" /></Link></div></article>)}</div>
+        <div className={styles.featuredGrid}>{featuredJurisdictions.map(item => <article className={styles.featuredCard} key={item.name}><Link className={styles.featuredImage} href={item.href}><Image src={item.image} alt={item.name} fill sizes="(max-width: 620px) 100vw, 25vw" /></Link><div><h3>{item.name}</h3><p>{item.description}</p><Link href="#professionals" className="card-action-button">{item.link} <Icon name="arrow" /></Link></div></article>)}</div>
       </div>
     </section>
 
@@ -204,7 +204,7 @@ export default function ExpertsByJurisdiction() {
         <div className={`${styles.sectionHeading} ${styles.professionalHeading}`}><h2>Our Legal Professionals</h2><span>{professionals.length} profiles</span></div>
         <div className={styles.professionalGrid}>{professionals.map(person => <article className={styles.professionalCard} key={person.slug}>
           <Link className={styles.professionalPhoto} href={`/professionals/${person.slug}`}><Image src={person.image} alt={person.name} fill sizes="(max-width: 760px) 100vw, (max-width: 1100px) 50vw, 25vw" /></Link>
-          <div className={styles.professionalInfo}><h3>{person.name}</h3><span>{person.role}</span><p>{person.expertise}</p><small><Icon name="pin" />New Delhi</small><Link className={styles.profileLink} href={`/professionals/${person.slug}`}>View Profile <Icon name="arrow" /></Link></div>
+          <div className={styles.professionalInfo}><h3>{person.name}</h3><span>{person.role}</span><p>{person.expertise}</p><small><Icon name="pin" />New Delhi</small><Link className={`${styles.profileLink} profile-card-action`} href={`/professionals/${person.slug}`}>View Profile <Icon name="arrow" /></Link></div>
         </article>)}</div>
       </div>
     </section>
@@ -219,7 +219,7 @@ export default function ExpertsByJurisdiction() {
     <section className={styles.insightsSection}>
       <div className={styles.wrap}>
         <div className={styles.insightsHeading}><div><span className={styles.eyebrow}>JURISDICTIONAL INSIGHTS</span><h2>Jurisdictional Insights</h2><p>Legal, regulatory and business updates from our professionals.</p></div><Link href="/insights">View All Insights <Icon name="arrow" /></Link></div>
-        <div className={styles.insightGrid}>{insights.map(item => <article className={styles.insightCard} key={item.title}><Link className={styles.insightImage} href={item.href}><Image src={item.image} alt={item.title} fill sizes="(max-width: 720px) 100vw, 33vw" /></Link><div><div className={styles.insightMeta}><span>{item.type}</span><time>{item.date}</time></div><h3>{item.title}</h3><Link href={item.href}>Read Insight <Icon name="arrow" /></Link></div></article>)}</div>
+        <div className={styles.insightGrid}>{insights.map(item => <article className={styles.insightCard} key={item.title}><Link className={styles.insightImage} href={item.href}><Image src={item.image} alt={item.title} fill sizes="(max-width: 720px) 100vw, 33vw" /></Link><div><div className={styles.insightMeta}><span>{item.type}</span><time>{item.date}</time></div><h3>{item.title}</h3><Link href={item.href} className="card-action-button">Read Insight <Icon name="arrow" /></Link></div></article>)}</div>
       </div>
     </section>
 

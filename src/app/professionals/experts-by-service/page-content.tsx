@@ -216,7 +216,7 @@ export default function ExpertsByService() {
     <section className={styles.featuredSection}>
       <div className={styles.wrap}>
         <div className={styles.sectionHeading}><div><span className={styles.eyebrow}>FEATURED SERVICES</span><h2>Key Service Areas in Focus.</h2></div><p>Strategic service areas where our professionals provide end-to-end advisory, regulatory and transactional support.</p></div>
-        <div className={styles.featuredGrid}>{featuredServices.map(card => <article className={styles.featuredCard} key={card.title}><Link className={styles.featuredImage} href="/services"><Image src={card.image} alt={card.title} fill sizes="(max-width: 620px) 100vw, 25vw" /></Link><div><h3>{card.title}</h3><p>{card.description}</p><Link href="/professionals/experts-by-service#professionals">{card.link} <Icon name="arrow" /></Link></div></article>)}</div>
+        <div className={styles.featuredGrid}>{featuredServices.map(card => <article className={styles.featuredCard} key={card.title}><Link className={styles.featuredImage} href="/services"><Image src={card.image} alt={card.title} fill sizes="(max-width: 620px) 100vw, 25vw" /></Link><div><h3>{card.title}</h3><p>{card.description}</p><Link href="/professionals/experts-by-service#professionals" className="card-action-button">{card.link} <Icon name="arrow" /></Link></div></article>)}</div>
       </div>
     </section>
 
@@ -225,7 +225,7 @@ export default function ExpertsByService() {
         <div className={`${styles.sectionHeading} ${styles.professionalHeading}`}><h2>Our Legal Professionals</h2><span>{professionals.length} profiles</span></div>
         <div className={styles.professionalGrid}>{professionals.map(person => <article className={styles.professionalCard} key={person.slug}>
           <Link className={styles.professionalPhoto} href={`/professionals/${person.slug}`}><Image src={person.image} alt={person.name} fill sizes="(max-width: 760px) 100vw, (max-width: 1100px) 50vw, 25vw" /></Link>
-          <div className={styles.professionalInfo}><h3>{person.name}</h3><span>{person.role}</span><p>{person.expertise}</p><small><Icon name="pin" />New Delhi</small><Link className={styles.profileLink} href={`/professionals/${person.slug}`}>View Profile <Icon name="arrow" /></Link></div>
+          <div className={styles.professionalInfo}><h3>{person.name}</h3><span>{person.role}</span><p>{person.expertise}</p><small><Icon name="pin" />New Delhi</small><Link className={`${styles.profileLink} profile-card-action`} href={`/professionals/${person.slug}`}>View Profile <Icon name="arrow" /></Link></div>
         </article>)}</div>
       </div>
     </section>
@@ -247,7 +247,7 @@ export default function ExpertsByService() {
     <section className={styles.insightsSection}>
       <div className={styles.wrap}>
         <div className={styles.sectionHeading}><div><span className={styles.eyebrow}>LATEST INSIGHTS BY SERVICE</span><p>Perspectives, legal updates and analysis from our professionals.</p></div><Link href="/insights">View All Insights <Icon name="arrow" /></Link></div>
-        <div className={styles.insightGrid}>{insights.map(item => <article className={styles.insightCard} key={item.title}><Link className={styles.insightImage} href={item.href}><Image src={item.image} alt={item.title} fill sizes="(max-width: 700px) 100vw, 30vw" /></Link><div className={styles.insightCopy}><div className={styles.insightMeta}><span>{item.type}</span><time>{item.date}</time></div><h3>{item.title}</h3><small>{item.author}</small><Link href={item.href}>Read Insight <Icon name="arrow" /></Link></div></article>)}</div>
+        <div className={styles.insightGrid}>{insights.map(item => <article className={styles.insightCard} key={item.title}><Link className={styles.insightImage} href={item.href}><Image src={item.image} alt={item.title} fill sizes="(max-width: 700px) 100vw, 30vw" /></Link><div className={styles.insightCopy}><div className={styles.insightMeta}><span>{item.type}</span><time>{item.date}</time></div><h3>{item.title}</h3><small>{item.author}</small><Link href={item.href} className="card-action-button">Read Insight <Icon name="arrow" /></Link></div></article>)}</div>
       </div>
     </section>
 

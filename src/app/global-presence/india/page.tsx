@@ -412,7 +412,7 @@ export default async function IndiaPage() {
                   <strong>{person.name}</strong>
                   <span>{person.role}</span>
                   <small>{person.focus}</small>
-                  <Link href={person.href}>View Profile <Icon name="arrow" /></Link>
+                  <Link className="profile-card-action" href={person.href}>View Profile <Icon name="arrow" /></Link>
                 </div>
               </article>
             ))}
