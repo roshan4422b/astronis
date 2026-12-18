@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import Icon from "@/app/_components/icon";
 import EmailOtpVerification from "@/app/_components/email-otp-verification";
-import { getEmailVerification } from "@/lib/form-verification.client";
+import { getFormVerification } from "@/lib/form-verification.client";
 import CountryCodeSelector from "@/app/_components/country-code-selector";
 import {
   applicantDeclaration, applicationSteps, backgrounds, categories, countries, engagementOptions, experienceBands,
@@ -89,6 +89,11 @@ export default function ProfessionalApplicationForm({
   const [submitting, setSubmitting] = useState(false);
   const [emailVerified, setEmailVerified] = useState(false);
   const [status, setStatus] = useState("");
+  const [captchaTestMode, setCaptchaTestMode] = useState<boolean>();
+  const captchaRequest = useRef<(() => Promise<string>) | null>(null);
+  const handleCaptchaRequestReady = useCallback((requestToken: (() => Promise<string>) | null) => {
+    captchaRequest.current = requestToken;
+  }, []);
   const [successReference, setSuccessReference] = useState("");
   const [preferredCountryInput, setPreferredCountryInput] = useState("");
   const [marketCountryInput, setMarketCountryInput] = useState("");
@@ -120,6 +125,24 @@ export default function ProfessionalApplicationForm({
     : contactCitiesByCountry[answers.contactCountry];
   const contactCityNeedsState = answers.contactCountry === "India" && !answers.contactState;
   const contactCityValue = answers.contactCity === "__other__" ? answers.otherContactCity : answers.contactCity;
+  useEffect(() => {
+    let active = true;
+    void fetch("/api/professional-application/captcha-config", { cache: "no-store" })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("CAPTCHA configuration is unavailable.");
+        const result = await response.json() as { testMode?: unknown };
+        if (typeof result.testMode !== "boolean") throw new Error("CAPTCHA configuration is invalid.");
+        if (active) setCaptchaTestMode(result.testMode);
+      })
+      .catch(() => {
+        if (active) {
+          setCaptchaTestMode(false);
+          setStatus("Security verification settings could not be loaded. Please retry.");
+        }
+      });
+    return () => { active = false; };
+  }, []);
+
   useEffect(() => {
     if (answers.contactCountry !== "India" || Object.keys(indiaCitiesByState).length > 0) return;
 
@@ -457,11 +480,28 @@ export default function ProfessionalApplicationForm({
     if (profilePhoto) data.set("profilePhoto", profilePhoto);
     setSubmitting(true); setStatus("");
     try {
-      const verification = getEmailVerification(form);
+      const getSubmissionVerification = async () => {
+        const freshCaptchaToken = captchaTestMode === true
+          ? undefined
+          : await (captchaRequest.current?.() ?? Promise.reject(new Error("Security verification is still loading. Please retry.")));
+        return getFormVerification(form, freshCaptchaToken);
+      };
+      let verification = await getSubmissionVerification();
+      data.set("captchaToken", verification.captchaToken);
       data.set("emailVerificationToken", verification.emailVerificationToken);
-      const response = await fetch("/api/professional-application", { method: "POST", body: data });
-      const result = await response.json() as { message?: string; applicationReference?: string };
-      if (!response.ok) {
+      let result: { message?: string; applicationReference?: string; retryable?: boolean } = {};
+      let response: Response | undefined;
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        response = await fetch("/api/professional-application", { method: "POST", body: data });
+        result = await response.json() as typeof result;
+        if (!response.ok && result.retryable && attempt === 0) {
+          verification = await getSubmissionVerification();
+          data.set("captchaToken", verification.captchaToken);
+          continue;
+        }
+        break;
+      }
+      if (!response?.ok) {
         setStatus(result.message || "We couldn't submit your application. Please review it and try again.");
         return;
       }
@@ -562,13 +602,19 @@ export default function ProfessionalApplicationForm({
           <label className={styles.consentCheck}><input type="checkbox" checked={answers.privacyConsentAccepted} onChange={(event) => update("privacyConsentAccepted", event.target.checked)} aria-invalid={Boolean(errors.privacyConsentAccepted)} /> <span>I have read the <Link href="/legal/privacy-policy" target="_blank" rel="noreferrer">Astronis Global Privacy Policy</Link> and consent to the handling of my application information for review. <b>*</b>{error("privacyConsentAccepted")}</span></label>
           <EmailOtpVerification
             emailAddress={answers.email}
+            onCaptchaRequestReady={handleCaptchaRequestReady}
             onVerificationChange={(verified) => {
               setEmailVerified(verified);
               if (verified) setStatus("");
             }}
+            resetCaptchaOnSubmit={false}
             captchaOptional
             captchaStaticImage
+            captchaMode="invisible"
             captchaForOtp={false}
+            captchaTestModeCheck
+            captchaTestMode={captchaTestMode}
+            captchaTestModeWidget
           />
         </div>}
 
