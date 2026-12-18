@@ -375,6 +375,11 @@
   width: 100%;
 }
 
+.sectionHeading > .linkButton {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
 .sectionHeading h2,
 .sectionHeadingLight h2 {
   margin: 0;
