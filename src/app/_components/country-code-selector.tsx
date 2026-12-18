@@ -19,9 +19,14 @@ type Props = {
   size?: "default" | "large";
 };
 
-function flagFor(iso2: string) {
-  if (!/^[A-Za-z]{2}$/.test(iso2)) return "";
-  return String.fromCodePoint(...iso2.toUpperCase().split("").map((letter) => 127397 + letter.charCodeAt(0)));
+function CountryFlag({ iso2 }: { iso2: string }) {
+  return (
+    <span
+      className={styles.flag}
+      style={{ backgroundImage: `url("/country-flags/${iso2.toLowerCase()}.svg")` }}
+      aria-hidden="true"
+    />
+  );
 }
 
 const countries = (countryTelephoneData.allCountries as CountryEntry[])
@@ -96,7 +101,7 @@ export default function CountryCodeSelector({
         aria-expanded={open}
         onClick={toggleOpen}
       >
-        <span className={styles.flag} aria-hidden="true">{flagFor(selected.iso2)}</span>
+        <CountryFlag iso2={selected.iso2} />
         <span className={styles.code}>+{selected.dialCode}</span>
         <span className={styles.chevron} aria-hidden="true">⌄</span>
       </button>
@@ -130,7 +135,7 @@ export default function CountryCodeSelector({
                     setOpen(false);
                   }}
                 >
-                  <span className={styles.flag} aria-hidden="true">{flagFor(country.iso2)}</span>
+                  <CountryFlag iso2={country.iso2} />
                   <span className={styles.name}>{country.name}</span>
                   <span className={styles.optionCode}>{dialCode}</span>
                 </button>
