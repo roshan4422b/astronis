@@ -20,6 +20,7 @@ export type ScheduleMeetingData = {
   time: string;
   timezone: string;
   mode: string;
+  additionalRequirements: string;
 };
 
 export type MeetingBookingRow = Omit<ScheduleMeetingData, "date" | "time" | "mode" | "category"> & {
@@ -36,6 +37,7 @@ export type MeetingBookingRow = Omit<ScheduleMeetingData, "date" | "time" | "mod
   currency: string;
   razorpay_order_id: string | null;
   razorpay_payment_id: string | null;
+  additional_requirements: string;
 };
 
 const clean = (value: unknown, max = 240) => String(value ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, max);
@@ -68,6 +70,7 @@ export function parseScheduleMeetingData(
     time: clean(raw.time, 16),
     timezone: clean(raw.timezone, 40),
     mode: clean(raw.mode, 32),
+    additionalRequirements: clean(raw.additionalRequirements, 2000),
   };
   const dateValue = new Date(`${data.date}T12:00:00Z`);
   const today = new Date().toISOString().slice(0, 10);
@@ -93,7 +96,8 @@ export function sameMeetingSubmission(existing: MeetingBookingRow, next: Schedul
     existing.preferred_date === next.date &&
     existing.preferred_time === next.time &&
     existing.timezone === next.timezone &&
-    existing.meeting_mode === next.mode;
+    existing.meeting_mode === next.mode &&
+    (existing.additional_requirements || "") === next.additionalRequirements;
 }
 
 export function paymentTransactionDetails(payment: RazorpayEntity, verifiedAt: string) {

@@ -16,6 +16,7 @@ export type MeetingEmailDetails = {
   bookingReference: string;
   bookingStatus: string;
   additionalRequirements?: string;
+  dayOfWeek?: string;
 };
 
 function escapeHtml(value: string) {
@@ -74,6 +75,7 @@ function detailsRows(details: MeetingEmailDetails) {
     ["Number of team members", details.teamSize],
     ["Annual turnover", details.annualTurnover],
     ["Scheduled meeting date", details.meetingDate],
+    ["Day of the week", details.dayOfWeek],
     ["Scheduled meeting time", details.meetingTime],
     ["Time zone", details.timezone],
     ["Meeting mode", details.meetingMode],
@@ -87,17 +89,19 @@ function detailsRows(details: MeetingEmailDetails) {
 }
 
 export function companyMeetingEmailTemplate(details: MeetingEmailDetails) {
+  const pending = !/confirmed/i.test(details.bookingStatus);
   return emailLayout(
-    "New Meeting Booking Notification",
-    "<p style=\"margin:0\">A consultation booking has been confirmed after payment verification. Booking details are below.</p>",
+    pending ? "New Schedule Meeting Request" : "New Meeting Booking Notification",
+    `<p style="margin:0">${pending ? "A new schedule meeting request has been received. Appointment status is pending confirmation." : "A consultation booking has been confirmed after payment verification."} Booking details are below.</p>`,
     detailsRows(details),
   );
 }
 
 export function visitorMeetingEmailTemplate(details: MeetingEmailDetails) {
+  const pending = !/confirmed/i.test(details.bookingStatus);
   return emailLayout(
-    "Meeting Booking Confirmation",
-    `<p style="margin:0 0 12px">Hello ${escapeHtml(details.customerName)},</p><p style="margin:0">Your consultation booking is confirmed. We have verified your payment and recorded your preferred meeting details below.</p>`,
+    pending ? "Schedule Meeting Request Received" : "Meeting Booking Confirmation",
+    `<p style="margin:0 0 12px">Hello ${escapeHtml(details.customerName)},</p><p style="margin:0">${pending ? "Thank you for your meeting request. Our team will confirm availability separately; no appointment is confirmed yet." : "Your consultation booking is confirmed. We have verified your payment and recorded your preferred meeting details below."}</p>`,
     detailsRows(details),
   );
 }

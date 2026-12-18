@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFile } from "node:fs/promises";
 import {
   companyMeetingEmailTemplate,
   visitorMeetingEmailTemplate,
@@ -135,6 +136,17 @@ test("renders complete, responsive branded booking templates with escaped form v
   assert.match(companyHtml, /&lt;Test Customer&gt;/);
 });
 
+test("Proceed to Payment saves the meeting before opening the unchanged Razorpay link", async () => {
+  const modal = await readFile(
+    new URL("../src/app/_components/schedule-meeting-modal.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.match(modal, /fetch\("\/api\/schedule-meeting"/);
+  assert.match(modal, /result\.success !== true/);
+  assert.match(modal, /window\.location\.assign\(paymentPageUrl\)/);
+  assert.match(modal, /https:\/\/rzp\.io\/rzp\/5Dxl1eTg/);
+});
+
 test("sends both notifications once for a verified booking and excludes payment identifiers", async () => {
   const record = { ...booking, confirmation_email_status: "pending", internal_notification_status: "pending" };
   const supabase = createMockSupabase(record);
@@ -146,8 +158,8 @@ test("sends both notifications once for a verified booking and excludes payment 
   assert.equal(sent.length, 2);
   assert.deepEqual(sent[0].to, ["astronisglobal@gmail.com", "advisory@astronisglobal.com"]);
   assert.deepEqual(sent[1].to, [record.email]);
-  assert.match(sent[0].subject, /New confirmed meeting booking/);
-  assert.match(sent[1].subject, /Meeting Booking Confirmation/);
+  assert.equal(sent[0].subject, "New Schedule Meeting Request Received – Astronis Global");
+  assert.equal(sent[1].subject, "Schedule Meeting Request – Astronis Global");
   for (const message of sent) {
     assert.match(message.html, /Confirmed \(payment verified\)/);
     assert.match(message.text, /Consultation fee: ₹500\.00 \(INR\)/);

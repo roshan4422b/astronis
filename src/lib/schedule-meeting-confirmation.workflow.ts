@@ -120,6 +120,8 @@ export async function deliverMeetingConfirmationEmails(
     currency: booking.currency,
     bookingReference: booking.booking_reference,
     bookingStatus: "Confirmed (payment verified)",
+    dayOfWeek: new Intl.DateTimeFormat("en-IN", { weekday: "long", timeZone: "UTC" }).format(new Date(`${booking.preferred_date}T12:00:00Z`)),
+    additionalRequirements: (booking as MeetingBookingRow & { additional_requirements?: string }).additional_requirements,
   };
   const textDetails = [
     `Booking reference: ${booking.booking_reference}`,
@@ -133,6 +135,7 @@ export async function deliverMeetingConfirmationEmails(
     `Number of team members: ${booking.team}`,
     `Annual turnover: ${booking.turnover}`,
     `Scheduled meeting date: ${booking.preferred_date}`,
+    `Day of the week: ${new Intl.DateTimeFormat("en-IN", { weekday: "long", timeZone: "UTC" }).format(new Date(`${booking.preferred_date}T12:00:00Z`))}`,
     `Scheduled meeting time: ${booking.preferred_time}`,
     `Time zone: ${booking.timezone}`,
     `Meeting mode: ${booking.meeting_mode}`,
@@ -150,7 +153,7 @@ export async function deliverMeetingConfirmationEmails(
     statusColumn: "internal_notification_status",
     timestampColumn: "internal_notification_sent_at",
     recipient: ["astronisglobal@gmail.com", "advisory@astronisglobal.com"],
-    subject: `New confirmed meeting booking | ${booking.booking_reference}`,
+    subject: `New Schedule Meeting Request Received – Astronis Global`,
     text: ["A consultation booking has been confirmed after payment verification.", "", ...textDetails, ...companyContact].join("\n"),
     html: companyMeetingEmailTemplate(details),
     replyTo: booking.email,
@@ -159,7 +162,7 @@ export async function deliverMeetingConfirmationEmails(
     statusColumn: "confirmation_email_status",
     timestampColumn: "confirmation_email_sent_at",
     recipient: booking.email,
-    subject: `Meeting Booking Confirmation | ${booking.booking_reference}`,
+    subject: `Schedule Meeting Request – Astronis Global`,
     text: [
       `Hello ${booking.name},`,
       "",

@@ -142,6 +142,7 @@ export async function POST(request: Request) {
         preferred_time: data.time,
         timezone: data.timezone,
         meeting_mode: data.mode,
+        additional_requirements: data.additionalRequirements,
         enquiry_agreement_id: "enquiry-communication-consultation-consent",
         consent_accepted_at: new Date().toISOString(),
         amount: paymentConfig.amount,
@@ -160,6 +161,45 @@ export async function POST(request: Request) {
       return error("We couldn't save your booking. Please try again.", 503);
     } else {
       booking = inserted as MeetingBookingRow;
+    }
+  }
+
+  if (booking) {
+    const dayOfWeek = new Intl.DateTimeFormat("en-IN", { weekday: "long", timeZone: "UTC" })
+      .format(new Date(`${booking.preferred_date}T12:00:00Z`));
+    const enquiryData = {
+      idempotencyKey,
+      meetingReference: booking.booking_reference,
+      name: booking.name,
+      email: booking.email,
+      phone: booking.phone,
+      organisation: booking.organisation,
+      requiredCategory: booking.required_category,
+      service: booking.service,
+      team: booking.team,
+      turnover: booking.turnover,
+      preferredDate: booking.preferred_date,
+      dayOfWeek,
+      preferredTime: booking.preferred_time,
+      timezone: booking.timezone,
+      meetingMode: booking.meeting_mode,
+      additionalRequirements: data.additionalRequirements,
+      appointmentStatus: booking.payment_status === "paid" ? "Confirmed (payment verified)" : "Request received - payment pending",
+    };
+    const { error: enquiryError } = await supabase.from("cms_enquiries").upsert({
+      id: booking.id,
+      name: booking.name,
+      email: booking.email,
+      company: booking.organisation,
+      subject: "Schedule Meeting Request",
+      message: data.additionalRequirements || "Schedule meeting request",
+      form_type: "Schedule Meeting",
+      status: "New",
+      internal_notes: "",
+      data: enquiryData,
+    }, { onConflict: "id" });
+    if (enquiryError) {
+      console.error("[schedule-meeting] Admin enquiry persistence failed.", { code: enquiryError.code || "unknown" });
     }
   }
 
