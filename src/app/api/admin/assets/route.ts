@@ -6,6 +6,8 @@ import {
   testimonialMediaBucket,
   testimonialVideoMaxBytes,
   testimonialVideoTypes,
+  normalizeTestimonialImageType,
+  normalizeTestimonialVideoType,
 } from "@/lib/testimonial-media";
 import { checkTestimonialMediaReferences } from "@/lib/testimonial-media.server";
 
@@ -40,7 +42,13 @@ export async function POST(request: Request) {
   const extension = file.name.split(".").pop()?.toLowerCase() || "";
   const visibility = form.get("visibility") === "private" ? "private" : "public";
   const testimonialUpload = form.get("purpose") === "testimonial";
-  const contentType = file.type.split(";")[0];
+  const normalizedImageType = normalizeTestimonialImageType(file.type, file.name);
+  const normalizedVideoType = normalizeTestimonialVideoType(file.type, file.name);
+  const contentType = testimonialImageTypes.has(normalizedImageType)
+    ? normalizedImageType
+    : testimonialVideoTypes.has(normalizedVideoType)
+      ? normalizedVideoType
+      : file.type.split(";")[0];
   if (testimonialUpload && visibility !== "private") return NextResponse.json({ error: "Testimonial media must remain private." }, { status: 400 });
   if (testimonialUpload) {
     const isImage = testimonialImageTypes.has(contentType);

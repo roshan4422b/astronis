@@ -368,6 +368,8 @@ test("reports missing testimonial Supabase service configuration without exposin
   assert.match(service, /process\.env\.SUPABASE_SERVICE_ROLE_KEY\?\.trim\(\)/);
   assert.match(service, /if \(!url \|\| !serviceRoleKey\) return null/);
   assert.match(service, /new SupabaseServiceConfigurationError\("NEXT_PUBLIC_SUPABASE_URL"\)/);
+  assert.match(service, /new SupabaseServiceConfigurationError\("SUPABASE_SERVICE_ROLE_KEY"\)/);
+  assert.match(service, /parsed\.role === "service_role"/);
   assert.doesNotMatch(service, /console\.(?:log|error|warn)\([^)]*serviceRoleKey/);
   assert.doesNotMatch(service, /NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY/);
   assert.match(route, /Secure testimonial submission is not configured\. Please try again later\./);
@@ -376,7 +378,7 @@ test("reports missing testimonial Supabase service configuration without exposin
   assert.match(route, /"SUPABASE_SERVICE_ROLE_KEY"/);
   assert.match(route, /invalidConfiguration: error\.variableName/);
   assert.match(route, /Missing server variable/);
-  assert.match(route, /invalid NEXT_PUBLIC_SUPABASE_URL configuration/);
+  assert.match(route, /invalid Supabase URL configuration/);
   assert.doesNotMatch(route, /SUPABASE_SERVICE_ROLE_KEY[^\n]*process\.env/);
   assert.ok(route.indexOf("if (!serviceClient)") < route.indexOf("await consumeEmailVerification("));
   assert.match(route, /await consumeEmailVerification\(get\("email"\), get\("emailVerificationToken"\)\)/);

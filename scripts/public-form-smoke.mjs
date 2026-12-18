@@ -63,14 +63,10 @@ for (const path of formPages) {
   }
 }
 
-const testimonialsPage = await fetch(new URL("/testimonials", baseUrl));
-const testimonialsHtml = await testimonialsPage.text();
-if (
-  !testimonialsPage.ok
-  || !testimonialsHtml.includes("Write a Testimonial")
-  || !testimonialsHtml.includes("Record a Video Testimonial")
-) {
-  throw new Error(`Testimonial invitation controls did not render (HTTP ${testimonialsPage.status}).`);
+const testimonialPage = await fetch(new URL("/testimonials", baseUrl));
+const testimonialHtml = await testimonialPage.text();
+if (!testimonialPage.ok || !testimonialHtml.includes("Write a Testimonial") || !testimonialHtml.includes("Record a Video Testimonial")) {
+  throw new Error(`Testimonial page check failed (HTTP ${testimonialPage.status}).`);
 }
 
 const applicationPage = await fetch(new URL("/professionals/submit-profile", baseUrl));

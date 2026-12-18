@@ -10,6 +10,8 @@ import {
   testimonialMediaBucket,
   testimonialVideoMaxBytes,
   testimonialVideoTypes,
+  normalizeTestimonialImageType,
+  normalizeTestimonialVideoType,
 } from "@/lib/testimonial-media";
 import {
   getTestimonialMediaService,
@@ -26,6 +28,22 @@ function hasValidMediaSignature(type: string, bytes: Uint8Array) {
   if (type === "video/webm") return bytes[0] === 0x1a && bytes[1] === 0x45 && bytes[2] === 0xdf && bytes[3] === 0xa3;
   if (type === "video/mp4" || type === "video/quicktime") return String.fromCharCode(...bytes.slice(4, 8)) === "ftyp";
   return false;
+}
+
+function storageErrorDiagnostic(error: unknown) {
+  if (!error || typeof error !== "object") return { name: "UnknownError" };
+  const storageError = error as {
+    name?: unknown;
+    code?: unknown;
+    status?: unknown;
+    statusCode?: unknown;
+  };
+  return {
+    name: typeof storageError.name === "string" ? storageError.name : "StorageError",
+    ...(typeof storageError.code === "string" ? { code: storageError.code } : {}),
+    ...(typeof storageError.status === "number" ? { status: storageError.status } : {}),
+    ...(typeof storageError.statusCode === "number" ? { statusCode: storageError.statusCode } : {}),
+  };
 }
 
 export async function POST(request: Request) {
@@ -89,7 +107,7 @@ export async function POST(request: Request) {
     (!(video instanceof File) ||
       !video.size ||
       video.size > testimonialVideoMaxBytes ||
-      !testimonialVideoTypes.has(video.type.split(";")[0]))
+      !testimonialVideoTypes.has(normalizeTestimonialVideoType(video.type, video.name)))
   )
     return Response.json(
       { message: "Please submit an MP4, WebM or MOV video under 20 MB." },
@@ -99,7 +117,7 @@ export async function POST(request: Request) {
     photo instanceof File &&
     photo.size &&
     (photo.size > testimonialImageMaxBytes ||
-      !testimonialImageTypes.has(photo.type))
+      !testimonialImageTypes.has(normalizeTestimonialImageType(photo.type, photo.name)))
   )
     return Response.json(
       { message: "Please use a JPG, PNG, WebP or AVIF photograph under 3 MB." },
@@ -121,7 +139,9 @@ export async function POST(request: Request) {
         : { error: error instanceof Error ? error.name : "UnknownError" },
     );
     const message = error instanceof SupabaseServiceConfigurationError
-      ? "Secure testimonial submission has an invalid NEXT_PUBLIC_SUPABASE_URL configuration. Please contact the website team."
+      ? error.variableName === "SUPABASE_SERVICE_ROLE_KEY"
+        ? "Secure testimonial submission is not configured correctly. Please contact the website team."
+        : "Secure testimonial submission has an invalid Supabase URL configuration. Please contact the website team."
       : "Secure testimonial submission is not configured. Please try again later.";
     return Response.json(
       { message },
@@ -186,7 +206,7 @@ export async function POST(request: Request) {
   };
   try {
     if (photo instanceof File && photo.size) {
-      const photoType = photo.type.split(";")[0];
+      const photoType = normalizeTestimonialImageType(photo.type, photo.name);
       if (!hasValidMediaSignature(photoType, new Uint8Array(await photo.arrayBuffer()))) {
         return Response.json({ message: "The photograph content does not match its file type." }, { status: 415 });
       }
@@ -194,7 +214,7 @@ export async function POST(request: Request) {
       uploadedPaths.push(imagePath);
     }
     if (format === "video" && video instanceof File) {
-      const videoType = video.type.split(";")[0];
+      const videoType = normalizeTestimonialVideoType(video.type, video.name);
       if (!hasValidMediaSignature(videoType, new Uint8Array(await video.arrayBuffer()))) {
         await cleanupUploadedMedia();
         return Response.json({ message: "The video content does not match its file type." }, { status: 415 });
@@ -215,6 +235,7 @@ export async function POST(request: Request) {
     await cleanupUploadedMedia();
     console.error("[testimonials] Private media upload failed.", {
       error: error instanceof Error ? error.name : "UnknownError",
+      ...storageErrorDiagnostic(error),
     });
     return Response.json(
       { message: "We could not securely store your media. Please try again later." },

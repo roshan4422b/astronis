@@ -1,4 +1,58 @@
 @import "tailwindcss";
+
+body:has(.admin-root) {
+  overflow: hidden;
+}
+
+body:has(.admin-root) > header.site-header,
+body:has(.admin-root) > footer.site-footer,
+body:has(.admin-root) > a.skip-link,
+body:has(.admin-root) > a.floating-contact {
+  display: none !important;
+}
+
+body:has([data-text-size="plus-two"]) .site-header .nav-link.active,
+body:has([data-text-size="plus-two"]) .skip-link,
+body:has([data-text-size="plus-two"]) .site-header .mega-menu[class*="services-menu-module"] [class*="__service"]:not(:hover):not(:focus-visible),
+body:has([data-text-size="plus-two"]) .site-header .mega-menu[class*="services-menu-module"] [class*="__service"]:not(:hover):not(:focus-visible) strong,
+body:has([data-text-size="plus-two"]) .site-header .mega-menu[class*="services-menu-module"] [class*="__service"]:not(:hover):not(:focus-visible) small,
+body:has([data-text-size="plus-two"]) .site-header .mega-menu[class*="services-menu-module"] [class*="__result"] {
+  color: #000;
+}
+
+@media print {
+  body:has(.admin-root) {
+    overflow: visible !important;
+  }
+
+  body:has([data-pdf-page="true"]) .site-header {
+    position: static !important;
+    box-shadow: none !important;
+    border-bottom: 1px solid #d9e0e8;
+  }
+
+  body:has([data-pdf-page="true"]) .site-header .utility-bar,
+  body:has([data-pdf-page="true"]) .site-header .navigation,
+  body:has([data-pdf-page="true"]) .site-header .menu-toggle {
+    display: none !important;
+  }
+
+  body:has([data-pdf-page="true"]) .site-header .nav-shell {
+    width: min(1120px, calc(100% - 56px));
+    min-height: 0;
+    margin: 0 auto;
+    padding: 0 0 12px;
+  }
+
+  body:has([data-pdf-page="true"]) .site-header .brand {
+    flex: 0 0 auto;
+  }
+
+  body:has([data-pdf-page="true"]) .site-header .brand img {
+    width: 165px;
+    height: auto;
+  }
+}
 :root {
   --font-size-min: 14px;
   --site-hero-height: 585px;
