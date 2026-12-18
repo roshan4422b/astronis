@@ -3,6 +3,7 @@
 .layout{display:grid;grid-template-columns:minmax(310px,30%) minmax(0,70%);min-height:calc(100vh - 140px);max-width:1700px;margin:0 auto}
 .intro{position:relative;isolation:isolate;display:flex;flex-direction:column;overflow:hidden;background:linear-gradient(145deg,#0b2858 0%,#103b7a 58%,#174b8a 100%)}
 .introBackdrop{position:relative;flex:1 0 clamp(260px,38vh,380px);width:100%;min-height:clamp(260px,38vh,380px);margin-top:auto;z-index:-2;background:url('/professional-enquiry-team.png') 50% 100%/cover no-repeat;opacity:1}
+@media(min-width:901px){.introBackdrop{flex:1 0 clamp(340px,48vh,460px);min-height:clamp(340px,48vh,460px)}}
 .intro:after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(145deg,#0b28584d 0%,#103b7a38 58%,#174b8a4d 100%)}
 .introContent{padding:42px clamp(28px,4vw,76px) 52px;max-width:590px;margin:0 auto}
 .introRule{display:block;width:58px;height:2px;background:#8ab9f0;margin:28px 0 32px}.introRule:first-child{margin-top:0}
