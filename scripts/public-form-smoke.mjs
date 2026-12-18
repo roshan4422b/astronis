@@ -25,7 +25,6 @@ const formPages = [
   "/professionals/experts-by-jurisdiction",
   "/professionals/collaborate-with-us",
   "/professionals/professional-collaboration",
-  "/testimonials",
   "/success-stories",
   "/insights/business-updates",
   "/insights/compliance-calendar",
@@ -64,9 +63,19 @@ for (const path of formPages) {
   }
 }
 
+const testimonialsPage = await fetch(new URL("/testimonials", baseUrl));
+const testimonialsHtml = await testimonialsPage.text();
+if (
+  !testimonialsPage.ok
+  || !testimonialsHtml.includes("Write a Testimonial")
+  || !testimonialsHtml.includes("Record a Video Testimonial")
+) {
+  throw new Error(`Testimonial invitation controls did not render (HTTP ${testimonialsPage.status}).`);
+}
+
 const applicationPage = await fetch(new URL("/professionals/submit-profile", baseUrl));
 const applicationHtml = await applicationPage.text();
-if (!applicationPage.ok || !applicationHtml.includes("Professional application")) {
+if (!applicationPage.ok || !applicationHtml.includes("Professional Application")) {
   throw new Error(`Professional application page check failed (HTTP ${applicationPage.status}).`);
 }
 

@@ -1,12 +1,18 @@
 import "server-only";
 
 import type { RazorpayEntity } from "@/lib/razorpay.server";
+import {
+  scheduleMeetingCategories,
+  type ScheduleMeetingCategory,
+  servicesForScheduleMeetingCategory,
+} from "@/data/schedule-meeting-options";
 
 export type ScheduleMeetingData = {
   name: string;
   email: string;
   phone: string;
   organisation: string;
+  category: string;
   service: string;
   team: string;
   turnover: string;
@@ -16,8 +22,9 @@ export type ScheduleMeetingData = {
   mode: string;
 };
 
-export type MeetingBookingRow = Omit<ScheduleMeetingData, "date" | "time" | "mode"> & {
+export type MeetingBookingRow = Omit<ScheduleMeetingData, "date" | "time" | "mode" | "category"> & {
   id: string;
+  required_category: string;
   booking_reference: string;
   idempotency_key: string;
   preferred_date: string;
@@ -44,12 +51,16 @@ const validMeetingTimes = new Set(Array.from({ length: 21 }, (_, index) => {
   return `${hour12}:${minutes % 60 === 0 ? "00" : "30"} ${hour24 < 12 ? "AM" : "PM"}`;
 }));
 
-export function parseScheduleMeetingData(raw: Record<string, unknown>, validServices: ReadonlySet<string>): ScheduleMeetingData | null {
+export function parseScheduleMeetingData(
+  raw: Record<string, unknown>,
+  categories: readonly ScheduleMeetingCategory[] = scheduleMeetingCategories,
+): ScheduleMeetingData | null {
   const data = {
     name: clean(raw.name, 120),
     email: clean(raw.email, 254).toLowerCase(),
     phone: clean(raw.phone, 24),
     organisation: clean(raw.organisation, 160),
+    category: clean(raw.category, 120),
     service: clean(raw.service, 120),
     team: clean(raw.team, 32),
     turnover: clean(raw.turnover, 64),
@@ -60,8 +71,9 @@ export function parseScheduleMeetingData(raw: Record<string, unknown>, validServ
   };
   const dateValue = new Date(`${data.date}T12:00:00Z`);
   const today = new Date().toISOString().slice(0, 10);
+  const validCategory = categories.find((category) => category.title === data.category);
   if (data.name.length < 2 || !emailPattern.test(data.email) || !/^\+\d{7,18}$/.test(data.phone) ||
-      !data.organisation || !validServices.has(data.service) || !validTeams.has(data.team) ||
+      !data.organisation || !validCategory || !servicesForScheduleMeetingCategory(data.category).includes(data.service) || !validTeams.has(data.team) ||
       !validTurnovers.has(data.turnover) || !/^\d{4}-\d{2}-\d{2}$/.test(data.date) ||
       Number.isNaN(dateValue.getTime()) || dateValue.toISOString().slice(0, 10) !== data.date ||
       dateValue.getUTCDay() === 0 || dateValue.getUTCDay() === 6 || data.date < today ||
@@ -74,6 +86,7 @@ export function sameMeetingSubmission(existing: MeetingBookingRow, next: Schedul
     existing.email === next.email &&
     existing.phone === next.phone &&
     existing.organisation === next.organisation &&
+    existing.required_category === next.category &&
     existing.service === next.service &&
     existing.team === next.team &&
     existing.turnover === next.turnover &&
