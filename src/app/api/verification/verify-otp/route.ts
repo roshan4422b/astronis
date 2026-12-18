@@ -1,4 +1,9 @@
-import { isValidVerificationEmail, verifyEmailOtp } from "@/lib/form-verification.server";
+import {
+  isValidVerificationEmail,
+  verificationFailure,
+  verifyEmailOtp,
+  verifyTurnstileResult,
+} from "@/lib/form-verification.server";
 import { isSameOriginRequest } from "@/lib/request-origin";
 
 export const runtime = "nodejs";
@@ -7,7 +12,7 @@ export async function POST(request: Request) {
   if (!isSameOriginRequest(request)) {
     return Response.json({ message: "This request is not permitted." }, { status: 403 });
   }
-  let body: { email?: unknown; code?: unknown };
+  let body: { email?: unknown; code?: unknown; captchaToken?: unknown };
   try {
     body = (await request.json()) as { email?: unknown; code?: unknown };
   } catch {
@@ -18,6 +23,20 @@ export async function POST(request: Request) {
   const code = String(body.code ?? "").trim();
   if (!isValidVerificationEmail(email) || !/^\d{6}$/.test(code)) {
     return Response.json({ message: "Please enter a valid email address and 6-digit code." }, { status: 400 });
+  }
+
+  if (typeof body.captchaToken === "string" && body.captchaToken.trim()) {
+    const captchaResult = await verifyTurnstileResult(
+      body.captchaToken.trim(),
+      request,
+      { allowTestToken: true, allowProxyHostnames: true },
+    );
+    const captchaResponse = verificationFailure(
+      captchaResult.valid
+        ? { ok: true as const }
+        : { ok: false as const, status: captchaResult.retryable ? 409 : 400, message: "Please complete the CAPTCHA verification and try again.", retryable: captchaResult.retryable },
+    );
+    if (captchaResponse) return captchaResponse;
   }
 
   try {

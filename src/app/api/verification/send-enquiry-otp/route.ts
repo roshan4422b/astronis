@@ -3,6 +3,7 @@ import {
   isValidVerificationEmail,
   logEmailOtpFailure,
   sendEmailOtp,
+  verifyTurnstileResult,
 } from "@/lib/form-verification.server";
 import { isSameOriginRequest } from "@/lib/request-origin";
 
@@ -13,7 +14,7 @@ export async function POST(request: Request) {
     return Response.json({ message: "This request is not permitted." }, { status: 403 });
   }
 
-  let body: { email?: unknown };
+  let body: { email?: unknown; captchaToken?: unknown };
   try {
     body = (await request.json()) as { email?: unknown };
   } catch {
@@ -23,6 +24,23 @@ export async function POST(request: Request) {
   const email = String(body.email ?? "").trim().toLowerCase();
   if (!isValidVerificationEmail(email)) {
     return Response.json({ message: "Please enter a valid email address." }, { status: 400 });
+  }
+
+  if (typeof body.captchaToken === "string" && body.captchaToken.trim()) {
+    const captchaResult = await verifyTurnstileResult(
+      body.captchaToken.trim(),
+      request,
+      { allowTestToken: true, allowProxyHostnames: true },
+    );
+    if (!captchaResult.valid) {
+      return Response.json(
+        {
+          message: "Please complete the CAPTCHA verification and try again.",
+          retryable: captchaResult.retryable,
+        },
+        { status: captchaResult.retryable ? 409 : 400 },
+      );
+    }
   }
 
   try {
