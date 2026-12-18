@@ -90,6 +90,7 @@ export default function ProfessionalApplicationForm({
   const [submitting, setSubmitting] = useState(false);
   const [emailVerified, setEmailVerified] = useState(false);
   const [status, setStatus] = useState("");
+  const [captchaTestMode, setCaptchaTestMode] = useState<boolean>();
   const [successReference, setSuccessReference] = useState("");
   const [preferredCountryInput, setPreferredCountryInput] = useState("");
   const [marketCountryInput, setMarketCountryInput] = useState("");
@@ -121,6 +122,24 @@ export default function ProfessionalApplicationForm({
     : contactCitiesByCountry[answers.contactCountry];
   const contactCityNeedsState = answers.contactCountry === "India" && !answers.contactState;
   const contactCityValue = answers.contactCity === "__other__" ? answers.otherContactCity : answers.contactCity;
+  useEffect(() => {
+    let active = true;
+    void fetch("/api/professional-application/captcha-config", { cache: "no-store" })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("CAPTCHA configuration is unavailable.");
+        const result = await response.json() as { testMode?: unknown };
+        if (typeof result.testMode !== "boolean") throw new Error("CAPTCHA configuration is invalid.");
+        if (active) setCaptchaTestMode(result.testMode);
+      })
+      .catch(() => {
+        if (active) {
+          setCaptchaTestMode(false);
+          setStatus("Security verification settings could not be loaded. Please retry.");
+        }
+      });
+    return () => { active = false; };
+  }, []);
+
   useEffect(() => {
     if (answers.contactCountry !== "India" || Object.keys(indiaCitiesByState).length > 0) return;
 
@@ -575,6 +594,9 @@ export default function ProfessionalApplicationForm({
               if (verified) setStatus("");
             }}
             captchaOptional
+            captchaTestModeCheck
+            captchaTestMode={captchaTestMode}
+            captchaTestModeWidget
           />
         </div>}
 
