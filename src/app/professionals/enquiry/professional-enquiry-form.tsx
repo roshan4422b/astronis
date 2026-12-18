@@ -1,15 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import countryTelephoneData from "country-telephone-data";
 import { countries, practices } from "@/content/site";
-import { getCountryDisplayName } from "@/lib/country-display-name";
 import { professionals } from "../leadership";
 import Icon from "@/app/_components/icon";
 import EnquiryAgreementCheckbox, { enquiryAgreementMessage } from "@/app/_components/enquiry-agreement-checkbox";
 import EmailOtpVerification from "@/app/_components/email-otp-verification";
 import styles from "./professional-enquiry.module.css";
 import { notifyFormSubmission } from "@/app/_components/form-submission-notice";
+import CountryCodeSelector from "@/app/_components/country-code-selector";
 import ProfessionalLocationFields from "@/app/_components/professional-location-fields";
 
 const requestTypes = [
@@ -33,8 +32,6 @@ const generalEnquiryTypes = [
   "Others",
 ];
 const acceptedExtensions = ["pdf", "doc", "docx", "jpg", "jpeg", "png"];
-const countryCallingCodes = countryTelephoneData.allCountries;
-
 export default function EnquiryForm({ initialProfessional, initialService, industry, networkApplication = false }: { initialProfessional?: string; initialService?: string; industry?: string; networkApplication?: boolean }) {
   const [requestType, setRequestType] = useState<(typeof requestTypes)[number][0]>(initialProfessional ? "specific" : initialService ? "practice" : "jurisdiction");
   const [mode, setMode] = useState<(typeof modes)[number][0]>("email");
@@ -44,6 +41,7 @@ export default function EnquiryForm({ initialProfessional, initialService, indus
   const [success, setSuccess] = useState(false);
   const [busy, setBusy] = useState(false);
   const [captchaToken, setCaptchaToken] = useState("");
+  const [countryCode, setCountryCode] = useState("+91");
   const [enquiryAgreementAccepted, setEnquiryAgreementAccepted] = useState(false);
   const [enquiryAgreementError, setEnquiryAgreementError] = useState("");
 
@@ -116,7 +114,7 @@ export default function EnquiryForm({ initialProfessional, initialService, indus
       <ProfessionalLocationFields />
     </div>
     <div className={styles.gridTwo}>
-      <div className={`${styles.formField} ${styles.fullWidth}`}><span className={styles.phoneField}><select name="countryCode" aria-label="Country calling code" defaultValue="+91">{countryCallingCodes.map(({ name, iso2, dialCode }) => <option value={`+${dialCode}`} key={`${name}-${dialCode}`}>+{dialCode} — {getCountryDisplayName(name, iso2)}</option>)}</select><input name="phone" aria-label="Phone Number" type="tel" required minLength={7} maxLength={25} autoComplete="tel-national" placeholder="Enter your phone number" /></span></div>
+      <div className={`${styles.formField} ${styles.fullWidth}`}><span className={styles.phoneField}><CountryCodeSelector name="countryCode" value={countryCode} onChange={setCountryCode} size="large" /><input name="phone" aria-label="Phone Number" type="tel" required minLength={7} maxLength={25} autoComplete="tel-national" placeholder="Enter your phone number" /></span></div>
     </div>
     <div className={styles.preferences}><fieldset><legend>Preferred mode of communication</legend><div>{modes.map(([value,label]) => <label key={value} className={mode === value ? styles.activeMode : ""}><input type="radio" name="preferredMode" value={value} checked={mode === value} onChange={() => setMode(value)} />{label}</label>)}</div></fieldset><div className={styles.timeFields}><label>Preferred date<input type="date" name="preferredDate" /></label><label>Preferred time<input type="time" name="preferredTime" /></label></div></div>
     <div className={styles.uploadBlock}><span>Upload relevant documents (optional)</span><label className={styles.dropZone} onDragOver={event => event.preventDefault()} onDrop={event => { event.preventDefault(); addFiles(event.dataTransfer.files); }}><Icon name="file" /><span><strong>Click to upload</strong> or drag and drop<small>PDF, DOC, DOCX, JPG, PNG · Max 10 MB each · 3 files</small></span><input type="file" multiple accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" onChange={event => { if (event.target.files) addFiles(event.target.files); event.target.value = ""; }} /></label>{files.length > 0 && <ul className={styles.fileList}>{files.map((file,index) => <li key={`${file.name}-${index}`}><span>{file.name}</span><button type="button" onClick={() => setFiles(current => current.filter((_,itemIndex) => itemIndex !== index))} aria-label={`Remove ${file.name}`}>Remove</button></li>)}</ul>}</div>
