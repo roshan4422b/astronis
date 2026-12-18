@@ -8,7 +8,7 @@
 .introContent{padding:42px clamp(28px,4vw,76px) 52px;max-width:590px;margin:0 auto}
 .introRule{display:block;width:58px;height:2px;background:#8ab9f0;margin:28px 0 32px}.introRule:first-child{margin-top:0}
 .intro h1{font-size:max(var(--font-size-min),clamp(36px,2.8vw,44px));line-height:1.05;letter-spacing:-.04em;color:#fff!important}
-.introContent :is(h1,p,strong,small,blockquote){color:#fff!important}
+:global(#main-content) .introContent :is(h1,p,strong,small,blockquote){color:#fff!important}
 .headingLine{display:block;white-space:nowrap}
 .introContent>p{font-size:max(var(--font-size-min),16px);line-height:1.5;color:#e0ecfb!important;margin:14px 0 28px}
 .page .introContent>p,.page .benefits small{font-size:18px!important}

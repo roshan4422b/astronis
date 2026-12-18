@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
+import Image from "next/image";
 import TurnstileWidget from "@/components/TurnstileWidget";
 import Icon from "@/app/_components/icon";
 import styles from "./email-otp-verification.module.css";
@@ -24,9 +25,11 @@ export default function EmailOtpVerification({
   resetKey = 0,
   captchaOptional = false,
   captchaDisplayOnly = false,
+  captchaStaticImage = false,
   compact = false,
   captchaMode = "visible",
   captchaPerRequest = false,
+  captchaForOtp = true,
   resetCaptchaOnSubmit = true,
   captchaTestModeCheck = false,
   captchaTestMode,
@@ -41,9 +44,11 @@ export default function EmailOtpVerification({
   resetKey?: number;
   captchaOptional?: boolean;
   captchaDisplayOnly?: boolean;
+  captchaStaticImage?: boolean;
   compact?: boolean;
   captchaMode?: "visible" | "invisible";
   captchaPerRequest?: boolean;
+  captchaForOtp?: boolean;
   resetCaptchaOnSubmit?: boolean;
   captchaTestModeCheck?: boolean;
   captchaTestMode?: boolean;
@@ -55,6 +60,7 @@ export default function EmailOtpVerification({
   const container = useRef<HTMLDivElement>(null);
   const requestInFlight = useRef(false);
   const captchaRequest = useRef<(() => Promise<string>) | null>(null);
+  const onVerificationChangeRef = useRef(onVerificationChange);
   const codeInputId = useId();
   const [captchaToken, setCaptchaToken] = useState("");
   const [captchaReset, setCaptchaReset] = useState(0);
@@ -67,7 +73,7 @@ export default function EmailOtpVerification({
   const [cooldownUntil, setCooldownUntil] = useState(0);
   const [now, setNow] = useState(0);
   const cooldownLeft = Math.max(0, Math.ceil((cooldownUntil - now) / 1000));
-  const requestCaptchaForOtp = captchaMode === "invisible" || captchaPerRequest;
+  const requestCaptchaForOtp = captchaForOtp && (captchaMode === "invisible" || captchaPerRequest);
   const captchaRequiredForOtp = (captchaPerRequest || !captchaOptional) && !captchaDisplayOnly;
   const captchaTestModePending = captchaTestModeCheck && captchaTestMode === undefined;
   const captchaTestModeActive = captchaTestModeCheck && captchaTestMode === true;
@@ -91,9 +97,13 @@ export default function EmailOtpVerification({
     return requestToken();
   }, []);
 
+  useEffect(() => {
+    onVerificationChangeRef.current = onVerificationChange;
+  }, [onVerificationChange]);
+
   useEffect(() => () => {
-    if (captchaMode === "invisible") onVerificationChange?.(false);
-  }, [captchaMode, onVerificationChange]);
+    if (captchaMode === "invisible") onVerificationChangeRef.current?.(false);
+  }, [captchaMode]);
 
   useEffect(() => {
     if (!cooldownUntil) return;
@@ -268,7 +278,38 @@ export default function EmailOtpVerification({
       <p className={styles.heading}>Verify your email to continue</p>
       <div ref={container} />
       <div className={styles.actions}>
-        {!captchaDisplayOnly && (captchaTestModeCheck ? (
+        {!captchaDisplayOnly && (captchaStaticImage ? (
+          <>
+            <div className={styles.captchaStaticImage}>
+              <Image src="/images/captcha-success-static.png" alt="" width={375} height={82} />
+              <span className={styles.srOnly}>CAPTCHA verification is performed securely when you submit.</span>
+            </div>
+            <div className={styles.captchaRuntime}>
+              {captchaTestModeCheck ? (
+                captchaTestModePending ? null : (
+                  <TurnstileWidget
+                    onToken={updateCaptchaToken}
+                    onError={setStatus}
+                    resetKey={resetKey + captchaReset}
+                    mode={captchaMode}
+                    autoRecover={captchaPerRequest}
+                    onReady={setCaptchaRequester}
+                    testMode={captchaTestModeActive}
+                  />
+                )
+              ) : (
+                <TurnstileWidget
+                  onToken={updateCaptchaToken}
+                  onError={setStatus}
+                  resetKey={resetKey + captchaReset}
+                  mode={captchaMode}
+                  autoRecover={captchaPerRequest}
+                  onReady={setCaptchaRequester}
+                />
+              )}
+            </div>
+          </>
+        ) : captchaTestModeCheck ? (
           captchaTestModePending ? (
             <p className={styles.captchaTestMode} role="status">Checking CAPTCHA environment…</p>
           ) : captchaTestModeActive ? (

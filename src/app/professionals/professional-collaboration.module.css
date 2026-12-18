@@ -270,9 +270,11 @@
 }
 
 .steps li {
+  display: flex;
+  flex-direction: column;
   position: relative;
   min-width: 0;
-  min-height: 175px;
+  min-height: 165px;
   padding: 13px 11px;
   border: 1px solid #e0e9f2;
   border-radius: 4px;
@@ -280,13 +282,12 @@
 }
 
 .steps li:not(:last-child)::after {
-  position: absolute;
-  top: 47%;
-  right: -9px;
-  z-index: 1;
+  align-self: flex-end;
+  margin-top: -12px;
   color: #1b68d4;
   content: "→";
   font-size: max(var(--font-size-min), 15px);
+  line-height: 1;
 }
 
 .stepIcon {
@@ -1348,8 +1349,8 @@
 }
 
 .steps li {
-  min-height: 220px;
-  padding: 16px 14px;
+  min-height: 165px;
+  padding: 13px 12px;
 }
 
 .stepIcon svg {
@@ -1358,16 +1359,17 @@
 }
 
 .stepNumber {
-  font-size: max(var(--font-size-min), 17px);
+  font-size: 15px !important;
 }
 
 .steps li > strong {
-  font-size: max(var(--font-size-min), 17px);
+  font-size: 15px !important;
   line-height: 1.25;
 }
 
 .steps li p {
-  font-size: max(var(--font-size-min), 15px);
+  margin-bottom: 0;
+  font-size: 13px !important;
   line-height: 1.45;
 }
 
@@ -1445,7 +1447,7 @@
   }
 
   .steps li {
-    min-height: 205px;
+    min-height: 180px;
   }
 
   .networkDetails {
@@ -1515,11 +1517,15 @@
   }
 
   .steps li {
-    min-height: 195px;
+    min-height: 170px;
+  }
+
+  .steps li > strong {
+    font-size: 14px !important;
   }
 
   .steps li p {
-    font-size: max(var(--font-size-min), 14px);
+    font-size: 13px !important;
   }
 
   .modelCopy p {
@@ -1617,6 +1623,7 @@
 .steps li:hover .stepNumber,
 .steps li:hover > strong,
 .steps li:hover p,
+.steps li:hover::after,
 .typeCard:hover > svg,
 .typeCard:hover span {
   color: #fff !important;

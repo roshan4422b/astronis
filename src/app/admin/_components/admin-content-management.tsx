@@ -15,6 +15,7 @@ import {
 import type { AdminContentRecord, AdminEditableContentRecord, AdminEditableContentSection, AdminContentStatus } from "./admin-state";
 import { useAdminState } from "./admin-state";
 import ProfessionalApplicationForm from "@/app/professionals/submit-profile/professional-application-form";
+import CountryCodePhoneField from "@/app/_components/country-code-phone-field";
 import applicationStyles from "@/app/professionals/submit-profile/professional-application.module.css";
 import type { ProfessionalApplicationConfig } from "@/app/professionals/submit-profile/professional-application-config";
 import {
@@ -394,7 +395,7 @@ function ContentEditor({
                 </label>
                 <label className="admin-field">
                   <span>Phone / WhatsApp (include country code)</span>
-                  <input type="tel" autoComplete="tel" maxLength={30} placeholder="+91 98765 43210" value={form.phone} onChange={(event) => update("phone", event.target.value)} />
+                  <CountryCodePhoneField maxLength={30} placeholder="Enter phone number" value={form.phone} onChange={(phone) => update("phone", phone)} />
                 </label>
                 <label className="admin-field">
                   <span>LinkedIn Profile URL</span>

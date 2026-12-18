@@ -204,14 +204,14 @@ export default function TechnologyEnquiryForm({
             <FormInput id="technology-full-name" label="Your Name *" value={form.fullName} onChange={(event) => updateField("fullName", event.target.value)} error={errors.fullName} autoComplete="name" placeholder="Your name" />
             <FormInput id="technology-company" label="Your Organisation *" value={form.company} onChange={(event) => updateField("company", event.target.value)} error={errors.company} autoComplete="organization" placeholder="Your organisation" />
             <FormInput id="technology-business-email" label="Your Email *" type="email" value={form.businessEmail} onChange={(event) => updateField("businessEmail", event.target.value)} error={errors.businessEmail} autoComplete="email" placeholder="you@company.com" />
-            <PhoneInput id="technology-phone" label="Contact Number" value={form.phone} onChange={(event) => updateField("phone", event.target.value)} error={errors.phone} placeholder="Your contact number" />
+            <PhoneInput id="technology-phone" label="Contact Number" value={form.phone} onChange={(phone) => updateField("phone", phone)} error={errors.phone} placeholder="Enter your contact number" />
             <div className={styles.fullWidth}>
               <FormTextarea id="technology-requirement" label="Your Message (Optional)" value={form.requirementDetails} onChange={(event) => updateField("requirementDetails", event.target.value)} error={errors.requirementDetails} placeholder={form.solution === "Client & Enterprise Portals" ? "Tell us what you need from your portal." : "Tell us about your technology requirements."} />
             </div>
           </> : <>
           <FormInput id="technology-full-name" label="Full Name *" value={form.fullName} onChange={(event) => updateField("fullName", event.target.value)} error={errors.fullName} autoComplete="name" placeholder="Your full name" />
           <FormInput id="technology-business-email" label="Business Email *" type="email" value={form.businessEmail} onChange={(event) => updateField("businessEmail", event.target.value)} error={errors.businessEmail} autoComplete="email" placeholder="you@company.com" />
-          <PhoneInput id="technology-phone" label="Phone / WhatsApp *" value={form.phone} onChange={(event) => updateField("phone", event.target.value)} error={errors.phone} placeholder="+91 98765 43210" />
+          <PhoneInput id="technology-phone" label="Phone / WhatsApp *" value={form.phone} onChange={(phone) => updateField("phone", phone)} error={errors.phone} placeholder="Enter your phone number" />
           <FormInput id="technology-company" label="Company / Organisation *" value={form.company} onChange={(event) => updateField("company", event.target.value)} error={errors.company} autoComplete="organization" placeholder="Your organisation" />
           <FormInput id="technology-role" label="Role / Designation" value={form.role} onChange={(event) => updateField("role", event.target.value)} autoComplete="organization-title" placeholder="Role or title" />
           <div className={styles.fullWidth}>

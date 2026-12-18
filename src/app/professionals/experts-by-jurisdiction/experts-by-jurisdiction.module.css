@@ -115,8 +115,8 @@
 .formColumn, .faqColumn { min-width: 0; padding: 13px; border: 1px solid #e2e9f1; border-radius: 5px; background: #fff; }
 .formColumn h2, .faqColumn h2 { margin-bottom: 10px; color: #16375e; font-size: max(var(--font-size-min), 20px); line-height: 1.15; }
 .enquiryForm { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: start; gap: 8px; }
-.enquiryForm label { display: flex; min-width: 0; flex-direction: column; gap: 4px; color: #40536a; font-size: max(var(--font-size-min), 9px); }
-.enquiryForm input, .enquiryForm select, .enquiryForm textarea { width: 100%; min-width: 0; min-height: 28px; padding: 5px 7px; border: 1px solid #d5dfeb; border-radius: 3px; color: #344b66; background: #fff; font: inherit; font-size: max(var(--font-size-min), 10px); }
+.enquiryForm label:not([class~="enquiry-agreement-checkbox"]) { display: flex; min-width: 0; flex-direction: column; gap: 4px; color: #40536a; font-size: max(var(--font-size-min), 9px); }
+.enquiryForm input:not([type="checkbox"]), .enquiryForm select, .enquiryForm textarea { width: 100%; min-width: 0; min-height: 28px; padding: 5px 7px; border: 1px solid #d5dfeb; border-radius: 3px; color: #344b66; background: #fff; font: inherit; font-size: max(var(--font-size-min), 10px); }
 .enquiryForm textarea { min-height: 62px; resize: vertical; }
 .requirement { grid-column: span 2; }
 .upload { grid-column: span 2; }
@@ -306,8 +306,8 @@
 .enquiryCopy > a svg { width: 18px; height: 18px; flex: none; color: #e5c28a; }
 .formPanel { min-width: 0; padding: 22px; border-top: 3px solid #d2b17b; border-radius: 8px; color: #123465; background: #fff; box-shadow: 0 14px 32px #0003; }
 .enquiryForm { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
-.enquiryForm label { gap: 4px; color: #40536a; font-size: max(var(--font-size-min), 11px); }
-.enquiryForm input, .enquiryForm select, .enquiryForm textarea { min-height: 34px; padding: 7px 8px; font-size: max(var(--font-size-min), 11px); }
+.enquiryForm label:not([class~="enquiry-agreement-checkbox"]) { gap: 4px; color: #40536a; font-size: max(var(--font-size-min), 11px); }
+.enquiryForm input:not([type="checkbox"]), .enquiryForm select, .enquiryForm textarea { min-height: 34px; padding: 7px 8px; font-size: max(var(--font-size-min), 11px); }
 .enquiryForm textarea { min-height: 62px; }
 .requirement, .upload, .submitButton, .formStatus { grid-column: 1 / -1; }
 .uploadNote { font-size: max(var(--font-size-min), 9px); }

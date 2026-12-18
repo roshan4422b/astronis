@@ -2,11 +2,25 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { getSupabaseQueryErrorDiagnostics } from "../src/lib/supabase/query-diagnostics.ts";
+import { formatPhoneNumber, splitPhoneNumber } from "../src/lib/phone-number.ts";
 
 process.env.UPSTASH_REDIS_REST_URL = "https://redis.test";
 process.env.UPSTASH_REDIS_REST_TOKEN = "test-token";
 process.env.EMAIL_OTP_SECRET = "test-only-signing-secret-with-at-least-32-characters";
 process.env.TURNSTILE_SECRET_KEY = "test-turnstile-secret";
+
+test("keeps country calling codes attached to phone numbers", () => {
+  assert.deepEqual(splitPhoneNumber("98765 43210", "+91"), {
+    dialCode: "+91",
+    nationalNumber: "98765 43210",
+  });
+  assert.deepEqual(splitPhoneNumber("+44 (0)20 1234", "+91"), {
+    dialCode: "+44",
+    nationalNumber: "20 1234",
+  });
+  assert.equal(formatPhoneNumber({ dialCode: "+1", nationalNumber: " 202 555 0184 " }), "+1 202 555 0184");
+  assert.equal(formatPhoneNumber({ dialCode: "+91", nationalNumber: "" }), "");
+});
 
 test("classifies Supabase booking lookup failures without logging provider messages", () => {
   assert.deepEqual(getSupabaseQueryErrorDiagnostics("42P01"), {
@@ -455,7 +469,7 @@ test("refreshes an expired application CAPTCHA while preserving server-side veri
   assert.match(widget, /readyCb\.current\?\.\(requestToken\)/);
   assert.match(verification, /sendOtpEndpoint = "\/api\/verification\/send-enquiry-otp"/);
   assert.match(verification, /verifyOtpEndpoint = "\/api\/verification\/verify-otp"/);
-  assert.match(verification, /const requestCaptchaForOtp = captchaMode === "invisible" \|\| captchaPerRequest/);
+  assert.match(verification, /const requestCaptchaForOtp = captchaForOtp && \(captchaMode === "invisible" \|\| captchaPerRequest\)/);
   assert.match(verification, /requestCaptchaForOtp \? await requestCaptchaToken\(\) : undefined/);
   assert.match(verification, /const captchaRequiredForOtp = \(captchaPerRequest \|\| !captchaOptional\) && !captchaDisplayOnly/);
   assert.match(verification, /captchaTestModeWidget/);
@@ -472,6 +486,11 @@ test("refreshes an expired application CAPTCHA while preserving server-side veri
   assert.doesNotMatch(form, /captchaOptional|sendOtpEndpoint=|verifyOtpEndpoint=/);
   assert.match(form, /onCaptchaRequestReady=\{handleCaptchaRequestReady\}/);
   assert.match(form, /resetCaptchaOnSubmit=\{false\}/);
+  assert.match(form, /captchaMode="invisible"/);
+  assert.match(form, /captchaForOtp=\{false\}/);
+  assert.match(form, /captchaStaticImage/);
+  assert.match(verification, /captchaStaticImage \? \(/);
+  assert.match(verification, /\/images\/captcha-success-static\.png/);
   assert.match(form, /captchaRequest\.current\?\.\(\)/);
   assert.match(form, /result\.retryable && attempt === 0/);
   assert.match(form, /getFormVerification\(form, freshCaptchaToken\)/);
@@ -490,8 +509,15 @@ test("refreshes an expired application CAPTCHA while preserving server-side veri
   assert.match(applicationRoute, /allowTestToken: true/);
 });
 
-test("uses labelled Cloudflare test-mode CAPTCHA placeholders for Professional Application and Schedule Meeting outside Production", async () => {
-  const [modal, emailVerification, paymentConfigRoute, professionalForm, verificationServer] = await Promise.all([
+test("renders readable UTF-8 punctuation in the Professional Application form", async () => {
+  const form = await readFile(new URL("../src/app/professionals/submit-profile/professional-application-form.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(form, /Ã|Â|â‚¬/);
+  assert.match(form, /\{item\.code\} · \{item\.label\}/);
+  assert.match(form, /\{selectedExperience\?\.code\} · \{selectedExperience\?\.label\}/);
+});
+
+test("uses labelled Cloudflare test-mode CAPTCHA placeholders for Schedule Meeting outside Production", async () => {
+  const [modal, emailVerification, paymentConfigRoute, verificationServer] = await Promise.all([
     readFile(new URL("../src/app/_components/schedule-meeting-modal.tsx", import.meta.url), "utf8"),
     readFile(new URL("../src/app/_components/email-otp-verification.tsx", import.meta.url), "utf8"),
     readFile(new URL("../src/app/api/schedule-meeting/payment-config/route.ts", import.meta.url), "utf8"),

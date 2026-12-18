@@ -133,7 +133,7 @@ export default function HomeEnquiryForm({ compact = false }: { compact?: boolean
         <div className={styles.grid}>
           <FormInput id="home-full-name" label="Full Name *" value={form.fullName} onChange={(event) => updateField("fullName", event.target.value)} error={errors.fullName} autoComplete="name" placeholder="Enter your full name" />
           <FormInput id="home-email" label="Email *" type="email" value={form.email} onChange={(event) => updateField("email", event.target.value)} error={errors.email} autoComplete="email" placeholder="you@company.com" />
-          <PhoneInput label="Phone / WhatsApp *" id="home-phone" value={form.phone} onChange={(event) => updateField("phone", event.target.value)} error={errors.phone} placeholder="+91 98765 43210" />
+          <PhoneInput label="Phone / WhatsApp *" id="home-phone" value={form.phone} onChange={(phone) => updateField("phone", phone)} error={errors.phone} placeholder="Enter your phone number" />
           <FormInput id="home-company" label="Company / Organisation" value={form.company} onChange={(event) => updateField("company", event.target.value)} autoComplete="organization" placeholder="Your organisation name" />
           <div className={styles.fullWidth}>
             <FormSelect id="home-interest" label="What are you looking for? *" value={form.interest} onChange={(event) => updateField("interest", event.target.value)} error={errors.interest} options={interestOptions} placeholder="Select an option" />

@@ -44,8 +44,10 @@ export default function CountryCodeSelector({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [popoverPosition, setPopoverPosition] = useState({ left: 16, top: 16, width: 330 });
+  const [selectedIso2, setSelectedIso2] = useState<string>();
   const root = useRef<HTMLDivElement>(null);
-  const selected = countries.find((country) => `+${country.dialCode}` === value)
+  const selected = countries.find((country) => country.iso2 === selectedIso2 && `+${country.dialCode}` === value)
+    ?? countries.find((country) => `+${country.dialCode}` === value)
     ?? countries.find((country) => country.iso2.toLowerCase() === "in")
     ?? countries[0];
 
@@ -126,10 +128,11 @@ export default function CountryCodeSelector({
                 <button
                   type="button"
                   role="option"
-                  aria-selected={dialCode === value}
                   className={styles.option}
                   key={`${country.iso2}-${country.dialCode}-${country.name}`}
+                  aria-selected={country.iso2 === selected.iso2}
                   onClick={() => {
+                    setSelectedIso2(country.iso2);
                     onChange(dialCode);
                     setQuery("");
                     setOpen(false);

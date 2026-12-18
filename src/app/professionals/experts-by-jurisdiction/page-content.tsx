@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "@/app/_components/asset-image";
+import CountryCodePhoneField from "@/app/_components/country-code-phone-field";
 import Icon from "@/app/_components/icon";
 import EnquiryAgreementCheckbox, { enquiryAgreementMessage } from "@/app/_components/enquiry-agreement-checkbox";
 import EmailOtpVerification from "@/app/_components/email-otp-verification";
@@ -187,7 +188,7 @@ export default function ExpertsByJurisdiction() {
 
     <section className={styles.jurisdictionsSection} id="jurisdiction-results" aria-labelledby="jurisdictions-heading">
       <div className={styles.wrap}>
-        <div className={styles.sectionHeading}><div><span className={styles.eyebrow}>EXPLORE OUR JURISDICTIONAL EXPERTISE</span><h2 id="jurisdictions-heading">Key Jurisdictions. Local Insight. Global Reach.</h2></div><p>Access professionals with in-depth knowledge of legal, regulatory and business frameworks across major global jurisdictions.</p></div>
+        <div className={styles.sectionHeading}><div><span className={styles.eyebrow}>EXPLORE OUR JURISDICTIONAL EXPERTISE</span><h2 id="jurisdictions-heading">Key Jurisdictions. Local Insight. Global Reach.</h2></div></div>
         <div className={styles.jurisdictionGrid}>{filteredJurisdictions.length ? filteredJurisdictions.map(item => <Link className={styles.jurisdictionCard} href={item.href} key={item.name}><span className={styles.jurisdictionImage}><Image src={item.image} alt={`${item.name} jurisdiction`} fill sizes="(max-width: 620px) 45vw, 16vw" /></span><span className={styles.jurisdictionBody}><strong>{item.name}</strong><span className="card-action-button">{item.description}<Icon name="arrow" /></span></span></Link>) : <p className={styles.noResults}>No jurisdictions match your search. Try another jurisdiction or search term.</p>}</div>
       </div>
     </section>
@@ -235,7 +236,7 @@ export default function ExpertsByJurisdiction() {
         <div className={styles.enquiryCopy}><h2>Discuss Your Jurisdictional Requirement</h2><div className={styles.enquiryImage}><Image src="/international-network-hero.png" alt="International professionals coordinating cross-border matters" fill sizes="(max-width: 720px) 100vw, 40vw" /></div><a href="tel:+919311664455"><Icon name="phone" />+91 93116 64455</a><a href="mailto:advisory@astronisglobal.com"><Icon name="mail" />advisory@astronisglobal.com</a></div>
         <div className={styles.formPanel}><form className={styles.enquiryForm} onSubmit={submitEnquiry}>
           <label><span>Name *</span><input name="name" autoComplete="name" placeholder="Your full name" minLength={2} required /></label><label><span>Organisation *</span><input name="organisation" autoComplete="organization" placeholder="Company / organisation" required /></label>
-          <label><span>Email *</span><input name="email" type="email" autoComplete="email" placeholder="you@company.com" required /></label><label><span>Phone *</span><input name="phone" type="tel" placeholder="Your phone number" minLength={7} required /></label>
+          <label><span>Email *</span><input name="email" type="email" autoComplete="email" placeholder="you@company.com" required /></label>          <label><span>Phone *</span><CountryCodePhoneField name="phone" placeholder="Enter your phone number" minLength={7} required /></label>
           <label><span>Jurisdiction *</span><select name="jurisdiction" required defaultValue=""><option value="" disabled>Select</option>{popularJurisdictions.map(item => <option key={item}>{item}</option>)}</select></label>
           <label><span>Expertise Required</span><select name="expertise" defaultValue=""><option value="">Select</option>{expertiseOptions.map(item => <option key={item}>{item}</option>)}</select></label>
           <label><span>Service Required</span><select name="service" defaultValue=""><option value="">Select</option>{serviceOptions.map(item => <option key={item}>{item}</option>)}</select></label>

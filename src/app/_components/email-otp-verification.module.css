@@ -118,6 +118,18 @@
   font-size: 0.74rem;
 }
 
+.captchaStaticImage {
+  flex: 0 0 100%;
+  max-width: 375px;
+  line-height: 0;
+}
+
+.captchaStaticImage :global(img) {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
 .srOnly {
   position: absolute;
   width: 1px;

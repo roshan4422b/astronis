@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import fixWebmDuration from "fix-webm-duration";
+import CountryCodePhoneField from "@/app/_components/country-code-phone-field";
 import { practices } from "@/content/site";
 import Icon from "../_components/icon";
 import EmailOtpVerification from "../_components/email-otp-verification";
@@ -458,13 +459,7 @@ export default function TestimonialForm({
             </label>
             <label>
               <span>Phone</span>
-              <input
-                name="phone"
-                type="tel"
-                maxLength={30}
-                autoComplete="tel"
-                placeholder="Include country code, e.g. +91 98765 43210"
-              />
+              <CountryCodePhoneField name="phone" maxLength={30} placeholder="Enter your phone number" />
             </label>
             <label>
               <span>Service / Matter *</span>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import {
   scheduleMeetingCategoryTitles,
   servicesForScheduleMeetingCategory,
@@ -214,7 +215,7 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
   const formattedFee = paymentConfig
     ? formatCurrencyAmount(paymentConfig.amount, paymentConfig.currency)
     : "";
-  return <div className={styles.backdrop} onMouseDown={(event) => { if (event.target === event.currentTarget) close(); }}>
+  return createPortal(<div className={styles.backdrop} onMouseDown={(event) => { if (event.target === event.currentTarget) close(); }}>
     <section className={styles.dialog} role="dialog" aria-modal="true" aria-labelledby="meeting-title" tabIndex={-1} ref={dialog}>
       <button className={styles.close} type="button" onClick={close} aria-label="Close scheduling form">×</button>
       <>
@@ -281,5 +282,5 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
 </button></>}</div>
       </>
     </section>
-  </div>;
+  </div>, document.body);
 }

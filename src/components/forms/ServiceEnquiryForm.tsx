@@ -213,7 +213,7 @@ export default function ServiceEnquiryForm({ defaultService = "", defaultRequire
         <div className={styles.grid}>
           <FormInput id="service-full-name" label="Full Name *" value={form.fullName} onChange={(event) => updateField("fullName", event.target.value)} error={errors.fullName} autoComplete="name" placeholder="Your full name" />
           <FormInput id="service-business-email" label="Business Email *" type="email" value={form.businessEmail} onChange={(event) => updateField("businessEmail", event.target.value)} error={errors.businessEmail} autoComplete="email" placeholder="you@company.com" />
-          <PhoneInput id="service-phone" label="Phone / WhatsApp *" value={form.phone} onChange={(event) => updateField("phone", event.target.value)} error={errors.phone} placeholder="+91 98765 43210" />
+          <PhoneInput id="service-phone" label="Phone / WhatsApp *" value={form.phone} onChange={(phone) => updateField("phone", phone)} error={errors.phone} placeholder="Enter your phone number" />
           <FormInput id="service-company" label="Company / Organisation" value={form.company} onChange={(event) => updateField("company", event.target.value)} autoComplete="organization" placeholder="Your organisation" />
           <FormInput id="service-designation" label="Designation" value={form.designation} onChange={(event) => updateField("designation", event.target.value)} autoComplete="organization-title" placeholder="Role / Title" />
           <FormSelect id="service-preferred-contact" label="Preferred Contact Method" value={form.preferredContact} onChange={(event) => updateField("preferredContact", event.target.value)} options={contactOptions} />

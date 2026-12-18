@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "@/app/_components/asset-image";
+import CountryCodePhoneField from "@/app/_components/country-code-phone-field";
 import EnquiryAgreementCheckbox, { enquiryAgreementMessage } from "@/app/_components/enquiry-agreement-checkbox";
 import EmailOtpVerification from "@/app/_components/email-otp-verification";
 import { getEmailVerification } from "@/lib/form-verification.client";
@@ -268,7 +269,7 @@ export default function ExpertsByService() {
         </div>
         <div className={styles.formPanel}><form className={styles.enquiryForm} onSubmit={submitEnquiry}>
           <label><span>Name *</span><input name="name" autoComplete="name" placeholder="Your full name" required /></label><label><span>Organisation *</span><input name="organisation" autoComplete="organization" placeholder="Company / organisation" required /></label>
-          <label><span>Email *</span><input name="email" type="email" autoComplete="email" placeholder="you@company.com" required /></label><label><span>Phone</span><input name="phone" type="tel" autoComplete="tel" placeholder="Your phone number" /></label>
+          <label><span>Email *</span><input name="email" type="email" autoComplete="email" placeholder="you@company.com" required /></label>          <label><span>Phone</span><CountryCodePhoneField name="phone" placeholder="Enter your phone number" /></label>
           <label><span>Service Required *</span><select name="service" required defaultValue=""><option value="" disabled>Select</option>{serviceOptions.map(item => <option key={item}>{item}</option>)}</select></label>
           <label><span>Industry</span><select name="industry" defaultValue=""><option value="">Select</option>{industryOptions.map(item => <option key={item}>{item}</option>)}</select></label>
           <label><span>Jurisdiction</span><select name="jurisdiction" defaultValue=""><option value="">Select</option>{jurisdictionOptions.map(item => <option key={item}>{item}</option>)}</select></label>

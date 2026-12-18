@@ -125,6 +125,7 @@ body:has([data-text-size="plus-two"]) .site-header .mega-menu[class*="services-m
   > input[autocomplete="name"],
   > input[autocomplete="email"],
   > input[autocomplete="tel"],
+  > div input[type="tel"],
   > input[autocomplete="organization"],
   > input[type="email"],
   > input[type="tel"],
@@ -5730,14 +5731,15 @@ main section[class*="faq"] [class*="faqLayout"] > div:first-child > a:focus-visi
 .enquiry-agreement-checkbox {
   display: flex;
   align-items: flex-start;
-  gap: 18px;
+  gap: 4px;
   margin: 14px 0 0;
+  padding-left: 12px;
   color: #405674;
   font-size: max(var(--font-size-min), 13px);
   line-height: 1.55;
   text-align: left;
 }
-:is(.page-transition:not(:has(.admin-root)), .public-form-dialog) form label:has(input[type="checkbox"]) {
+:is(.page-transition:not(:has(.admin-root)), .public-form-dialog) form label:has(input[type="checkbox"]):not(.enquiry-agreement-checkbox) {
   display: flex;
   align-items: flex-start;
   column-gap: 16px !important;
@@ -5748,10 +5750,11 @@ main section[class*="faq"] [class*="faqLayout"] > div:first-child > a:focus-visi
   text-underline-offset: 2px;
 }
 .enquiry-agreement-checkbox input {
+  align-self: flex-start;
   flex: 0 0 18px;
   width: 18px;
   height: 18px;
-  margin: 2px 0 0;
+  margin: 0;
   accent-color: #174fb5;
 }
 .faq-route-scope [class*="__primaryButton"],

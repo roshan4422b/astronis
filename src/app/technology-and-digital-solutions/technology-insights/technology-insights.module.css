@@ -394,6 +394,7 @@
 .enquiryCopy>a{display:flex;align-items:center;gap:15px;padding-block:12px;color:#fff;font-size: max(var(--font-size-min), 17px);overflow-wrap:anywhere}
 .enquiryCopy>a svg{width:20px;height:20px;flex:none;color:#e5c28a}
 .formPanel{min-width:0;padding:clamp(24px,3vw,42px);border-top:3px solid #d2b17b;border-radius:12px;color:#123465;background:#fff;box-shadow:0 18px 45px #0003}
+.formPanel .eyebrow{color:#864b24}
 .formPanel h3{color:#0b2342;font-size: max(var(--font-size-min), 28px)}
 .formPanel>p{margin:12px 0 25px}
 .formPanel :global([class*="header"]){margin-bottom:5px}
