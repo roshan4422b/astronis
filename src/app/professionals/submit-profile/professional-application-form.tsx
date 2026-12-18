@@ -3,10 +3,10 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import countryTelephoneData from "country-telephone-data";
 import Icon from "@/app/_components/icon";
 import EmailOtpVerification from "@/app/_components/email-otp-verification";
 import { getFormVerification } from "@/lib/form-verification.client";
+import CountryCodeSelector from "@/app/_components/country-code-selector";
 import {
   applicantDeclaration, applicationSteps, backgrounds, categories, countries, engagementOptions, experienceBands,
   hierarchiesFor, indianStates, countrySubdivisionOptions, isSeniorReview, positionsFor, positionDisplayLabel,
@@ -36,7 +36,6 @@ const initialAnswers: Answers = {
 };
 const regulatedBackgrounds = new Set(["PQ-01", "PQ-02", "PQ-03", "PQ-04", "PQ-08", "PQ-09", "PQ-14"]);
 const countriesListId = "professional-application-country-options";
-const countryCallingCodes = countryTelephoneData.allCountries;
 const indianCityOptions = ["Ahmedabad", "Bengaluru", "Bhopal", "Chandigarh", "Chennai", "Delhi", "Gurugram", "Hyderabad", "Jaipur", "Kochi", "Kolkata", "Lucknow", "Mumbai", "New Delhi", "Noida", "Pune", "Surat", "Thiruvananthapuram"];
 const unitedStatesCityOptions = ["Atlanta", "Austin", "Boston", "Chicago", "Dallas", "Denver", "Houston", "Los Angeles", "Miami", "New York", "Philadelphia", "Phoenix", "San Diego", "San Francisco", "Seattle", "Washington"];
 // Fallback suggestions for the Indian city reference list when it cannot be reached.
@@ -548,7 +547,7 @@ export default function ProfessionalApplicationForm({
 
         {step === 0 && <div className={styles.fieldStack}>
           <label className={`${styles.field} ${styles.fieldFull}`}><span>Full name <b>*</b></span><input autoComplete="name" maxLength={120} value={answers.applicantName} placeholder="* Enter your full name" onChange={(event) => update("applicantName", event.target.value)} {...label("applicantName", "Full name is required.")} />{error("applicantName")}</label>
-          <div className={styles.fieldGrid}><label className={styles.field}><span>Email address <b>*</b></span><input type="email" autoComplete="email" maxLength={180} value={answers.email} placeholder="* Enter your email address" onChange={(event) => update("email", event.target.value)} {...label("email", "A valid email is required.")} />{error("email")}</label><label className={styles.field}><span>Phone number <em>Optional</em></span><span className={styles.phoneField}><span className={styles.phoneCodeControl}><select aria-label="Country calling code" value={phoneDialCode} onChange={(event) => setPhoneDialCode(event.target.value)}>{countryCallingCodes.map(({ name, iso2, dialCode }) => <option value={`+${dialCode}`} key={`${iso2}-${dialCode}`}>+{dialCode} - {name}</option>)}</select><span aria-hidden="true">{phoneDialCode}</span></span><input type="tel" autoComplete="tel-national" maxLength={35} value={answers.phone} placeholder="Enter your phone number" onChange={(event) => update("phone", event.target.value)} /></span></label></div>
+          <div className={styles.fieldGrid}><label className={styles.field}><span>Email address <b>*</b></span><input type="email" autoComplete="email" maxLength={180} value={answers.email} placeholder="* Enter your email address" onChange={(event) => update("email", event.target.value)} {...label("email", "A valid email is required.")} />{error("email")}</label><label className={styles.field}><span>Phone number <em>Optional</em></span><span className={styles.phoneField}><span className={styles.phoneCodeControl}><CountryCodeSelector value={phoneDialCode} onChange={setPhoneDialCode} size="large" /></span><input type="tel" autoComplete="tel-national" maxLength={35} value={answers.phone} placeholder="Enter your phone number" onChange={(event) => update("phone", event.target.value)} /></span></label></div>
                     <div className={styles.fieldGridThree}>
             <label className={styles.field}><span>Country <b>*</b></span><select value={answers.contactCountry} onChange={(event) => { update("contactCountry", event.target.value); update("contactState", ""); update("contactCity", ""); update("otherContactCity", ""); }} {...label("contactCountry", "Country is required.")}><option value="">* Select your country</option>{countries.map((country) => <option key={country.code} value={country.label}>{country.label}</option>)}</select>{error("contactCountry")}</label>
             <label className={styles.field}><span>State / Province <b>*</b></span>{countrySubdivisionOptions[answers.contactCountry] ? <select value={answers.contactState} onChange={(event) => { update("contactState", event.target.value); update("contactCity", ""); update("otherContactCity", ""); }} {...label("contactState", "State or province is required.")}><option value="">* Select state / province</option>{countrySubdivisionOptions[answers.contactCountry].map((state) => <option key={state}>{state}</option>)}</select> : <input value={answers.contactState} maxLength={120} onChange={(event) => update("contactState", event.target.value)} placeholder="* Enter state or province" {...label("contactState", "State or province is required.")} />}{error("contactState")}</label>

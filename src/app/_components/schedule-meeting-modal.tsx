@@ -9,6 +9,7 @@ import styles from "./schedule-meeting-modal.module.css";
 import EnquiryAgreementCheckbox, { enquiryAgreementMessage } from "./enquiry-agreement-checkbox";
 import EmailOtpVerification from "./email-otp-verification";
 import { getFormVerification } from "@/lib/form-verification.client";
+import CountryCodeSelector from "./country-code-selector";
 
 type Details = { name: string; phone: string; code: string; email: string; organisation: string; category: string; service: string; team: string; turnover: string };
 type PaymentConfig = { amount: number; currency: string; paymentPageUrl: string | null; configured: boolean; captchaTestMode: boolean };
@@ -194,7 +195,7 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
         <ol className={styles.progress} aria-label="Booking steps">{["Your Details", "Date & Time", "Review & Confirm"].map((label, index) => <li key={label} className={step === index + 1 ? styles.active : step > index + 1 ? styles.complete : ""}><span>{step > index + 1 ? "✓" : index + 1}</span>{label}</li>)}</ol>
         {step === 1 && <div className={styles.formGrid}>
           <label>Full name <b>*</b><input autoComplete="name" value={details.name} onChange={(e) => update("name", e.target.value)} placeholder="Your full name" required /></label>
-          <label>Mobile number <b>*</b><div className={styles.phone}><select aria-label="Country calling code" value={details.code} onChange={(e) => update("code", e.target.value)}><option>+91</option><option>+1</option><option>+44</option><option>+971</option><option>+61</option></select><input type="tel" autoComplete="tel-national" value={details.phone} onChange={(e) => update("phone", e.target.value)} placeholder="Mobile number" required /></div></label>
+          <label>Mobile number <b>*</b><div className={styles.phone}><CountryCodeSelector value={details.code} onChange={(code) => update("code", code)} className={styles.countryCode} /><input type="tel" autoComplete="tel-national" value={details.phone} onChange={(e) => update("phone", e.target.value)} placeholder="Mobile number" required /></div></label>
           <label>Email address <b>*</b><input type="email" autoComplete="email" value={details.email} onChange={(e) => update("email", e.target.value)} placeholder="you@company.com" required /></label>
           <label>Organisation name <b>*</b><input autoComplete="organization" value={details.organisation} onChange={(e) => update("organisation", e.target.value)} placeholder="Company, firm, or business" required /></label>
           <label>
