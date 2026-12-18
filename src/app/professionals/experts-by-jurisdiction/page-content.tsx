@@ -194,7 +194,7 @@ export default function ExpertsByJurisdiction() {
 
     <section className={styles.featuredSection}>
       <div className={styles.wrap}>
-        <div className={styles.sectionHeading}><div><span className={styles.eyebrow}>FEATURED JURISDICTIONS</span><h2>Jurisdictional Expertise in Focus.</h2></div><p>Selected jurisdictions where our professionals actively advise on corporate, regulatory and cross-border matters.</p></div>
+        <div className={styles.sectionHeading}><div><span className={styles.eyebrow}>FEATURED JURISDICTIONS</span><h2>Jurisdictional Expertise in Focus.</h2></div></div>
         <div className={styles.featuredGrid}>{featuredJurisdictions.map(item => <article className={styles.featuredCard} key={item.name}><Link className={styles.featuredImage} href={item.href}><Image src={item.image} alt={item.name} fill sizes="(max-width: 620px) 100vw, 25vw" /></Link><div><h3>{item.name}</h3><p>{item.description}</p><Link href="#professionals" className="card-action-button">{item.link} <Icon name="arrow" /></Link></div></article>)}</div>
       </div>
     </section>

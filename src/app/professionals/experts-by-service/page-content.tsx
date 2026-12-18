@@ -208,14 +208,14 @@ export default function ExpertsByService() {
 
     <section className={styles.serviceSection} id="service-expertise" aria-labelledby="service-heading">
       <div className={styles.wrap}>
-        <div className={styles.sectionHeading}><div><span className={styles.eyebrow}>EXPLORE OUR SERVICE EXPERTISE</span><h2 id="service-heading">Comprehensive Services. Sector-Focused Professionals.</h2></div><p>Discover professionals with expertise across our full range of legal, regulatory and business advisory services.</p></div>
+        <div className={styles.sectionHeading}><div><span className={styles.eyebrow}>EXPLORE OUR SERVICE EXPERTISE</span><h2 id="service-heading">Comprehensive Services. Sector-Focused Professionals.</h2></div></div>
         {visibleServices.length ? <div className={styles.serviceGrid}>{visibleServices.map(card => <Link className={styles.serviceCard} href={card.href} key={card.title}><span className={styles.serviceImage}><Image src={card.image} alt={card.title.replace("\n", " ")} fill sizes="(max-width: 620px) 50vw, 16vw" /></span><span className={styles.serviceTitle}><ServiceCardTitle title={card.title} /><Icon name="arrow" /></span></Link>)}</div> : <p className={styles.noResults} role="status">No matching services.</p>}
       </div>
     </section>
 
     <section className={styles.featuredSection}>
       <div className={styles.wrap}>
-        <div className={styles.sectionHeading}><div><span className={styles.eyebrow}>FEATURED SERVICES</span><h2>Key Service Areas in Focus.</h2></div><p>Strategic service areas where our professionals provide end-to-end advisory, regulatory and transactional support.</p></div>
+        <div className={styles.sectionHeading}><div><span className={styles.eyebrow}>FEATURED SERVICES</span><h2>Key Service Areas in Focus.</h2></div></div>
         <div className={styles.featuredGrid}>{featuredServices.map(card => <article className={styles.featuredCard} key={card.title}><Link className={styles.featuredImage} href="/services"><Image src={card.image} alt={card.title} fill sizes="(max-width: 620px) 100vw, 25vw" /></Link><div><h3>{card.title}</h3><p>{card.description}</p><Link href="/professionals/experts-by-service#professionals" className="card-action-button">{card.link} <Icon name="arrow" /></Link></div></article>)}</div>
       </div>
     </section>
@@ -232,7 +232,7 @@ export default function ExpertsByService() {
 
     <section className={styles.compactSection}>
       <div className={styles.wrap}>
-        <div className={styles.sectionHeading}><div><span className={styles.eyebrow}>SERVICES BY INDUSTRY</span><h2>Industry-Specific Service Expertise.</h2></div><p>Our services are tailored to the regulatory, financial and commercial requirements of diverse industries.</p><Link href="/industries">Explore All Industries <Icon name="arrow" /></Link></div>
+        <div className={styles.sectionHeading}><div><span className={styles.eyebrow}>SERVICES BY INDUSTRY</span><h2>Industry-Specific Service Expertise.</h2></div><Link href="/industries">Explore All Industries <Icon name="arrow" /></Link></div>
         <div className={styles.industryGrid}>{industries.map(([title, image, href]) => <Link className={styles.industryCard} href={href} key={title}><Image src={image} alt={title} fill sizes="(max-width: 600px) 44vw, 12vw" /><span>{title}</span></Link>)}</div>
       </div>
     </section>

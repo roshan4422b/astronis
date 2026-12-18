@@ -1115,7 +1115,7 @@
 
 .enquiryWrap {
   display: grid;
-  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 26px;
   align-items: center;
   padding: 22px 24px;
