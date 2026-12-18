@@ -30,7 +30,7 @@ const quickLinks = [
   ["trophy", "Our Achievements", "Milestones that inspire us", "/about/our-story#milestones-title"],
   ["people", "Join Our Team", "Build a rewarding career", "/about/careers"],
   ["file", "Latest Insights", "News, updates and thought leadership", "/insights"],
-  ["message", "Get in Touch", "Start a conversation with our team", "https://www.astronisglobal.com/schedule-meeting"],
+  ["message", "Schedule a Meeting", "Start a conversation with our team", "https://www.astronisglobal.com/schedule-meeting"],
 ] as const;
 
 export default function AboutMenu({ id, onNavigate }: { id: string; onNavigate: () => void }) {
