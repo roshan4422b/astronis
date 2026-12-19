@@ -157,6 +157,7 @@ globalThis.fetch = async (input, init = {}) => {
 
 const {
   emailOtpFailureResponse,
+  emailOtpFailureCode,
   EmailOtpFailure,
   logEmailOtpFailure,
   consumeEmailVerification,
@@ -180,6 +181,45 @@ const {
   isTestimonialMediaPath,
 } = await import("../src/lib/testimonial-media.ts");
 const { getCountryDisplayName } = await import("../src/lib/country-display-name.ts");
+
+test("reports missing OTP service environment names at Node server startup", async () => {
+  const variableNames = [
+    "NEXT_RUNTIME",
+    "NODE_ENV",
+    "VERCEL_ENV",
+    "NEXT_PUBLIC_TURNSTILE_SITE_KEY",
+    "TURNSTILE_SECRET_KEY",
+    "UPSTASH_REDIS_REST_URL",
+    "UPSTASH_REDIS_REST_TOKEN",
+    "EMAIL_OTP_SECRET",
+    "MAILTRAP_API_KEY",
+    "MAILTRAP_FROM_EMAIL",
+  ];
+  const saved = new Map(variableNames.map((name) => [name, process.env[name]]));
+  const originalError = console.error;
+  const output = [];
+  for (const name of variableNames) delete process.env[name];
+  process.env.NEXT_RUNTIME = "nodejs";
+  process.env.NODE_ENV = "production";
+  process.env.VERCEL_ENV = "production";
+  console.error = (...args) => output.push(args);
+  try {
+    const { register } = await import("../src/instrumentation.ts");
+    register();
+    const diagnostics = JSON.stringify(output);
+    for (const name of variableNames.slice(3)) {
+      assert.match(diagnostics, new RegExp(`missing_env:${name}`));
+    }
+    assert.doesNotMatch(diagnostics, /secret-value|api-token/);
+  } finally {
+    console.error = originalError;
+    for (const name of variableNames) {
+      const value = saved.get(name);
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  }
+});
 
 test("renders stable English calling-code country names", () => {
   assert.equal(getCountryDisplayName("Falkland Islands (Islas Malvinas)", "fk"), "Falkland Islands");
@@ -638,6 +678,8 @@ test("classifies missing Upstash configuration without attempting a storage requ
         assert.ok(error instanceof EmailOtpFailure);
         assert.equal(error.stage, "configuration");
         assert.match(error.message, /UPSTASH_REDIS_REST_URL/);
+        assert.equal(emailOtpFailureCode(error), "missing_env:UPSTASH_REDIS_REST_URL");
+        assert.equal(emailOtpFailureResponse(error).code, "missing_env:UPSTASH_REDIS_REST_URL");
         assert.equal(emailOtpFailureResponse(error).status, 503);
         assert.match(emailOtpFailureResponse(error).message, /UPSTASH_REDIS_REST_URL/);
         assert.match(emailOtpFailureResponse(error).message, /MAILTRAP_API_KEY/);
@@ -667,6 +709,7 @@ test("reports missing Mailtrap configuration without attempting delivery", async
       (error) => {
         assert.ok(error instanceof EmailOtpFailure);
         assert.equal(error.stage, "configuration");
+        assert.equal(emailOtpFailureCode(error), "missing_env:MAILTRAP_API_KEY");
         assert.match(emailOtpFailureResponse(error).message, /MAILTRAP_API_KEY, MAILTRAP_FROM_EMAIL/);
         return true;
       },
@@ -997,6 +1040,7 @@ test("applies a shared five-request IP limit per public form and identifies fill
   }
   const blocked = await publicFormRateLimit(limitedRequest, "enquiry");
   assert.equal(blocked?.status, 429);
+  assert.equal((await blocked.json()).code, "rate_limited");
   assert.equal(await publicFormRateLimit(
     new Request("https://astronis.test/api/enquiry", {
       headers: { "cf-connecting-ip": "203.0.113.13" },
@@ -1113,6 +1157,8 @@ test("logs useful provider failure diagnostics without exposing email, OTP, or c
     assert.match(serialized, /Unauthorized/);
     assert.doesNotMatch(serialized, /person@example\.com|123456|private-token|test-turnstile-secret/);
     assert.equal(emailOtpFailureResponse(failure).status, 502);
+    assert.equal(emailOtpFailureCode(failure), "email_provider_error");
+    assert.equal(emailOtpFailureResponse(failure).code, "email_provider_error");
     assert.match(emailOtpFailureResponse(failure).message, /email provider/i);
   } finally {
     console.error = originalError;
