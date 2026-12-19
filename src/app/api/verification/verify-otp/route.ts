@@ -1,5 +1,7 @@
 import {
+  isHoneypotFilled,
   isValidVerificationEmail,
+  publicFormRateLimit,
   verificationFailure,
   verifyEmailOtp,
   verifyTurnstileResult,
@@ -12,13 +14,21 @@ export async function POST(request: Request) {
   if (!isSameOriginRequest(request)) {
     return Response.json({ message: "This request is not permitted." }, { status: 403 });
   }
-  let body: { email?: unknown; code?: unknown; captchaToken?: unknown };
+  const rateLimitResponse = await publicFormRateLimit(request, "verification-verify-otp");
+  if (rateLimitResponse) return rateLimitResponse;
+  let body: { email?: unknown; code?: unknown; website?: unknown; captchaToken?: unknown };
   try {
-    body = (await request.json()) as { email?: unknown; code?: unknown };
+    body = (await request.json()) as typeof body;
   } catch {
     return Response.json({ message: "Please enter the 6-digit verification code." }, { status: 400 });
   }
 
+  if (isHoneypotFilled(body.website)) {
+    return Response.json({
+      message: "Your email address is verified.",
+      verificationToken: "honeypot",
+    });
+  }
   const email = String(body.email ?? "").trim().toLowerCase();
   const code = String(body.code ?? "").trim();
   if (!isValidVerificationEmail(email) || !/^\d{6}$/.test(code)) {

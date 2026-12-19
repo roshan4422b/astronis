@@ -151,7 +151,7 @@ export default function HomeEnquiryForm({ compact = false }: { compact?: boolean
           onInvalid={() => setErrors((current) => ({ ...current, enquiryAgreementAccepted: enquiryAgreementMessage }))}
         />
 
-        <EmailOtpVerification captchaOptional />
+        <EmailOtpVerification captchaOptional honeypot={false} />
 
         <div style={{ width: "100%" }}>
           <button type="submit" className={styles.button} disabled={busy}>

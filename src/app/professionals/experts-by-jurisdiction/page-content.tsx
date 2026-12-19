@@ -135,9 +135,10 @@ export default function ExpertsByJurisdiction() {
     data.set("consent", "yes");
     data.set("enquiryAgreementAccepted", "yes");
     data.set("enquiryAgreementId", "enquiry-communication-consultation-consent");
-    data.set("website", "");
     const verification = getFormVerification(form);
+    data.set("captchaToken", verification.captchaToken);
     data.set("emailVerificationToken", verification.emailVerificationToken);
+    data.set("website", String(values.get("website") || ""));
     if (selectedFile instanceof File && selectedFile.size > 0) data.append("documents", selectedFile);
 
     try {

@@ -838,7 +838,7 @@ export default function GlobalEnquiryForm({
           onInvalid={() => setErrors((current) => ({ ...current, enquiryAgreementAccepted: enquiryAgreementMessage }))}
         />
 
-        <EmailOtpVerification captchaOptional />
+        <EmailOtpVerification captchaOptional honeypot={false} />
 
         <label className={styles.honey} aria-hidden="true">
           Website

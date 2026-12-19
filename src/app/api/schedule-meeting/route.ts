@@ -1,5 +1,10 @@
 import { scheduleMeetingCategories } from "@/data/schedule-meeting-options";
-import { consumeFormVerification, verificationFailure } from "@/lib/form-verification.server";
+import {
+  consumeFormVerification,
+  isHoneypotFilled,
+  publicFormRateLimit,
+  verificationFailure,
+} from "@/lib/form-verification.server";
 import { sendMailtrapTransactionalEmail } from "@/lib/form-verification.server";
 import { isSameOriginRequest } from "@/lib/request-origin";
 import { readRequestText } from "@/lib/request-body.server";
@@ -14,6 +19,8 @@ const validIdempotencyKey = (value: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0
 
 export async function POST(request: Request) {
   if (!isSameOriginRequest(request)) return error("Request could not be processed.", 403);
+  const rateLimitResponse = await publicFormRateLimit(request, "schedule-meeting");
+  if (rateLimitResponse) return rateLimitResponse;
   if (Number(request.headers.get("content-length") || 0) > 12_000) return error("Request is too large.", 413);
 
   let raw: Record<string, unknown>;
@@ -27,6 +34,9 @@ export async function POST(request: Request) {
   } catch {
     return error("Please review the form and try again.");
   }
+  if (isHoneypotFilled(raw.website)) {
+    return Response.json({ success: true, message: "Your meeting request has been received." });
+  }
 
   const data = parseScheduleMeetingData(raw, scheduleMeetingCategories);
   const idempotencyKey = String(raw.idempotencyKey || "").trim();
@@ -36,22 +46,11 @@ export async function POST(request: Request) {
     return error("Please accept the consultation consent before continuing.");
   }
 
-  const verificationResponse = verificationFailure(
-    await consumeFormVerification(
-      request,
-      data.email,
-      String(raw.captchaToken || "").slice(0, 2048),
-      String(raw.emailVerificationToken || "").slice(0, 128),
-      { allowTestToken: true, allowProxyHostnames: true },
-    ),
-  );
-  if (verificationResponse) return verificationResponse;
-
   const supabase = createSupabaseServiceClient();
   if (!supabase) return error("Meeting storage is not configured. Please try again later.", 503);
 
   const existing = await supabase.from("cms_enquiries")
-    .select("id")
+    .select("data")
     .eq("form_type", "Schedule Meeting")
     .contains("data", { idempotencyKey })
     .maybeSingle();
@@ -59,11 +58,50 @@ export async function POST(request: Request) {
     console.error("[schedule-meeting] Duplicate lookup failed.", { code: existing.error.code || "unknown" });
     return error("We couldn't save your meeting request. Please try again.", 503);
   }
-  if (existing.data) return Response.json({
-    success: true,
-    duplicate: true,
-    message: "Your meeting request has already been received.",
-  });
+  if (existing.data) {
+    const storedData = existing.data.data;
+    const matchesSubmission = storedData && typeof storedData === "object" &&
+      "name" in storedData && storedData.name === data.name &&
+      "email" in storedData && storedData.email === data.email &&
+      "phone" in storedData && storedData.phone === data.phone &&
+      "organisation" in storedData && storedData.organisation === data.organisation &&
+      "requiredCategory" in storedData && storedData.requiredCategory === data.category &&
+      "service" in storedData && storedData.service === data.service &&
+      "team" in storedData && storedData.team === data.team &&
+      "turnover" in storedData && storedData.turnover === data.turnover &&
+      "preferredDate" in storedData && storedData.preferredDate === data.date &&
+      "preferredTime" in storedData && storedData.preferredTime === data.time &&
+      "timezone" in storedData && storedData.timezone === data.timezone &&
+      "meetingMode" in storedData && storedData.meetingMode === data.mode &&
+      "additionalRequirements" in storedData &&
+      storedData.additionalRequirements === data.additionalRequirements;
+    if (!matchesSubmission) return error("This booking reference is already associated with different details.", 409);
+    const meetingReference = storedData && typeof storedData === "object" &&
+        "meetingReference" in storedData && typeof storedData.meetingReference === "string"
+      ? storedData.meetingReference
+      : "";
+    return Response.json({
+      success: true,
+      duplicate: true,
+      meetingReference,
+      message: "Your meeting request has already been received.",
+    });
+  }
+
+  const verificationResponse = verificationFailure(
+    await consumeFormVerification(
+      request,
+      data.email,
+      String(raw.captchaToken || "").slice(0, 2048),
+      String(raw.emailVerificationToken || "").slice(0, 128),
+      {
+        allowTestToken: true,
+        allowProxyHostnames: true,
+        exposeRetryableCaptchaFailure: true,
+      },
+    ),
+  );
+  if (verificationResponse) return verificationResponse;
 
   const meetingReference = `AGM-${crypto.randomUUID().replace(/-/g, "").slice(0, 24).toUpperCase()}`;
   const dayOfWeek = new Intl.DateTimeFormat("en-IN", { weekday: "long", timeZone: "UTC" })

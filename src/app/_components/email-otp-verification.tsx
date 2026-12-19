@@ -25,6 +25,7 @@ export default function EmailOtpVerification({
   resetKey = 0,
   captchaOptional = false,
   captchaDisplayOnly = false,
+  honeypot = true,
   captchaStaticImage = false,
   compact = false,
   captchaMode = "visible",
@@ -44,6 +45,7 @@ export default function EmailOtpVerification({
   resetKey?: number;
   captchaOptional?: boolean;
   captchaDisplayOnly?: boolean;
+  honeypot?: boolean;
   captchaStaticImage?: boolean;
   compact?: boolean;
   captchaMode?: "visible" | "invisible";
@@ -185,6 +187,8 @@ export default function EmailOtpVerification({
       setBusy(true);
       setStatus("");
       setEmail(nextEmail);
+      const website = getVerificationScope(container.current)
+        ?.querySelector<HTMLInputElement>('input[name="website"]')?.value ?? "";
       let result: { message?: string; retryAfter?: number; retryable?: boolean } = {};
       for (let attempt = 0; attempt < 2; attempt += 1) {
         const captcha = captchaTestModeActive
@@ -194,12 +198,12 @@ export default function EmailOtpVerification({
           ? await fetch(new URL(sendOtpEndpoint, window.location.origin), {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ email: nextEmail, captchaToken: captcha }),
+              body: JSON.stringify({ email: nextEmail, captchaToken: captcha, website }),
             })
           : await fetch(new URL("/api/verification/send-enquiry-otp", window.location.origin), {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ email: nextEmail }),
+              body: JSON.stringify({ email: nextEmail, website }),
             });
         result = await response.json() as typeof result;
         if (!response.ok && result.retryable && attempt === 0) continue;
@@ -234,6 +238,8 @@ export default function EmailOtpVerification({
     setBusy(true);
     setStatus("");
     try {
+      const website = getVerificationScope(container.current)
+        ?.querySelector<HTMLInputElement>('input[name="website"]')?.value ?? "";
       let result: { message?: string; verificationToken?: string; retryable?: boolean } = {};
       for (let attempt = 0; attempt < 2; attempt += 1) {
         const captcha = captchaTestModeActive
@@ -243,12 +249,12 @@ export default function EmailOtpVerification({
           ? await fetch(new URL(verifyOtpEndpoint, window.location.origin), {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ email, code, captchaToken: captcha }),
+              body: JSON.stringify({ email, code, captchaToken: captcha, website }),
             })
           : await fetch(new URL("/api/verification/verify-otp", window.location.origin), {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ email, code }),
+              body: JSON.stringify({ email, code, website }),
             });
         result = await response.json() as typeof result;
         if (!response.ok && result.retryable && attempt === 0) continue;
@@ -380,6 +386,7 @@ export default function EmailOtpVerification({
         )}
       </div>
       {verificationToken ? <span className={styles.verifiedTick} role="status" aria-label="Email verified"><Icon name="check" /></span> : status && <p className={styles.status} role="status" aria-live="polite">{status}</p>}
+      {honeypot && <input className={styles.honeypot} type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" />}
       {!captchaDisplayOnly && <input type="hidden" name="captchaToken" value={activeCaptchaToken} readOnly />}
       <input type="hidden" name="emailVerificationToken" value={verificationToken} readOnly />
     </section>

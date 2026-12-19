@@ -1,14 +1,16 @@
 import { Resend } from "resend";
-import { consumeEmailVerification, verificationFailure } from "@/lib/form-verification.server";
+import {
+  consumeEmailVerification,
+  isHoneypotFilled,
+  publicFormRateLimit,
+  verificationFailure,
+} from "@/lib/form-verification.server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
 
 const FAILURE_MESSAGE = "We couldn't submit your enquiry. Please try again.";
 const SUCCESS_MESSAGE = "Your enquiry has been submitted successfully.";
-const RATE_LIMIT = 5;
-const RATE_WINDOW_MS = 10 * 60 * 1000;
-const requestsByIp = new Map<string, { count: number; resetAt: number }>();
 const allowedFormTypes = new Set(["home", "industry", "service", "technology"]);
 const fieldNames = [
   "name", "email", "company", "phone", "designation", "service", "industry",
@@ -70,24 +72,6 @@ const subjectFor = (fields: EnquiryFields) => {
 const rejectWithMessage = (message: string, status = 400) =>
   Response.json({ success: false, message }, { status });
 
-function isRateLimited(ip: string, now: number) {
-  const current = requestsByIp.get(ip);
-  if (current && current.resetAt > now && current.count >= RATE_LIMIT) return true;
-
-  requestsByIp.set(
-    ip,
-    current && current.resetAt > now
-      ? { ...current, count: current.count + 1 }
-      : { count: 1, resetAt: now + RATE_WINDOW_MS },
-  );
-  if (requestsByIp.size > 5000) {
-    for (const [key, entry] of requestsByIp) {
-      if (entry.resetAt <= now) requestsByIp.delete(key);
-    }
-  }
-  return false;
-}
-
 export async function POST(request: Request) {
   const origin = request.headers.get("origin");
   if (origin && origin !== new URL(request.url).origin)
@@ -110,16 +94,12 @@ export async function POST(request: Request) {
   fields.careerAgreementAccepted = normalizeConsent(raw.careerAgreementAccepted);
   fields.enquiryAgreementAccepted = normalizeConsent(raw.enquiryAgreementAccepted);
 
-  if (fields.website) {
+  if (isHoneypotFilled(fields.website)) {
     return Response.json({ success: true, message: SUCCESS_MESSAGE });
   }
 
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim()
-    || request.headers.get("x-real-ip")?.trim()
-    || "unknown";
-  if (isRateLimited(ip, Date.now())) {
-    return rejectWithMessage("Too many enquiries. Please try again later.", 429);
-  }
+  const rateLimitResponse = await publicFormRateLimit(request, "enquiry");
+  if (rateLimitResponse) return rateLimitResponse;
 
   if (!allowedFormTypes.has(fields.formType)) {
     const message = "Unsupported enquiry type.";
