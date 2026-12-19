@@ -420,7 +420,8 @@ export default function CaseStudiesPage() {
                     className={styles.readLink}
                     href={`/success-stories/${study.slug}`}
                   >
-                    Read Full Story <Icon name="arrow" />
+                    <span>Read Full Story</span>
+                    <Icon name="arrow" />
                   </Link>
                 </div>
               </article>
@@ -466,27 +467,21 @@ export default function CaseStudiesPage() {
           <div className={styles.storyGrid}>
             {[
               {
-                category: "START-UP & TECHNOLOGY",
                 title: "From Idea to Funded Enterprise",
                 description:
                   "“Astronis Global provided end-to-end legal and regulatory support for our start-up. Their practical guidance and responsiveness helped us raise funds and scale confidently.”",
-                author: "Founder, Technology Start-up",
                 image: "/Startups & Emerging Businesses .png",
               },
               {
-                category: "REAL ESTATE & RERA",
                 title: "Resolution of Project Delays",
                 description:
                   "“The team’s in-depth knowledge of RERA and real estate laws helped us resolve a complex project delay issue and protect our investment.”",
-                author: "Real Estate Developer",
                 image: "/Real Estate & Construction .png",
               },
               {
-                category: "BANKING & FINANCIAL SERVICES",
                 title: "Regulatory Clarity for New Product",
                 description:
                   "“Astronis Global helped us navigate RBI regulations for a new financial product with clear, actionable advice and timely support.”",
-                author: "NBFC, Financial Services",
                 image: "/Banking & Financial Services .png",
               },
             ].map((story) => (
@@ -495,10 +490,8 @@ export default function CaseStudiesPage() {
                   <AssetImage src={story.image} alt="" fill sizes="(max-width: 700px) 100vw, 33vw" />
                 </span>
                 <div className={styles.storyCopy}>
-                  <span className={styles.badge}>{story.category}</span>
                   <h3>{story.title}</h3>
                   <p>{story.description}</p>
-                  <strong>– {story.author}</strong>
                 </div>
               </article>
             ))}
