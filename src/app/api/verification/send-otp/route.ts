@@ -1,11 +1,16 @@
 import {
+  emailOtpFailureCode,
+  emailOtpFailureResponse,
   issueHumanVerificationToken,
   isHoneypotFilled,
   isValidVerificationEmail,
+  logEmailOtpFailure,
+  logVerificationFailure,
   publicFormRateLimit,
   sendEmailOtp,
   turnstileFailureResponse,
   verifyTurnstileResult,
+  verificationErrorResponse,
 } from "@/lib/form-verification.server";
 import { isSameOriginRequest } from "@/lib/request-origin";
 
@@ -13,7 +18,7 @@ export const runtime = "nodejs";
 
 export async function POST(request: Request) {
   if (!isSameOriginRequest(request)) {
-    return Response.json({ message: "This request is not permitted." }, { status: 403 });
+    return verificationErrorResponse(request, "request_not_permitted", "This request is not permitted.", 403);
   }
   const rateLimitResponse = await publicFormRateLimit(request, "verification-send-otp");
   if (rateLimitResponse) return rateLimitResponse;
@@ -21,7 +26,7 @@ export async function POST(request: Request) {
   try {
     body = (await request.json()) as typeof body;
   } catch {
-    return Response.json({ message: "Please enter a valid email address." }, { status: 400 });
+    return verificationErrorResponse(request, "invalid_request", "Please enter a valid email address.");
   }
 
   if (isHoneypotFilled(body.website)) {
@@ -33,7 +38,7 @@ export async function POST(request: Request) {
   }
   const email = String(body.email ?? "").trim().toLowerCase();
   if (!isValidVerificationEmail(email)) {
-    return Response.json({ message: "Please enter a valid email address." }, { status: 400 });
+    return verificationErrorResponse(request, "invalid_email", "Please enter a valid email address.");
   }
 
   const captchaResult = await verifyTurnstileResult(
@@ -42,14 +47,18 @@ export async function POST(request: Request) {
     { allowTestToken: true, allowProxyHostnames: true },
   );
   const captchaFailure = turnstileFailureResponse(captchaResult);
-  if (captchaFailure) return captchaFailure;
+  if (captchaFailure) {
+    if (!captchaResult.valid) logVerificationFailure(request, captchaResult.code);
+    return captchaFailure;
+  }
 
   try {
     const humanVerificationToken = issueHumanVerificationToken(request, email);
     const result = await sendEmailOtp(email);
     if (!result.ok) {
+      logVerificationFailure(request, "rate_limited");
       return Response.json(
-        { message: "Please wait before requesting another code.", retryAfter: result.retryAfter },
+        { code: "rate_limited", message: "Please wait before requesting another code.", retryAfter: result.retryAfter },
         { status: 429 },
       );
     }
@@ -58,11 +67,11 @@ export async function POST(request: Request) {
       retryAfter: result.retryAfter,
       humanVerificationToken,
     });
-  } catch {
-    console.error("Email OTP delivery failed.");
-    return Response.json(
-      { message: "We could not send your verification code. Please try again later." },
-      { status: 502 },
-    );
+  } catch (error) {
+    logEmailOtpFailure(error);
+    const failure = emailOtpFailureResponse(error);
+    const code = emailOtpFailureCode(error);
+    logVerificationFailure(request, code);
+    return Response.json({ code, message: failure.message }, { status: failure.status });
   }
 }

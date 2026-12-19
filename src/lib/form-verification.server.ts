@@ -43,6 +43,7 @@ type EmailOtpFailureStage = "configuration" | "storage" | "provider";
 function allowAfterTurnstileOutage(request: Request, details: { reason: string; status?: number }) {
   console.error("[turnstile] Provider unavailable after retry; continuing with remaining form protections.", {
     route: new URL(request.url).pathname,
+    code: "captcha_provider_unavailable",
     ...details,
   });
   return { valid: true } as const;
@@ -98,10 +99,42 @@ function getFailureStatus(error: unknown) {
   return typeof status === "number" ? status : undefined;
 }
 
+export function emailOtpFailureCode(error: unknown) {
+  if (error instanceof EmailOtpFailure) {
+    if (error.stage === "configuration") {
+      const missingVariable = error.message.match(/Required server configuration is missing:\s*([A-Z][A-Z0-9_]*)/)?.[1];
+      return missingVariable ? `missing_env:${missingVariable}` : "db_error";
+    }
+    return error.stage === "provider" ? "email_provider_error" : "db_error";
+  }
+  return "db_error";
+}
+
+export function logVerificationFailure(request: Request, code: string) {
+  console.error("[verification] request failed.", {
+    route: new URL(request.url).pathname,
+    code,
+  });
+}
+
+export function verificationErrorResponse(
+  request: Request,
+  code: string,
+  message: string,
+  status = 400,
+) {
+  logVerificationFailure(request, code);
+  return Response.json(
+    { success: false, code, message },
+    { status, headers: { "Cache-Control": "no-store" } },
+  );
+}
+
 export function logEmailOtpFailure(error: unknown) {
   const details = error instanceof EmailOtpFailure
     ? error
     : new EmailOtpFailure("storage", "Unexpected OTP service failure.", { cause: error });
+  const code = emailOtpFailureCode(details);
   const causes: Array<{ name: string; reason: string; providerStatus?: number }> = [];
   const collectCauses = (cause: unknown, depth = 0) => {
     if (cause === undefined || cause === null || depth >= 4 || causes.length >= 6) return;
@@ -130,6 +163,7 @@ export function logEmailOtpFailure(error: unknown) {
   };
   collectCauses(details.cause);
   console.error("Email OTP request failed:", {
+    code,
     stage: details.stage,
     error: redactEmailOtpDiagnostic(details.message),
     causes,
@@ -144,6 +178,7 @@ export function emailOtpFailureResponse(error: unknown) {
         : "";
       return {
         status: 503,
+        code: emailOtpFailureCode(error),
         message: [
           "Email verification is not configured.",
           missingConfiguration ? `Missing server configuration: ${missingConfiguration}` : "",
@@ -154,16 +189,19 @@ export function emailOtpFailureResponse(error: unknown) {
     if (error.stage === "storage") {
       return {
         status: 503,
+        code: emailOtpFailureCode(error),
         message: "Email verification is temporarily unavailable. Please try again later.",
       };
     }
     return {
       status: 502,
+      code: emailOtpFailureCode(error),
       message: "We couldn't deliver the code through our email provider. Please try again later.",
     };
   }
   return {
     status: 503,
+    code: emailOtpFailureCode(error),
     message: "Email verification is temporarily unavailable. Please try again later.",
   };
 }
@@ -244,17 +282,20 @@ export async function publicFormRateLimit(request: Request, scope: string) {
       "600",
     ]);
     if (count <= 5) return null;
+    console.warn("[public-form-rate-limit] request rejected.", { scope, code: "rate_limited" });
     return Response.json(
-      { success: false, message: "Too many requests. Please try again later.", retryAfter: 600 },
+      { success: false, code: "rate_limited", message: "Too many requests. Please try again later.", retryAfter: 600 },
       { status: 429, headers: { "Cache-Control": "no-store" } },
     );
   } catch (error) {
+    const code = emailOtpFailureCode(error);
     console.error("[public-form-rate-limit] Shared rate-limit storage failed.", {
       scope,
+      code,
       error: error instanceof Error ? error.name : "UnknownError",
     });
     return Response.json(
-      { success: false, message: "This service is temporarily unavailable. Please try again later." },
+      { success: false, code, message: "This service is temporarily unavailable. Please try again later." },
       { status: 503, headers: { "Cache-Control": "no-store" } },
     );
   }
@@ -290,7 +331,10 @@ function normalizeEmail(email: string) {
 function getHumanProofSecret() {
   const secret = process.env.EMAIL_OTP_SECRET?.trim();
   if (!secret || secret.length < 32) {
-    throw new EmailOtpFailure("configuration", "Email verification signing is not configured.");
+    throw new EmailOtpFailure(
+      "configuration",
+      "Required server configuration is missing: EMAIL_OTP_SECRET (at least 32 characters).",
+    );
   }
   return secret;
 }
@@ -477,7 +521,11 @@ export async function verifyTurnstileResult(
     token === TURNSTILE_TEST_TOKEN;
   const secret = (usingTestToken ? TURNSTILE_TEST_SECRET : process.env.TURNSTILE_SECRET_KEY)?.trim();
   if (!secret) {
-    console.error("Cloudflare Turnstile verification unavailable: TURNSTILE_SECRET_KEY is missing.");
+    console.error("[turnstile] Verification unavailable.", {
+      route: new URL(request.url).pathname,
+      code: "captcha_invalid_secret",
+      missingEnvironmentVariable: "TURNSTILE_SECRET_KEY",
+    });
     return { valid: false, retryable: false, code: "captcha_invalid_secret", status: 503 };
   }
   const responseToken = token.trim();
@@ -485,6 +533,7 @@ export async function verifyTurnstileResult(
     const missing = !responseToken;
     console.warn("[turnstile] Verification rejected.", {
       route: new URL(request.url).pathname,
+      code: missing ? "captcha_missing_token" : "captcha_invalid_token",
       errorCodes: [missing ? "missing-input-response" : "invalid-input-response"],
       hostname: null,
       reason: missing ? "missing-token" : "invalid-token-length",
@@ -528,6 +577,7 @@ export async function verifyTurnstileResult(
     }
     console.error("Cloudflare Turnstile verification request failed.", {
       route: new URL(request.url).pathname,
+      code: "captcha_provider_unavailable",
       status: response?.status ?? null,
     });
     return {
@@ -551,6 +601,7 @@ export async function verifyTurnstileResult(
   } catch (error) {
     console.error("[turnstile] Verification response was not valid JSON.", {
       route: new URL(request.url).pathname,
+      code: "captcha_provider_unavailable",
       error: error instanceof Error ? error.name : "UnknownError",
     });
     return { valid: false, retryable: false, code: "captcha_provider_unavailable", status: 503 };
@@ -603,6 +654,7 @@ export async function verifyTurnstileResult(
     const retryable = code === "captcha_missing_token" || code === "captcha_timeout_or_duplicate";
     console.warn("[turnstile] Verification rejected.", {
       route: new URL(request.url).pathname,
+      code,
       errorCodes,
       hostname: hostname || null,
       expectedHostnames: [...hostnames],
@@ -758,7 +810,12 @@ export async function consumeEmailVerification(
   verificationToken: string,
 ): Promise<VerificationResult> {
   if (!verificationToken || verificationToken.length > 128) {
-    return { ok: false, status: 400, message: "Please verify your email address before submitting." };
+    return {
+      ok: false,
+      status: 400,
+      message: "Please verify your email address before submitting.",
+      code: "email_verification_required",
+    };
   }
 
   try {
@@ -770,10 +827,21 @@ export async function consumeEmailVerification(
       normalizeEmail(emailValue),
     ]);
     if (consumed !== 1) {
-      return { ok: false, status: 400, message: "Please verify this email address before submitting." };
+      return {
+        ok: false,
+        status: 400,
+        message: "Please verify this email address before submitting.",
+        code: "email_verification_invalid",
+      };
     }
-  } catch {
-    return { ok: false, status: 503, message: "Email verification is temporarily unavailable. Please try again." };
+  } catch (error) {
+    const code = emailOtpFailureCode(error);
+    return {
+      ok: false,
+      status: 503,
+      message: "Email verification is temporarily unavailable. Please try again.",
+      code,
+    };
   }
   return { ok: true };
 }
