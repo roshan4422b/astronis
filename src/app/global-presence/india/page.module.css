@@ -566,7 +566,7 @@
 }
 .marketSections.wideStack article h3 { font-size: max(var(--font-size-min), 17px); }
 .marketSections.wideStack article ul { gap: 7px; font-size: max(var(--font-size-min), 14px); }
-.marketSections.wideStack .industryHeading h2 { max-width: 780px; }
+.marketSections.wideStack .industryHeading h2 { max-width: 780px; transform: translateY(-14px); }
 .marketSections.wideStack .industryHeading .textLink { margin-top: 0; font-size: max(var(--font-size-min), 13px); }
 .marketSections.wideStack .industries > div:nth-child(2) { gap: 18px; }
 .marketSections.wideStack .industryImage { min-height: 150px; aspect-ratio: 1.45; margin-bottom: 9px; }
@@ -692,6 +692,7 @@
   .marketSections.wideStack .corridorHeading { align-items: flex-start; flex-direction: column; gap: 8px; }
   .marketSections.wideStack .corridorHeading > .textLink { align-self: flex-end; margin-bottom: 0; }
   .marketSections.wideStack .industryHeading { align-items: flex-start; flex-direction: column; gap: 8px; }
+  .marketSections.wideStack .industryHeading h2 { transform: none; }
   .marketSections.wideStack .industryHeading > .textLink { align-self: flex-end; margin-bottom: 0; }
   .discovery.wideStack { padding-block: 27px; }
   .discovery.wideStack > .container { gap: 26px; }

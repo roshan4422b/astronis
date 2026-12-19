@@ -42,9 +42,6 @@
 .stepIcon svg { width: 28px; height: 28px; }
 .steps h3 { font-size: max(var(--font-size-min), 15px); font-weight: 600; text-align: center; margin-bottom: 11px; }
 .steps p { font-size: max(var(--font-size-min), 12px); line-height: 1.7; text-align: center; }
-.stepConnector { position: absolute; top: 89px; right: -17px; z-index: 1; display: grid; place-items: center; background: #f0f7fd; color: #0071ce; border-radius: 50%; width: 19px; height: 19px; }
-.stepConnector svg { width: 15px; height: 15px; }
-.steps li:last-child .stepConnector { display: none; }
 .steps li:last-child { background: radial-gradient(ellipse at 100% 0, #285f95, transparent 70%), #092b50; border-color: #315c82; color: #fff; }
 .steps li:last-child p { color: #d2e5f7; }
 .steps li:last-child .stepNumber { color: #99d6ff; }
@@ -85,7 +82,6 @@
   .philosophy { grid-template-columns: 1fr; }
   .intro { max-width: 650px; }
   .steps { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .steps li:nth-child(4) .stepConnector { display: none; }
   .difference { grid-template-columns: 1fr 1fr; }
   .differenceList { grid-column: 1 / -1; grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .differenceList li { flex-direction: column; }
@@ -102,7 +98,6 @@
   .philosophyGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .processHeading { flex-direction: column; align-items: flex-start; gap: 20px; }
   .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .steps li:nth-child(even) .stepConnector { display: none; }
   .steps li:last-child { grid-column: 1 / -1; }
   .steps li:last-child p { max-width: 360px; margin-inline: auto; }
   .difference { grid-template-columns: 1fr; }
@@ -113,7 +108,7 @@
   .processFoot { font-size: max(var(--font-size-min), 14px); gap: 12px; }
   .actions { flex-wrap: wrap; gap: 12px; }
 }
-@media (max-width: 360px) { .steps { grid-template-columns: 1fr; } .stepConnector { display: none; } }
+@media (max-width: 360px) { .steps { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) {
   .page *, .page *::before, .page *::after { transition: none !important; }
   .philosophyGrid article:hover, .steps li:hover, .differenceList li:hover, .outcomes li:hover, .action:hover svg { transform: none; }

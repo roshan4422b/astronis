@@ -21,6 +21,8 @@
 :global(#main-content .global-presence-route-scope) .page .stepNumber,
 :global(#main-content .global-presence-route-scope) .page .cta :is(.eyebrow, h2, p),
 :global(#main-content .global-presence-route-scope) .right :global([class*="__actions"]) :global([class*="__button"]),
-:global(#main-content .global-presence-route-scope) .right :global([class*="__actions"]) :global([class*="__button"]) svg {
+:global(#main-content .global-presence-route-scope) .right :global([class*="__actions"]) :global([class*="__button"]) svg,
+:global(#main-content .global-presence-route-scope) .right :global([class*="actions"]) > :global([class*="button"]),
+:global(#main-content .global-presence-route-scope) .right :global([class*="actions"]) > :global([class*="button"]) svg {
   color: #fff !important;
 }
