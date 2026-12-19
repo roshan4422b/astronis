@@ -2,6 +2,7 @@ const GENERIC_VERIFICATION_ERROR = "Something went wrong, please try again in a 
 const RETRYABLE_CAPTCHA_CODES = new Set([
   "captcha_timeout_or_duplicate",
 ]);
+const REFRESHABLE_CAPTCHA_CODES = new Set(["captcha_missing_token"]);
 const REFRESHABLE_HUMAN_PROOF_CODES = new Set(["human_proof_expired"]);
 
 type CaptchaRequestDetail = {
@@ -37,15 +38,6 @@ export async function requestFormCaptchaToken(form: HTMLElement, fresh = false) 
   });
 }
 
-async function requestFormCaptchaTokenForSubmission(form: HTMLElement) {
-  try {
-    return await requestFormCaptchaToken(form);
-  } catch (error) {
-    if (error instanceof Error && error.message === GENERIC_VERIFICATION_ERROR) return "";
-    throw error;
-  }
-}
-
 export async function getFormVerification(form: HTMLElement, captchaTokenOverride?: string) {
   const emailVerificationToken =
     form.querySelector<HTMLInputElement>('input[name="emailVerificationToken"]')?.value ?? "";
@@ -55,11 +47,9 @@ export async function getFormVerification(form: HTMLElement, captchaTokenOverrid
     throw new Error("Verify your email address before submitting this form.");
   }
 
-  let captchaToken = captchaTokenOverride
-    ?? form.querySelector<HTMLInputElement>('input[name="captchaToken"]')?.value
-    ?? "";
+  let captchaToken = captchaTokenOverride ?? "";
   if (!humanVerificationToken && !captchaToken) {
-    captchaToken = await requestFormCaptchaTokenForSubmission(form);
+    captchaToken = await requestFormCaptchaToken(form, true);
     const input = form.querySelector<HTMLInputElement>('input[name="captchaToken"]');
     if (input) input.value = captchaToken;
   }
@@ -91,10 +81,10 @@ function updateRequestBody(body: BodyInit | null | undefined, captchaToken: stri
         return JSON.stringify({ ...parsed, captchaToken, humanVerificationToken });
       }
     } catch {
-      return body;
+      throw new Error(GENERIC_VERIFICATION_ERROR);
     }
   }
-  return body;
+  throw new Error(GENERIC_VERIFICATION_ERROR);
 }
 
 export async function refreshFormHumanProof(form: HTMLElement) {
@@ -130,7 +120,20 @@ export async function fetchWithCaptchaRetry(
   input: RequestInfo | URL,
   init: RequestInit,
 ) {
-  const firstResponse = await fetch(input, init);
+  const scope = verificationScope(form);
+  const humanVerificationToken =
+    scope.querySelector<HTMLInputElement>('input[name="humanVerificationToken"]')?.value ?? "";
+  let requestInit = init;
+  if (!humanVerificationToken) {
+    const captchaToken = await requestFormCaptchaToken(scope, true);
+    const captchaInput = scope.querySelector<HTMLInputElement>('input[name="captchaToken"]');
+    if (captchaInput) captchaInput.value = captchaToken;
+    requestInit = {
+      ...init,
+      body: updateRequestBody(init.body, captchaToken, humanVerificationToken),
+    };
+  }
+  const firstResponse = await fetch(input, requestInit);
   let failure: { code?: string } | null = null;
   try {
     failure = await firstResponse.clone().json() as { code?: string };
@@ -139,16 +142,17 @@ export async function fetchWithCaptchaRetry(
   }
   if (
     !failure.code ||
-    (!RETRYABLE_CAPTCHA_CODES.has(failure.code) && !REFRESHABLE_HUMAN_PROOF_CODES.has(failure.code))
+    (!RETRYABLE_CAPTCHA_CODES.has(failure.code) &&
+      !REFRESHABLE_CAPTCHA_CODES.has(failure.code) &&
+      !REFRESHABLE_HUMAN_PROOF_CODES.has(failure.code))
   ) return firstResponse;
 
   try {
-    const scope = verificationScope(form);
     const refreshed = await refreshFormHumanProof(scope);
     if (!refreshed) return firstResponse;
     return fetch(input, {
-      ...init,
-      body: updateRequestBody(init.body, refreshed.captchaToken, refreshed.humanVerificationToken),
+      ...requestInit,
+      body: updateRequestBody(requestInit.body, refreshed.captchaToken, refreshed.humanVerificationToken),
     });
   } catch {
     return firstResponse;
