@@ -3,10 +3,10 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import countryTelephoneData from "country-telephone-data";
 import Icon from "@/app/_components/icon";
 import EmailOtpVerification from "@/app/_components/email-otp-verification";
-import { getFormVerification } from "@/lib/form-verification.client";
+import { fetchWithCaptchaRetry, getEmailVerification } from "@/lib/form-verification.client";
+import CountryCodeSelector from "@/app/_components/country-code-selector";
 import {
   applicantDeclaration, applicationSteps, backgrounds, categories, countries, engagementOptions, experienceBands,
   hierarchiesFor, indianStates, countrySubdivisionOptions, isSeniorReview, positionsFor, positionDisplayLabel,
@@ -36,7 +36,6 @@ const initialAnswers: Answers = {
 };
 const regulatedBackgrounds = new Set(["PQ-01", "PQ-02", "PQ-03", "PQ-04", "PQ-08", "PQ-09", "PQ-14"]);
 const countriesListId = "professional-application-country-options";
-const countryCallingCodes = countryTelephoneData.allCountries;
 const indianCityOptions = ["Ahmedabad", "Bengaluru", "Bhopal", "Chandigarh", "Chennai", "Delhi", "Gurugram", "Hyderabad", "Jaipur", "Kochi", "Kolkata", "Lucknow", "Mumbai", "New Delhi", "Noida", "Pune", "Surat", "Thiruvananthapuram"];
 const unitedStatesCityOptions = ["Atlanta", "Austin", "Boston", "Chicago", "Dallas", "Denver", "Houston", "Los Angeles", "Miami", "New York", "Philadelphia", "Phoenix", "San Diego", "San Francisco", "Seattle", "Washington"];
 // Fallback suggestions for the Indian city reference list when it cannot be reached.
@@ -45,7 +44,7 @@ const contactCitiesByCountry: Record<string, string[]> = { India: indianCityOpti
 
 function getCountry(code: string) { return countries.find((country) => country.code === code); }
 function getOption(options: { code: string; label: string }[], code: string) { return options.find((option) => option.code === code); }
-function listLabel(options: { code: string; label: string }[], codes: string[]) { return codes.map((code) => getOption(options, code)?.label).filter(Boolean).join(", ") || "Ã¢â‚¬â€"; }
+function listLabel(options: { code: string; label: string }[], codes: string[]) { return codes.map((code) => getOption(options, code)?.label).filter(Boolean).join(", ") || "—"; }
 function text(value: string) { return value.trim(); }
 function emailIsValid(value: string) { return /^\S+@\S+\.\S+$/.test(value); }
 function experienceBandForYears(value: string) {
@@ -88,8 +87,10 @@ export default function ProfessionalApplicationForm({
   const [fileError, setFileError] = useState("");
   const [website, setWebsite] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const submissionInFlight = useRef(false);
   const [emailVerified, setEmailVerified] = useState(false);
   const [status, setStatus] = useState("");
+  const [captchaTestMode, setCaptchaTestMode] = useState<boolean>();
   const [successReference, setSuccessReference] = useState("");
   const [preferredCountryInput, setPreferredCountryInput] = useState("");
   const [marketCountryInput, setMarketCountryInput] = useState("");
@@ -121,6 +122,23 @@ export default function ProfessionalApplicationForm({
     : contactCitiesByCountry[answers.contactCountry];
   const contactCityNeedsState = answers.contactCountry === "India" && !answers.contactState;
   const contactCityValue = answers.contactCity === "__other__" ? answers.otherContactCity : answers.contactCity;
+  useEffect(() => {
+    let active = true;
+    void fetch("/api/professional-application/captcha-config", { cache: "no-store" })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("CAPTCHA configuration is unavailable.");
+        const result = await response.json() as { testMode?: unknown };
+        if (typeof result.testMode !== "boolean") throw new Error("CAPTCHA configuration is invalid.");
+        if (active) setCaptchaTestMode(result.testMode);
+      })
+      .catch(() => {
+        if (active) {
+          setCaptchaTestMode(false);
+        }
+      });
+    return () => { active = false; };
+  }, []);
+
   useEffect(() => {
     if (answers.contactCountry !== "India" || Object.keys(indiaCitiesByState).length > 0) return;
 
@@ -406,6 +424,7 @@ export default function ProfessionalApplicationForm({
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submissionInFlight.current) return;
     const form = event.currentTarget;
     const nextErrors = validateAll();
     setErrors(nextErrors);
@@ -453,22 +472,17 @@ export default function ProfessionalApplicationForm({
 
     const data = new FormData();
     data.set("application", JSON.stringify(application));
-    data.set("website", website);
+    data.set("website", form.querySelector<HTMLInputElement>('input[name="website"]')?.value || "");
     data.set("cv", file);
     if (profilePhoto) data.set("profilePhoto", profilePhoto);
-    let verification;
-    try {
-      verification = getFormVerification(form);
-    } catch (error) {
-      setStatus(error instanceof Error ? error.message : "Verify your email address before submitting.");
-      return;
-    }
-    data.set("captchaToken", verification.captchaToken);
-    data.set("emailVerificationToken", verification.emailVerificationToken);
+    submissionInFlight.current = true;
     setSubmitting(true); setStatus("");
     try {
-      const response = await fetch("/api/professional-application", { method: "POST", body: data });
-      const result = await response.json() as { message?: string; applicationReference?: string; retryable?: boolean };
+      const verification = getEmailVerification(form);
+      data.set("emailVerificationToken", verification.emailVerificationToken);
+      data.set("humanVerificationToken", verification.humanVerificationToken);
+      const response = await fetchWithCaptchaRetry(form, "/api/professional-application", { method: "POST", body: data });
+      const result = await response.json() as { message?: string; applicationReference?: string };
       if (!response.ok) {
         setStatus(result.message || "We couldn't submit your application. Please review it and try again.");
         return;
@@ -497,7 +511,10 @@ export default function ProfessionalApplicationForm({
       setSuccessReference(result.applicationReference || "");
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "We couldn't connect to the application service. Your information is still here; please try again.");
-    } finally { setSubmitting(false); }
+    } finally {
+      submissionInFlight.current = false;
+      setSubmitting(false);
+    }
   }
 
   const selectedHierarchy = hierarchyOptions.find((option) => option.value === answers.hierarchy);
@@ -573,7 +590,7 @@ export default function ProfessionalApplicationForm({
             {countrySubdivisionOptions[preferredCountry?.label || ""] ? <label className={styles.field}>{preferredCountry?.label === "India" ? "State or union territory" : "State or province"} <b>*</b><select value={answers.preferredState} onChange={(event) => update("preferredState", event.target.value)} {...label("preferredState", "Choose a state or province.")}><option value="">* Select state / province</option>{countrySubdivisionOptions[preferredCountry?.label || ""].map((state) => <option key={state}>{state}</option>)}</select>{error("preferredState")}</label> : <label className={styles.field}>State or province {needsSubdivision && <b>*</b>}<input value={answers.preferredState} maxLength={120} onChange={(event) => update("preferredState", event.target.value)} placeholder={needsSubdivision ? "Enter state or province" : "If applicable"} {...label("preferredState", "State or province is required for this country.")} />{error("preferredState")}</label>}
             <label className={styles.field}>City <b>*</b><input autoComplete="address-level2" value={answers.preferredCity} placeholder="* Enter your city" maxLength={120} onChange={(event) => update("preferredCity", event.target.value)} {...label("preferredCity", "City is required.")} />{error("preferredCity")}</label></div>
 
-          <label className={styles.field}>Engagement / Association Type <b>*</b><select value={answers.engagementType} onChange={(event) => update("engagementType", event.target.value)} {...label("engagementType", "Choose an engagement type.")}><option value="">* Choose an engagement type</option>{engagementChoices.map((item) => <option key={item.code} value={item.code}>{item.code} Ã‚Â· {item.label}</option>)}</select>{error("engagementType")}<small>ET-01 through ET-07 are available for all pathways. Intern / Trainee (ET-08) is listed only when recruitment is open. Selection is a preference only and does not assign an employment or network relationship.</small></label>
+          <label className={styles.field}>Engagement / Association Type <b>*</b><select value={answers.engagementType} onChange={(event) => update("engagementType", event.target.value)} {...label("engagementType", "Choose an engagement type.")}><option value="">* Choose an engagement type</option>{engagementChoices.map((item) => <option key={item.code} value={item.code}>{item.code} · {item.label}</option>)}</select>{error("engagementType")}<small>ET-01 through ET-07 are available for all pathways. Intern / Trainee (ET-08) is listed only when recruitment is open. Selection is a preference only and does not assign an employment or network relationship.</small></label>
         </div>}
 
         {step === 3 && <div className={styles.fieldStack}>
@@ -584,9 +601,9 @@ export default function ProfessionalApplicationForm({
 
         {step === 4 && <div className={styles.fieldStack}>
           <div className={styles.reviewHeading}><p>Review your application and edit any step before submitting.</p><span>{Boolean(selectedPosition && isSeniorReview(selectedPosition)) ? "Senior manual review flag: Yes" : "Senior manual review flag: No"}</span></div>
-          <section className={styles.reviewGroup}><div><h3>Contact, background &amp; credentials</h3><button type="button" onClick={() => editStep(0)}>Edit</button></div><dl><dt>Full name</dt><dd>{answers.applicantName}</dd><dt>Email address</dt><dd>{answers.email}</dd><dt>Phone number</dt><dd>{answers.phone ? `${phoneDialCode} ${answers.phone}` : "Not provided"}</dd><dt>Country</dt><dd>{answers.contactCountry}</dd><dt>State / Province</dt><dd>{answers.contactState}</dd><dt>City</dt><dd>{contactCityValue}</dd><dt>Professional backgrounds</dt><dd>{listLabel(backgrounds, answers.backgroundCodes)}{answers.otherBackground ? ` Ã¢â‚¬â€ ${answers.otherBackground}` : ""}</dd>{registrationVisible && <><dt>Registration type</dt><dd>{answers.registrationType || "Not provided"}</dd><dt>Registration number</dt><dd>{answers.registrationNumber || "Not provided"}</dd><dt>Professional body</dt><dd>{answers.issuingBody || "Not provided"}</dd><dt>Jurisdiction</dt><dd>{answers.registrationJurisdiction || "Not provided"}</dd></>}</dl></section>
-          <section className={styles.reviewGroup}><div><h3>Professional pathway</h3><button type="button" onClick={() => editStep(1)}>Edit</button></div><dl><dt>Category</dt><dd>{getOption(categories, answers.category)?.code} Ã‚Â· {getOption(categories, answers.category)?.label}</dd><dt>Hierarchy</dt><dd>{selectedHierarchy?.code} Ã‚Â· {selectedHierarchy?.label}</dd><dt>Applied position</dt><dd>{selectedPosition ? positionDisplayLabel(selectedPosition, marketCountry?.label) : ""}</dd>{marketCountry && <><dt>Market</dt><dd>{marketCountry.label}</dd></>}<dt>Specialisations</dt><dd>{listLabel(specializationOptions, answers.specialisations)}</dd></dl></section>
-          <section className={styles.reviewGroup}><div><h3>Experience, location &amp; engagement</h3><button type="button" onClick={() => editStep(2)}>Edit</button></div><dl><dt>Experience</dt><dd>{selectedExperience?.code} Ã‚Â· {selectedExperience?.label}{answers.exactYears ? ` Ã‚Â· ${answers.exactYears} exact years` : ""}</dd><dt>Preferred location</dt><dd>{[preferredCountry?.label, answers.preferredRegion, answers.preferredState, answers.preferredCity].filter(Boolean).join(", ")}</dd>{currentCountry && <><dt>Current location</dt><dd>{[currentCountry.label, answers.currentCity].filter(Boolean).join(", ")}</dd></>}<dt>Engagement type</dt><dd>{selectedEngagement?.code} Ã‚Â· {selectedEngagement?.label}</dd><dt>Current organisation</dt><dd>{answers.currentOrganisation || "Not provided"}</dd><dt>Current designation</dt><dd>{answers.currentDesignation || "Not provided"}</dd></dl></section>
+          <section className={styles.reviewGroup}><div><h3>Contact, background &amp; credentials</h3><button type="button" onClick={() => editStep(0)}>Edit</button></div><dl><dt>Full name</dt><dd>{answers.applicantName}</dd><dt>Email address</dt><dd>{answers.email}</dd><dt>Phone number</dt><dd>{answers.phone ? `${phoneDialCode} ${answers.phone}` : "Not provided"}</dd><dt>Country</dt><dd>{answers.contactCountry}</dd><dt>State / Province</dt><dd>{answers.contactState}</dd><dt>City</dt><dd>{contactCityValue}</dd><dt>Professional backgrounds</dt><dd>{listLabel(backgrounds, answers.backgroundCodes)}{answers.otherBackground ? ` — ${answers.otherBackground}` : ""}</dd>{registrationVisible && <><dt>Registration type</dt><dd>{answers.registrationType || "Not provided"}</dd><dt>Registration number</dt><dd>{answers.registrationNumber || "Not provided"}</dd><dt>Professional body</dt><dd>{answers.issuingBody || "Not provided"}</dd><dt>Jurisdiction</dt><dd>{answers.registrationJurisdiction || "Not provided"}</dd></>}</dl></section>
+          <section className={styles.reviewGroup}><div><h3>Professional pathway</h3><button type="button" onClick={() => editStep(1)}>Edit</button></div><dl><dt>Category</dt><dd>{getOption(categories, answers.category)?.code} · {getOption(categories, answers.category)?.label}</dd><dt>Hierarchy</dt><dd>{selectedHierarchy?.code} · {selectedHierarchy?.label}</dd><dt>Applied position</dt><dd>{selectedPosition ? positionDisplayLabel(selectedPosition, marketCountry?.label) : ""}</dd>{marketCountry && <><dt>Market</dt><dd>{marketCountry.label}</dd></>}<dt>Specialisations</dt><dd>{listLabel(specializationOptions, answers.specialisations)}</dd></dl></section>
+          <section className={styles.reviewGroup}><div><h3>Experience, location &amp; engagement</h3><button type="button" onClick={() => editStep(2)}>Edit</button></div><dl><dt>Experience</dt><dd>{selectedExperience?.code} · {selectedExperience?.label}{answers.exactYears ? ` · ${answers.exactYears} exact years` : ""}</dd><dt>Preferred location</dt><dd>{[preferredCountry?.label, answers.preferredRegion, answers.preferredState, answers.preferredCity].filter(Boolean).join(", ")}</dd>{currentCountry && <><dt>Current location</dt><dd>{[currentCountry.label, answers.currentCity].filter(Boolean).join(", ")}</dd></>}<dt>Engagement type</dt><dd>{selectedEngagement?.code} · {selectedEngagement?.label}</dd><dt>Current organisation</dt><dd>{answers.currentOrganisation || "Not provided"}</dd><dt>Current designation</dt><dd>{answers.currentDesignation || "Not provided"}</dd></dl></section>
           <section className={styles.reviewGroup}><div><h3>CV &amp; profile</h3><button type="button" onClick={() => editStep(3)}>Edit</button></div><dl><dt>CV / Resume</dt><dd>{file?.name}</dd><dt>Profile URL</dt><dd>{answers.profileUrl || "Not provided"}</dd></dl></section>
           <p className={styles.declarationText}>{applicantDeclaration}</p>
           <label className={styles.consentCheck}><input type="checkbox" checked={answers.declarationAccepted} onChange={(event) => update("declarationAccepted", event.target.checked)} aria-invalid={Boolean(errors.declarationAccepted)} /> <span>I confirm the applicant declaration above. <b>*</b>{error("declarationAccepted")}</span></label>
@@ -597,7 +614,13 @@ export default function ProfessionalApplicationForm({
               setEmailVerified(verified);
               if (verified) setStatus("");
             }}
-            captchaOptional
+            resetCaptchaOnSubmit={false}
+            honeypot={false}
+            captchaStaticImage
+            captchaMode="invisible"
+            captchaTestModeCheck
+            captchaTestMode={captchaTestMode}
+            captchaTestModeWidget
           />
         </div>}
 

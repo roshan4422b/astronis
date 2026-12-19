@@ -1,6 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { scheduleMeetingCategories } from "@/data/schedule-meeting-options";
-import { consumeFormVerification, verificationFailure } from "@/lib/form-verification.server";
+import {
+  consumeFormVerification,
+  isHoneypotFilled,
+  publicFormRateLimit,
+  verificationFailure,
+} from "@/lib/form-verification.server";
 import { isSameOriginRequest } from "@/lib/request-origin";
 import { readRequestText } from "@/lib/request-body.server";
 import {
@@ -69,6 +74,8 @@ async function findBooking(
 
 export async function POST(request: Request) {
   if (!isSameOriginRequest(request)) return error("Request could not be processed.", 403);
+  const rateLimitResponse = await publicFormRateLimit(request, "schedule-meeting-order");
+  if (rateLimitResponse) return rateLimitResponse;
   if (Number(request.headers.get("content-length") || 0) > 12_000) return error("Request is too large.", 413);
 
   let raw: Record<string, unknown>;
@@ -81,6 +88,9 @@ export async function POST(request: Request) {
     raw = body as Record<string, unknown>;
   } catch {
     return error("Please review the form and try again.");
+  }
+  if (isHoneypotFilled(raw.website)) {
+    return Response.json({ success: true, message: "Your meeting request has been received." });
   }
 
   const data = parseScheduleMeetingData(raw, scheduleMeetingCategories);
@@ -119,6 +129,12 @@ export async function POST(request: Request) {
         data.email,
         String(raw.captchaToken || "").slice(0, 2048),
         String(raw.emailVerificationToken || "").slice(0, 128),
+        {
+          allowTestToken: true,
+          allowProxyHostnames: true,
+          exposeRetryableCaptchaFailure: true,
+          humanVerificationToken: String(raw.humanVerificationToken || "").slice(0, 2048),
+        },
       ),
     );
     if (verificationResponse) return verificationResponse;
@@ -142,6 +158,7 @@ export async function POST(request: Request) {
         preferred_time: data.time,
         timezone: data.timezone,
         meeting_mode: data.mode,
+        additional_requirements: data.additionalRequirements,
         enquiry_agreement_id: "enquiry-communication-consultation-consent",
         consent_accepted_at: new Date().toISOString(),
         amount: paymentConfig.amount,
@@ -160,6 +177,45 @@ export async function POST(request: Request) {
       return error("We couldn't save your booking. Please try again.", 503);
     } else {
       booking = inserted as MeetingBookingRow;
+    }
+  }
+
+  if (booking) {
+    const dayOfWeek = new Intl.DateTimeFormat("en-IN", { weekday: "long", timeZone: "UTC" })
+      .format(new Date(`${booking.preferred_date}T12:00:00Z`));
+    const enquiryData = {
+      idempotencyKey,
+      meetingReference: booking.booking_reference,
+      name: booking.name,
+      email: booking.email,
+      phone: booking.phone,
+      organisation: booking.organisation,
+      requiredCategory: booking.required_category,
+      service: booking.service,
+      team: booking.team,
+      turnover: booking.turnover,
+      preferredDate: booking.preferred_date,
+      dayOfWeek,
+      preferredTime: booking.preferred_time,
+      timezone: booking.timezone,
+      meetingMode: booking.meeting_mode,
+      additionalRequirements: data.additionalRequirements,
+      appointmentStatus: booking.payment_status === "paid" ? "Confirmed (payment verified)" : "Request received - payment pending",
+    };
+    const { error: enquiryError } = await supabase.from("cms_enquiries").upsert({
+      id: booking.id,
+      name: booking.name,
+      email: booking.email,
+      company: booking.organisation,
+      subject: "Schedule Meeting Request",
+      message: data.additionalRequirements || "Schedule meeting request",
+      form_type: "Schedule Meeting",
+      status: "New",
+      internal_notes: "",
+      data: enquiryData,
+    }, { onConflict: "id" });
+    if (enquiryError) {
+      console.error("[schedule-meeting] Admin enquiry persistence failed.", { code: enquiryError.code || "unknown" });
     }
   }
 

@@ -48,11 +48,6 @@ export default function ScheduleMeetingPage() {
           {shareStatus && <p className={styles.status} role="status">{shareStatus}</p>}
         </div>
       </section>
-      <section className={styles.info}>
-        <article><strong>Focused consultation</strong><p>Connect with professionals for practical, multidisciplinary guidance.</p></article>
-        <article><strong>Flexible scheduling</strong><p>Select your preferred date, time and meeting mode.</p></article>
-        <article><strong>Clear next steps</strong><p>Our team confirms availability and coordinates the meeting details.</p></article>
-      </section>
       <ScheduleMeetingModal open={open} onClose={() => setOpen(false)} />
     </>
   );

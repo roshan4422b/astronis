@@ -4,13 +4,13 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import Icon from "@/app/_components/icon";
 import EmailOtpVerification from "@/app/_components/email-otp-verification";
+import { fetchWithCaptchaRetry } from "@/lib/form-verification.client";
 import styles from "../gst-updates.module.css";
 import { notifyFormSubmission } from "@/app/_components/form-submission-notice";
 
 export default function SubscribeForm() {
   const [status, setStatus] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [captchaToken, setCaptchaToken] = useState("");
 
   async function subscribe(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -19,7 +19,7 @@ export default function SubscribeForm() {
     setStatus("");
 
     try {
-      const response = await fetch("/api/insights-subscribe", {
+      const response = await fetchWithCaptchaRetry(form, "/api/insights-subscribe", {
         method: "POST",
         body: new FormData(form),
       });
@@ -50,7 +50,7 @@ export default function SubscribeForm() {
           required
           maxLength={180}
         />
-        <button type="submit" disabled={submitting || !captchaToken}>
+        <button type="submit" disabled={submitting}>
           {submitting ? "Sending..." : "Subscribe"} <Icon name="arrow" />
         </button>
       </div>
@@ -58,7 +58,7 @@ export default function SubscribeForm() {
         <input type="checkbox" name="consent" value="yes" required />
         I agree to receive updates. <Link href="/legal/privacy-policy">Privacy Policy</Link>
       </label>
-      <EmailOtpVerification onCaptchaToken={setCaptchaToken} />
+      <EmailOtpVerification />
       {status && <p role="status">{status}</p>}
     </form>
   );

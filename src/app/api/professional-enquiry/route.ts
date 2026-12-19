@@ -1,5 +1,10 @@
 import { persistPublicEnquiry } from "@/lib/cms/public-enquiries";
-import { consumeFormVerification, verificationFailure } from "@/lib/form-verification.server";
+import {
+  consumeFormVerification,
+  isHoneypotFilled,
+  publicFormRateLimit,
+  verificationFailure,
+} from "@/lib/form-verification.server";
 import { countries } from "@/content/site";
 
 const allowedExtensions = new Set(["pdf", "doc", "docx", "jpg", "jpeg", "png"]);
@@ -8,6 +13,8 @@ const jurisdictionDocumentExtensions = new Set(["pdf", "doc", "docx"]);
 export async function POST(request: Request) {
   const origin = request.headers.get("origin");
   if (origin && origin !== new URL(request.url).origin) return Response.json({ message: "This request is not permitted." }, { status: 403 });
+  const rateLimitResponse = await publicFormRateLimit(request, "professional-enquiry");
+  if (rateLimitResponse) return rateLimitResponse;
   if (Number(request.headers.get("content-length") || 0) > 25 * 1024 * 1024) return Response.json({ message: "Your attachments exceed the 20 MB total limit." }, { status: 413 });
 
   let data: FormData;
@@ -30,7 +37,9 @@ export async function POST(request: Request) {
   const careerApplication = collaborateWithUs || networkApplication;
   const enquiryAgreementAccepted = value("enquiryAgreementAccepted");
   const enquiryAgreementId = value("enquiryAgreementId");
-  if (value("website")) return Response.json({ message: "Unable to submit this enquiry." }, { status: 400 });
+  if (isHoneypotFilled(value("website"))) {
+    return Response.json({ success: true, message: "Your enquiry has been received." });
+  }
   if (enquiryAgreementAccepted !== "yes" || enquiryAgreementId !== "enquiry-communication-consultation-consent") {
     return Response.json({ message: "Please read and accept the Enquiry, Communication & Consultation Consent Agreement before submitting your enquiry." }, { status: 400 });
   }
@@ -76,6 +85,11 @@ export async function POST(request: Request) {
       fields.email,
       value("captchaToken"),
       value("emailVerificationToken"),
+      {
+        allowProxyHostnames: true,
+        exposeRetryableCaptchaFailure: true,
+        humanVerificationToken: value("humanVerificationToken"),
+      },
     ),
   );
   if (verificationResponse) return verificationResponse;

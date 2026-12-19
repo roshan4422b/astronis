@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
+import CountryCodePhoneField from "@/app/_components/country-code-phone-field";
 import type {
   EnquiryStatus,
 } from "../admin-data";
@@ -186,7 +187,7 @@ export function AdminEnquiryForm() {
               <input id="enquiry-email" type="email" autoComplete="email" value={form.email} aria-invalid={Boolean(errors.email)} aria-describedby={errors.email ? "enquiry-email-error" : undefined} onChange={(event) => update("email", event.target.value)} />
             </FormField>
             <FormField id="enquiry-phone" label="Phone Number">
-              <input id="enquiry-phone" type="tel" autoComplete="tel" value={form.phone} onChange={(event) => update("phone", event.target.value)} />
+              <CountryCodePhoneField id="enquiry-phone" value={form.phone} onChange={(phone) => update("phone", phone)} />
             </FormField>
             <FormField id="enquiry-subject" label="Subject" required error={errors.subject}>
               <input id="enquiry-subject" value={form.subject} aria-invalid={Boolean(errors.subject)} aria-describedby={errors.subject ? "enquiry-subject-error" : undefined} onChange={(event) => update("subject", event.target.value)} />

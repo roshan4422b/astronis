@@ -2,8 +2,10 @@
 
 import { useState, type FormEvent } from "react";
 import Icon from "../_components/icon";
+import CountryCodePhoneField from "@/app/_components/country-code-phone-field";
 import EnquiryAgreementCheckbox, { enquiryAgreementMessage } from "../_components/enquiry-agreement-checkbox";
 import EmailOtpVerification from "../_components/email-otp-verification";
+import { fetchWithCaptchaRetry } from "@/lib/form-verification.client";
 import styles from "./professional-collaboration.module.css";
 import { notifyFormSubmission } from "@/app/_components/form-submission-notice";
 import ProfessionalLocationFields from "@/app/_components/professional-location-fields";
@@ -37,7 +39,6 @@ export default function CollaborationForm() {
   const [status, setStatus] = useState("");
   const [success, setSuccess] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [captchaToken, setCaptchaToken] = useState("");
   const [agreementAccepted, setAgreementAccepted] = useState(false);
   const [agreementError, setAgreementError] = useState("");
 
@@ -75,7 +76,7 @@ export default function CollaborationForm() {
     setBusy(true);
     setStatus("");
     try {
-      const response = await fetch("/api/professional-enquiry", { method: "POST", body: data });
+      const response = await fetchWithCaptchaRetry(form, "/api/professional-enquiry", { method: "POST", body: data });
       const result = await response.json() as { message?: string };
       setSuccess(response.ok);
       if (response.ok) notifyFormSubmission();
@@ -102,7 +103,7 @@ export default function CollaborationForm() {
       <label><span>Name *</span><input name="name" autoComplete="name" placeholder="Your full name" required minLength={2} maxLength={100} /></label>
       <label><span>Organisation / Firm *</span><input name="company" autoComplete="organization" placeholder="Company / firm name" required maxLength={160} /></label>
       <label><span>Email *</span><input name="email" type="email" autoComplete="email" placeholder="you@company.com" required maxLength={180} /></label>
-      <label><span>Phone *</span><input name="phone" type="tel" autoComplete="tel" placeholder="Your phone number" required minLength={7} maxLength={25} /></label>
+      <label><span>Phone *</span><CountryCodePhoneField name="phone" placeholder="Enter your phone number" required minLength={7} maxLength={25} /></label>
       <ProfessionalLocationFields />
       <label><span>Professional Type *</span><select name="professionalType" required defaultValue=""><option value="" disabled>Select</option>{professionalTypes.map(type => <option key={type}>{type}</option>)}</select></label>
       <label className={styles.wideField}><span>Practice Area / Expertise *</span><select name="service" required defaultValue=""><option value="" disabled>Select</option>{practices.map(practice => <option key={practice}>{practice}</option>)}</select></label>
@@ -111,8 +112,8 @@ export default function CollaborationForm() {
       <label className={styles.uploadField}><span>Upload Supporting Document</span><input type="file" accept=".pdf,.doc,.docx" onChange={event => selectFile(event.currentTarget.files?.[0], event.currentTarget)} /><small>PDF, DOC, DOCX, up to 5 MB{file ? ` · ${file.name}` : ""}</small></label>
     </div>
     <EnquiryAgreementCheckbox accepted={agreementAccepted} error={agreementError} errorId="professional-collaboration-enquiry-agreement-error" onChange={(accepted) => { setAgreementAccepted(accepted); setAgreementError(""); }} onInvalid={() => setAgreementError(enquiryAgreementMessage)} />
-    <EmailOtpVerification onCaptchaToken={setCaptchaToken} />
-    <button className={styles.submitButton} type="submit" disabled={busy || !captchaToken}>{busy ? "Submitting..." : "Submit Enquiry"} <Icon name="arrow" /></button>
+    <EmailOtpVerification />
+    <button className={styles.submitButton} type="submit" disabled={busy}>{busy ? "Submitting..." : "Submit Enquiry"} <Icon name="arrow" /></button>
     {status && <p className={styles.formStatus} data-success={success} role="status">{status}</p>}
   </form>;
 }

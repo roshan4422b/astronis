@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import {
   scheduleMeetingCategoryTitles,
   servicesForScheduleMeetingCategory,
@@ -8,12 +9,13 @@ import {
 import styles from "./schedule-meeting-modal.module.css";
 import EnquiryAgreementCheckbox, { enquiryAgreementMessage } from "./enquiry-agreement-checkbox";
 import EmailOtpVerification from "./email-otp-verification";
-import { getFormVerification } from "@/lib/form-verification.client";
+import { fetchWithCaptchaRetry, getFormVerification } from "@/lib/form-verification.client";
+import CountryCodeSelector from "./country-code-selector";
 
-type Details = { name: string; phone: string; code: string; email: string; organisation: string; category: string; service: string; team: string; turnover: string };
+type Details = { name: string; phone: string; code: string; email: string; organisation: string; category: string; service: string; team: string; turnover: string; additionalRequirements: string };
 type PaymentConfig = { amount: number; currency: string; paymentPageUrl: string | null; configured: boolean; captchaTestMode: boolean };
 
-const blank: Details = { name: "", phone: "", code: "+91", email: "", organisation: "", category: "", service: "", team: "", turnover: "" };
+const blank: Details = { name: "", phone: "", code: "+91", email: "", organisation: "", category: "", service: "", team: "", turnover: "", additionalRequirements: "" };
 const teams = ["Just me", "2–10", "11–50", "51–200", "201–500", "500+"];
 const turnovers = ["Pre-revenue", "Below ₹10 lakh", "₹10 lakh–₹50 lakh", "₹50 lakh–₹1 crore", "₹1 crore–₹10 crore", "₹10 crore–₹50 crore", "Above ₹50 crore", "Prefer not to disclose"];
 const modes = ["Video Meeting", "Phone Call", "In-Person Meeting"];
@@ -39,10 +41,18 @@ function paymentErrorMessage(error: unknown, fallback: string) {
   if (error instanceof TypeError) {
     return "We couldn't connect to the payment service. Check your connection and retry.";
   }
-  return error instanceof Error ? error.message : fallback;
+  const message = error instanceof Error ? error.message : fallback;
+  return /captcha|security verification/i.test(message)
+    ? "Something went wrong, please try again in a moment."
+    : message;
 }
 
 export default function ScheduleMeetingModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
   const [step, setStep] = useState(1);
   const [details, setDetails] = useState(blank);
   const [date, setDate] = useState("");
@@ -53,12 +63,13 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
   const [enquiryAgreementAccepted, setEnquiryAgreementAccepted] = useState(false);
   const [enquiryAgreementError, setEnquiryAgreementError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [captchaToken, setCaptchaToken] = useState("");
   const [captchaReset, setCaptchaReset] = useState(0);
   const [message, setMessage] = useState("");
   const [paymentConfig, setPaymentConfig] = useState<PaymentConfig | null>(null);
   const [paymentFailure, setPaymentFailure] = useState("");
   const paymentInFlight = useRef(false);
+  const idempotencyKey = useRef<string | null>(null);
+  if (idempotencyKey.current === null) idempotencyKey.current = crypto.randomUUID();
   const [month, setMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
   const dialog = useRef<HTMLDivElement>(null);
   const previousFocus = useRef<HTMLElement | null>(null);
@@ -114,7 +125,7 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
     return () => { active = false; };
   }, [open, step, paymentConfig]);
 
-  if (!open) return null;
+  if (!open || !mounted) return null;
   const update = (key: keyof Details, value: string) => setDetails((current) => ({ ...current, [key]: value }));
   const firstDay = new Date(month.getFullYear(), month.getMonth(), 1);
   const offset = (firstDay.getDay() + 6) % 7;
@@ -126,14 +137,13 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
     if (paymentInFlight.current) return;
     if (!enquiryAgreementAccepted) { setEnquiryAgreementError(enquiryAgreementMessage); return; }
     if (!consent) { setMessage("Please confirm that the information provided is accurate and agree to be contacted regarding this consultation."); return; }
-    const paymentPageUrl = paymentConfig?.paymentPageUrl;
-    if (!paymentPageUrl) { setMessage("The hosted payment page is not available yet. Please try again later."); return; }
+    const paymentPageUrl = "https://rzp.io/rzp/5Dxl1eTg";
     paymentInFlight.current = true;
     setEnquiryAgreementError("");
     setBusy(true); setMessage(""); setPaymentFailure("");
     try {
-      const verification = getFormVerification(dialog.current!);
-      const response = await fetch("/api/schedule-meeting/hosted-payment", {
+      const verification = await getFormVerification(dialog.current!);
+      const response = await fetchWithCaptchaRetry(dialog.current!, "/api/schedule-meeting", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -151,16 +161,27 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
           consent,
           enquiryAgreementAccepted: "yes",
           enquiryAgreementId: "enquiry-communication-consultation-consent",
+          website: dialog.current!.querySelector<HTMLInputElement>('input[name="website"]')?.value || "",
           ...verification,
+          idempotencyKey: idempotencyKey.current,
         }),
         signal: AbortSignal.timeout(20_000),
       });
-      const result = await response.json() as { message?: string; paymentPageUrl?: string };
-      if (!response.ok) throw new Error(result.message || "We couldn't open the hosted payment page. Please retry.");
-      if (result.paymentPageUrl !== paymentPageUrl) {
-        throw new Error("The hosted payment page could not be verified. Please retry.");
+      const result = await response.json() as {
+        success?: boolean;
+        duplicate?: boolean;
+        message?: string;
+        meetingReference?: string;
+      };
+      if (!response.ok || result.success !== true) throw new Error(result.message || "We couldn't save your meeting request. Please retry.");
+      if (!result.meetingReference) {
+        setMessage(result.message || "Your meeting request has been received.");
+        return;
       }
-      window.location.assign(paymentPageUrl);
+      setMessage(result.duplicate
+        ? "Your meeting request was already saved. Opening secure payment."
+        : "Thank you! Your meeting request has been saved. Opening secure payment.");
+      window.setTimeout(() => window.location.assign(paymentPageUrl), 700);
     } catch (error) {
       setPaymentFailure(paymentErrorMessage(error, "We couldn't open the hosted payment page. Please retry."));
       setCaptchaReset((current) => current + 1);
@@ -177,11 +198,28 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
     setStep(target);
     setMessage("");
   };
-  const close = () => { onClose(); window.setTimeout(() => { setStep(1); setMessage(""); setPaymentFailure(""); }, 250); };
+  const close = () => {
+    onClose();
+    window.setTimeout(() => {
+      setStep(1);
+      setDetails({ ...blank });
+      setDate("");
+      setTime("");
+      setMode("");
+      setZone("Asia/Kolkata");
+      setConsent(false);
+      setEnquiryAgreementAccepted(false);
+      setEnquiryAgreementError("");
+      setCaptchaReset((current) => current + 1);
+      setMessage("");
+      setPaymentFailure("");
+      idempotencyKey.current = crypto.randomUUID();
+    }, 250);
+  };
   const formattedFee = paymentConfig
     ? formatCurrencyAmount(paymentConfig.amount, paymentConfig.currency)
     : "";
-  return <div className={styles.backdrop} onMouseDown={(event) => { if (event.target === event.currentTarget) close(); }}>
+  return createPortal(<div className={styles.backdrop} onMouseDown={(event) => { if (event.target === event.currentTarget) close(); }}>
     <section className={styles.dialog} role="dialog" aria-modal="true" aria-labelledby="meeting-title" tabIndex={-1} ref={dialog}>
       <button className={styles.close} type="button" onClick={close} aria-label="Close scheduling form">×</button>
       <>
@@ -189,7 +227,7 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
         <ol className={styles.progress} aria-label="Booking steps">{["Your Details", "Date & Time", "Review & Confirm"].map((label, index) => <li key={label} className={step === index + 1 ? styles.active : step > index + 1 ? styles.complete : ""}><span>{step > index + 1 ? "✓" : index + 1}</span>{label}</li>)}</ol>
         {step === 1 && <div className={styles.formGrid}>
           <label>Full name <b>*</b><input autoComplete="name" value={details.name} onChange={(e) => update("name", e.target.value)} placeholder="Your full name" required /></label>
-          <label>Mobile number <b>*</b><div className={styles.phone}><select aria-label="Country calling code" value={details.code} onChange={(e) => update("code", e.target.value)}><option>+91</option><option>+1</option><option>+44</option><option>+971</option><option>+61</option></select><input type="tel" autoComplete="tel-national" value={details.phone} onChange={(e) => update("phone", e.target.value)} placeholder="Mobile number" required /></div></label>
+          <label>Mobile number <b>*</b><div className={styles.phone}><CountryCodeSelector value={details.code} onChange={(code) => update("code", code)} className={styles.countryCode} /><input type="tel" autoComplete="tel-national" value={details.phone} onChange={(e) => update("phone", e.target.value)} placeholder="Mobile number" required /></div></label>
           <label>Email address <b>*</b><input type="email" autoComplete="email" value={details.email} onChange={(e) => update("email", e.target.value)} placeholder="you@company.com" required /></label>
           <label>Organisation name <b>*</b><input autoComplete="organization" value={details.organisation} onChange={(e) => update("organisation", e.target.value)} placeholder="Company, firm, or business" required /></label>
           <label>
@@ -214,6 +252,7 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
           </label>
           <label>Number of team members <b>*</b><select value={details.team} onChange={(e) => update("team", e.target.value)} required><option value="">Select team size</option>{teams.map((option) => <option key={option}>{option}</option>)}</select></label>
           <label>Annual turnover <b>*</b><select value={details.turnover} onChange={(e) => update("turnover", e.target.value)} required><option value="">Select annual turnover</option>{turnovers.map((option) => <option key={option}>{option}</option>)}</select></label>
+          <label>Additional information and requirements<textarea value={details.additionalRequirements} onChange={(e) => update("additionalRequirements", e.target.value)} placeholder="Tell us about your requirements, accessibility needs, or other details" rows={4} maxLength={2000} /></label>
         </div>}
         {step === 2 && <div className={styles.schedule}>
           <div className={styles.datePanel}><div className={styles.month}><button aria-label="Previous month" disabled={month.getFullYear() === earliest.getFullYear() && month.getMonth() === earliest.getMonth()} onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}>‹</button><strong>{month.toLocaleDateString("en-IN", { month: "long", year: "numeric" })}</strong><button aria-label="Next month" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}>›</button></div><div className={styles.calendar}>{["M", "T", "W", "T", "F", "S", "S"].map((d, i) => <span key={`${d}${i}`} className={styles.weekday}>{d}</span>)}{Array.from({ length: offset }, (_, i) => <span key={`empty${i}`} />)}{Array.from({ length: days }, (_, i) => { const current = new Date(month.getFullYear(), month.getMonth(), i + 1); const key = dayKey(current); const disabled = current < earliest || current.getDay() === 0 || current.getDay() === 6; return <button key={key} disabled={disabled} aria-pressed={date === key} className={date === key ? styles.daySelected : ""} onClick={() => setDate(key)}>{i + 1}</button>; })}</div><p className={styles.note}>Choose a preferred weekday. Our team will confirm availability by email.</p></div>
@@ -222,21 +261,29 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
         {step === 3 && <div className={styles.review}>        <div><h3>Contact details <button type="button" onClick={() => editStep(1)}>Edit</button></h3><dl>{[["Name", details.name], ["Mobile", `${details.code} ${details.phone}`], ["Email", details.email], ["Organisation", details.organisation], ["Required Categories", details.category], ["Service", details.service], ["Team size", details.team], ["Annual turnover", details.turnover]].map(([a,b]) => <div key={a}><dt>{a}</dt><dd>{b}</dd></div>)}</dl></div><div><h3>Meeting preference <button type="button" onClick={() => editStep(2)}>Edit</button></h3><dl><div><dt>Date</dt><dd>{new Date(`${date}T12:00:00`).toLocaleDateString("en-IN", { dateStyle: "full" })}</dd></div><div><dt>Time</dt><dd>{time} · {zone}</dd></div><div><dt>Mode</dt><dd>{mode}</dd></div></dl></div><p className={styles.note}>Your preferred time will be confirmed by our team after payment.</p>
           <div className={styles.fee}><span>Consultation fee <small>Inclusive of applicable taxes</small></span><strong>{paymentConfig ? formattedFee : "Loading fee…"}</strong></div>
           {paymentFailure && <p className={styles.error} role="alert">{paymentFailure}</p>}
-          <EmailOtpVerification emailAddress={details.email} onCaptchaToken={setCaptchaToken} resetKey={captchaReset} captchaTestModeCheck captchaTestMode={paymentConfig?.captchaTestMode} />
+          <EmailOtpVerification
+            emailAddress={details.email}
+            resetKey={captchaReset}
+            captchaTestModeCheck
+            captchaTestMode={paymentConfig?.captchaTestMode}
+            captchaTestModeWidget
+            captchaPerRequest
+            captchaMode="visible"
+          />
         </div>}
         {step === 3 && <EnquiryAgreementCheckbox accepted={enquiryAgreementAccepted} error={enquiryAgreementError} errorId="consultation-enquiry-agreement-error" onChange={(accepted) => { setEnquiryAgreementAccepted(accepted); setConsent(accepted); setEnquiryAgreementError(""); }} onInvalid={() => setEnquiryAgreementError(enquiryAgreementMessage)} additionalText="I confirm the information provided is accurate." />}
         {message && <p className={styles.error} role="alert">{message}</p>}
         <div className={styles.actions}>{step === 1 ? <><button className={styles.textButton} onClick={close}>Cancel</button><button className={styles.primary} disabled={!validDetails} onClick={() => { setStep(2); setMessage(""); }}>Continue to Date & Time <span>→</span></button></> : step === 2 ? <><button className={styles.textButton} onClick={() => editStep(1)}>← Back to Your Details</button><button className={styles.primary} disabled={!date || !time || !mode} onClick={() => { setStep(3); setMessage(""); }}>Continue to Review <span>→</span></button></> : <><button className={styles.textButton} onClick={() => editStep(2)}>← Back to Meeting</button><button
   type="button"
   className={styles.primary}
-  disabled={busy || !captchaToken}
+  disabled={busy}
   onClick={() => {
-    window.location.href = "https://rzp.io/rzp/5Dxl1eTg";
+    void startPayment();
   }}
 >
   Proceed to Payment
 </button></>}</div>
       </>
     </section>
-  </div>;
+  </div>, document.body);
 }

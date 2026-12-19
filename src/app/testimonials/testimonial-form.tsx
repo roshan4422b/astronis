@@ -2,9 +2,11 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import fixWebmDuration from "fix-webm-duration";
+import CountryCodePhoneField from "@/app/_components/country-code-phone-field";
 import { practices } from "@/content/site";
 import Icon from "../_components/icon";
 import EmailOtpVerification from "../_components/email-otp-verification";
+import { getFormVerification, refreshFormHumanProof } from "@/lib/form-verification.client";
 import styles from "./testimonial-form.module.css";
 import {
   testimonialImageMaxBytes,
@@ -12,7 +14,17 @@ import {
   testimonialVideoMaxBytes,
   testimonialVideoTypes,
   createTestimonialVideoThumbnail,
+  normalizeTestimonialImageType,
+  normalizeTestimonialVideoType,
 } from "@/lib/testimonial-media";
+
+const REFRESHABLE_VERIFICATION_CODES = new Set([
+  "captcha_missing_token",
+  "captcha_timeout_or_duplicate",
+  "captcha_invalid_token",
+  "human_proof_expired",
+]);
+
 export default function TestimonialForm({
   initialFormat = "written",
 }: {
@@ -325,7 +337,7 @@ export default function TestimonialForm({
       setStatus("Please record or upload a video first.");
       return;
     }
-    if (upload instanceof File && (!testimonialVideoTypes.has(upload.type.split(";")[0]) || upload.size > testimonialVideoMaxBytes)) {
+    if (upload instanceof File && (!testimonialVideoTypes.has(normalizeTestimonialVideoType(upload.type, upload.name)) || upload.size > testimonialVideoMaxBytes)) {
       setStatus("Please use a video smaller than 20 MB.");
       return;
     }
@@ -336,7 +348,7 @@ export default function TestimonialForm({
       }
     }
     const photo = data.get("photo");
-    if (photo instanceof File && photo.size && (!testimonialImageTypes.has(photo.type) || photo.size > testimonialImageMaxBytes)) {
+    if (photo instanceof File && photo.size && (!testimonialImageTypes.has(normalizeTestimonialImageType(photo.type, photo.name)) || photo.size > testimonialImageMaxBytes)) {
       setStatus("Please choose a supported JPG, PNG, WebP or AVIF photograph up to 3 MB.");
       return;
     }
@@ -344,7 +356,12 @@ export default function TestimonialForm({
     setBusy(true);
     setUploadProgress(0);
     try {
-      const res = await new Promise<Response>((resolve, reject) => {
+      const verification = await getFormVerification(form);
+      if (verification.captchaToken) data.set("captchaToken", verification.captchaToken);
+      else data.delete("captchaToken");
+      data.set("emailVerificationToken", verification.emailVerificationToken);
+      data.set("humanVerificationToken", verification.humanVerificationToken);
+      const upload = () => new Promise<Response>((resolve, reject) => {
         const request = new XMLHttpRequest();
         request.open("POST", new URL("/api/testimonials", window.location.origin).toString());
         request.upload.onprogress = (progress) => {
@@ -354,7 +371,21 @@ export default function TestimonialForm({
         request.onerror = () => reject(new Error("network"));
         request.send(data);
       });
-      const result = await res.json();
+      let res = await upload();
+      let result = await res.json() as { message?: string; retryable?: boolean; code?: string };
+      if (!res.ok && result.code && REFRESHABLE_VERIFICATION_CODES.has(result.code)) {
+        const refreshed = await refreshFormHumanProof(form);
+        if (refreshed) {
+          data.delete("captchaToken");
+          data.set("humanVerificationToken", refreshed.humanVerificationToken);
+          res = await upload();
+          result = await res.json() as typeof result;
+        }
+      }
+      if (result.code?.startsWith("captcha_")) {
+        setStatus("Something went wrong, please try again in a moment.");
+        return;
+      }
       const message = typeof result.message === "string"
         ? result.message
         : "We could not confirm the testimonial submission. Please try again.";
@@ -456,13 +487,7 @@ export default function TestimonialForm({
             </label>
             <label>
               <span>Phone</span>
-              <input
-                name="phone"
-                type="tel"
-                maxLength={30}
-                autoComplete="tel"
-                placeholder="Include country code, e.g. +91 98765 43210"
-              />
+              <CountryCodePhoneField name="phone" maxLength={30} placeholder="Enter your phone number" />
             </label>
             <label>
               <span>Service / Matter *</span>
@@ -648,7 +673,7 @@ export default function TestimonialForm({
               </span>
             </label>
           </div>
-          <EmailOtpVerification captchaDisplayOnly onVerificationChange={setEmailVerified} />
+          <EmailOtpVerification honeypot={false} onVerificationChange={setEmailVerified} />
           <button className="button" type="submit" disabled={busy || recording || cameraStarting || !emailVerified || !formValid}>
             {busy ? "Submitting…" : "Submit for Review"}
             <Icon name="arrow" />

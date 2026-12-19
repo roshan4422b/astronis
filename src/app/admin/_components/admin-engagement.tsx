@@ -18,6 +18,7 @@ import {
 import { useAdminState } from "./admin-state";
 import type { AdminEnquiry, AdminTestimonial } from "./admin-state";
 import type { EnquiryStatus, TestimonialApprovalStatus } from "../admin-data";
+import CountryCodePhoneField from "@/app/_components/country-code-phone-field";
 import { enquiryStatuses, isEnquiryStatus } from "@/lib/admin/enquiry-status";
 import styles from "./admin.module.css";
 import {
@@ -287,6 +288,21 @@ export function EnquiryDetailsDialog({
         <div><dt>Name</dt><dd>{details.name || "Not provided"}</dd></div>
         <div><dt>Email</dt><dd>{details.email || "Not provided"}</dd></div>
         <div><dt>Mobile Number</dt><dd>{details.phone || "Not provided"}</dd></div>
+        {details.formType === "Schedule Meeting" ? <>
+          <div><dt>Organisation / Company</dt><dd>{enquiryDataText(details, "organisation", "companyName", "company")}</dd></div>
+          <div><dt>Required Category</dt><dd>{enquiryDataText(details, "requiredCategory", "category")}</dd></div>
+          <div><dt>Required Service</dt><dd>{enquiryDataText(details, "service")}</dd></div>
+          <div><dt>Selected Team</dt><dd>{enquiryDataText(details, "team", "teamSize")}</dd></div>
+          <div><dt>Company Turnover</dt><dd>{enquiryDataText(details, "turnover", "annualTurnover")}</dd></div>
+          <div><dt>Preferred Meeting Date</dt><dd>{enquiryDataText(details, "preferredDate", "meetingDate")}</dd></div>
+          <div><dt>Day of the Week</dt><dd>{enquiryDataText(details, "dayOfWeek")}</dd></div>
+          <div><dt>Preferred Meeting Time</dt><dd>{enquiryDataText(details, "preferredTime", "meetingTime")}</dd></div>
+          <div><dt>Timezone</dt><dd>{enquiryDataText(details, "timezone")}</dd></div>
+          <div><dt>Meeting Mode</dt><dd>{enquiryDataText(details, "meetingMode", "mode")}</dd></div>
+          <div><dt>Additional Information / Requirements</dt><dd>{enquiryDataText(details, "additionalRequirements", "additionalRequirements")}</dd></div>
+          <div><dt>Meeting Reference</dt><dd>{enquiryDataText(details, "meetingReference", "bookingReference")}</dd></div>
+          <div><dt>Appointment Status</dt><dd>{enquiryDataText(details, "appointmentStatus", "bookingStatus")}</dd></div>
+        </> : null}
         <div><dt>Page Submitted</dt><dd>{enquiryDataText(details, "pageUrl", "pathname", "pageTitle")}</dd></div>
         <div><dt>Date</dt><dd>{displayDate(details.date)}</dd></div>
         <div><dt>Status</dt><dd><StatusBadge status={details.status} /></dd></div>
@@ -1272,7 +1288,7 @@ export function TestimonialsManagement() {
                 <div className="admin-engagement-fields">
                   <label className="admin-field"><span>Contributor Name <i>*</i></span><input value={testimonialEdit.name} onChange={(event) => setTestimonialEdit((current) => ({ ...current, name: event.target.value }))} /></label>
                   <label className="admin-field"><span>Email Address</span><input type="email" value={testimonialEdit.email} onChange={(event) => setTestimonialEdit((current) => ({ ...current, email: event.target.value }))} /></label>
-                  <label className="admin-field"><span>Phone / WhatsApp (include country code)</span><input type="tel" placeholder="+91 98765 43210" value={testimonialEdit.phone} onChange={(event) => setTestimonialEdit((current) => ({ ...current, phone: event.target.value }))} /></label>
+                  <label className="admin-field"><span>Phone / WhatsApp</span><CountryCodePhoneField placeholder="Enter phone number" value={testimonialEdit.phone} onChange={(phone) => setTestimonialEdit((current) => ({ ...current, phone }))} /></label>
                   <label className="admin-field"><span>Testimonial Title</span><input value={testimonialEdit.title} onChange={(event) => setTestimonialEdit((current) => ({ ...current, title: event.target.value }))} /></label>
                   <label className="admin-field"><span>Company</span><input value={testimonialEdit.company} onChange={(event) => setTestimonialEdit((current) => ({ ...current, company: event.target.value }))} /></label>
                   <label className="admin-field"><span>Designation</span><input value={testimonialEdit.designation} onChange={(event) => setTestimonialEdit((current) => ({ ...current, designation: event.target.value }))} /></label>

@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 import Icon from "@/app/_components/icon";
+import CountryCodePhoneField from "@/app/_components/country-code-phone-field";
 import styles from "./page.module.css";
 import EnquiryAgreementCheckbox, { enquiryAgreementMessage } from "@/app/_components/enquiry-agreement-checkbox";
 import EmailOtpVerification from "@/app/_components/email-otp-verification";
-import { getEmailVerification } from "@/lib/form-verification.client";
+import { fetchWithCaptchaRetry, getEmailVerification } from "@/lib/form-verification.client";
 import { notifyFormSubmission } from "@/app/_components/form-submission-notice";
 
 const interests = ["Referral Partnership", "Strategic Alliance", "Co-Counsel Arrangement", "Knowledge Collaboration", "Other Partnership Opportunity"];
@@ -61,7 +62,7 @@ export default function PartnershipForm() {
     setBusy(true);
     setStatus("");
     try {
-      const response = await fetch("/api/enquiry", {
+      const response = await fetchWithCaptchaRetry(form, "/api/enquiry", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
@@ -86,12 +87,12 @@ export default function PartnershipForm() {
     <label><span>Your Name <b>*</b></span><input name="name" autoComplete="name" required minLength={2} maxLength={100} placeholder="Enter your full name" /></label>
     <label><span>Your Organisation <b>*</b></span><input name="company" autoComplete="organization" required maxLength={160} placeholder="Firm or organisation name" /></label>
     <label><span>Email Address <b>*</b></span><input name="email" type="email" autoComplete="email" required maxLength={180} placeholder="you@organisation.com" /></label>
-    <label><span>Contact Number</span><input name="phone" type="tel" autoComplete="tel" maxLength={30} placeholder="Include country code" /></label>
+    <label><span>Contact Number</span><CountryCodePhoneField name="phone" maxLength={30} placeholder="Enter your phone number" /></label>
     <label className={styles.full}><span>Area of Interest <b>*</b></span><select name="service" required defaultValue=""><option value="" disabled>Select a partnership model</option>{interests.map((interest) => <option key={interest}>Global Partnership: {interest}</option>)}</select></label>
     <label className={styles.message}><span>Your Message <b>*</b></span><textarea name="message" required minLength={10} maxLength={5000} placeholder="Tell us about your expertise and partnership goals" rows={4} /></label>
     <label className={styles.honey} aria-hidden="true">Website<input name="website" tabIndex={-1} autoComplete="off" /></label>
   </div>
   <EnquiryAgreementCheckbox accepted={enquiryAgreementAccepted} error={enquiryAgreementError} errorId="partner-enquiry-agreement-error" onChange={(accepted) => { setEnquiryAgreementAccepted(accepted); setEnquiryAgreementError(""); }} onInvalid={() => setEnquiryAgreementError(enquiryAgreementMessage)} includeCareerAgreement />
-  <EmailOtpVerification captchaOptional />
+  <EmailOtpVerification honeypot={false} />
   <button type="submit" disabled={busy}>{busy ? "Sending…" : "Submit Enquiry"}<Icon name="arrow" /></button><p className={styles.formNote}>Your information is treated as confidential.</p>{status && <p role="status" className={success ? styles.success : styles.error}>{status}{!success && <> <a href="mailto:advisory@astronisglobal.com">Email our team</a></>}</p>}</form>;
 }

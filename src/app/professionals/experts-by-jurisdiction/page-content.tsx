@@ -1,10 +1,11 @@
 "use client";
 
 import Image from "@/app/_components/asset-image";
+import CountryCodePhoneField from "@/app/_components/country-code-phone-field";
 import Icon from "@/app/_components/icon";
 import EnquiryAgreementCheckbox, { enquiryAgreementMessage } from "@/app/_components/enquiry-agreement-checkbox";
 import EmailOtpVerification from "@/app/_components/email-otp-verification";
-import { getFormVerification } from "@/lib/form-verification.client";
+import { fetchWithCaptchaRetry, getFormVerification } from "@/lib/form-verification.client";
 import Link from "next/link";
 import { useMemo, useState, type FormEvent } from "react";
 import { professionals } from "../leadership";
@@ -70,7 +71,6 @@ export default function ExpertsByJurisdiction() {
   const [applied, setApplied] = useState({ query: "", jurisdiction: "", expertise: "", service: "", industry: "", location: "" });
   const [openFaq, setOpenFaq] = useState<number | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [captchaToken, setCaptchaToken] = useState("");
   const [formStatus, setFormStatus] = useState("");
   const [enquiryAgreementAccepted, setEnquiryAgreementAccepted] = useState(false);
   const [enquiryAgreementError, setEnquiryAgreementError] = useState("");
@@ -134,13 +134,15 @@ export default function ExpertsByJurisdiction() {
     data.set("consent", "yes");
     data.set("enquiryAgreementAccepted", "yes");
     data.set("enquiryAgreementId", "enquiry-communication-consultation-consent");
-    data.set("website", "");
-    const verification = getFormVerification(form);
+    const verification = await getFormVerification(form);
+    data.set("captchaToken", verification.captchaToken);
     data.set("emailVerificationToken", verification.emailVerificationToken);
+    data.set("humanVerificationToken", verification.humanVerificationToken);
+    data.set("website", String(values.get("website") || ""));
     if (selectedFile instanceof File && selectedFile.size > 0) data.append("documents", selectedFile);
 
     try {
-      const response = await fetch("/api/professional-enquiry", { method: "POST", body: data });
+      const response = await fetchWithCaptchaRetry(form, "/api/professional-enquiry", { method: "POST", body: data });
       const result = await response.json();
       if (!response.ok) throw new Error(result.message || "Your enquiry could not be sent. Please try again.");
       setFormStatus(result.message);
@@ -235,7 +237,7 @@ export default function ExpertsByJurisdiction() {
         <div className={styles.enquiryCopy}><h2>Discuss Your Jurisdictional Requirement</h2><div className={styles.enquiryImage}><Image src="/international-network-hero.png" alt="International professionals coordinating cross-border matters" fill sizes="(max-width: 720px) 100vw, 40vw" /></div><a href="tel:+919311664455"><Icon name="phone" />+91 93116 64455</a><a href="mailto:advisory@astronisglobal.com"><Icon name="mail" />advisory@astronisglobal.com</a></div>
         <div className={styles.formPanel}><form className={styles.enquiryForm} onSubmit={submitEnquiry}>
           <label><span>Name *</span><input name="name" autoComplete="name" placeholder="Your full name" minLength={2} required /></label><label><span>Organisation *</span><input name="organisation" autoComplete="organization" placeholder="Company / organisation" required /></label>
-          <label><span>Email *</span><input name="email" type="email" autoComplete="email" placeholder="you@company.com" required /></label><label><span>Phone *</span><input name="phone" type="tel" placeholder="Your phone number" minLength={7} required /></label>
+          <label><span>Email *</span><input name="email" type="email" autoComplete="email" placeholder="you@company.com" required /></label>          <label><span>Phone *</span><CountryCodePhoneField name="phone" placeholder="Enter your phone number" minLength={7} required /></label>
           <label><span>Jurisdiction *</span><select name="jurisdiction" required defaultValue=""><option value="" disabled>Select</option>{popularJurisdictions.map(item => <option key={item}>{item}</option>)}</select></label>
           <label><span>Expertise Required</span><select name="expertise" defaultValue=""><option value="">Select</option>{expertiseOptions.map(item => <option key={item}>{item}</option>)}</select></label>
           <label><span>Service Required</span><select name="service" defaultValue=""><option value="">Select</option>{serviceOptions.map(item => <option key={item}>{item}</option>)}</select></label>
@@ -244,8 +246,8 @@ export default function ExpertsByJurisdiction() {
           <label className={styles.upload}>Upload Supporting Document<input name="upload" type="file" accept=".pdf,.doc,.docx" /></label>
           <small className={styles.uploadNote}>PDF, DOC, DOCX · Max 5 MB</small>
           <EnquiryAgreementCheckbox accepted={enquiryAgreementAccepted} error={enquiryAgreementError} errorId="jurisdiction-enquiry-agreement-error" onChange={(accepted) => { setEnquiryAgreementAccepted(accepted); setEnquiryAgreementError(""); }} onInvalid={() => setEnquiryAgreementError(enquiryAgreementMessage)} />
-          <EmailOtpVerification onCaptchaToken={setCaptchaToken} />
-          <button className={styles.submitButton} type="submit" disabled={submitting || !captchaToken}>{submitting ? "Submitting..." : "Submit Enquiry"} <Icon name="arrow" /></button>{formStatus && <p className={styles.formStatus} role="status">{formStatus}</p>}
+          <EmailOtpVerification />
+          <button className={styles.submitButton} type="submit" disabled={submitting}>{submitting ? "Submitting..." : "Submit Enquiry"} <Icon name="arrow" /></button>{formStatus && <p className={styles.formStatus} role="status">{formStatus}</p>}
         </form></div>
       </div>
     </section>

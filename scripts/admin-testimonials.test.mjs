@@ -132,3 +132,20 @@ test("wires testimonial cards, exports, print filters, actions, and 50-row pagin
   assert.match(emailRoute, /parseAdminEmailAttachments\(form\)/);
   assert.match(emailRoute, /sendMailtrapTransactionalEmail\(email, subject, message, attachmentResult\.attachments\)/);
 });
+
+test("normalizes testimonial image and video MIME types safely", async () => {
+  const {
+    normalizeTestimonialImageType,
+    normalizeTestimonialVideoType,
+    testimonialImageMaxBytes,
+    testimonialVideoMaxBytes,
+  } = await import("../src/lib/testimonial-media.ts");
+
+  assert.equal(normalizeTestimonialImageType("", "portrait.JPG"), "image/jpeg");
+  assert.equal(normalizeTestimonialImageType("", "portrait.png"), "image/png");
+  assert.equal(normalizeTestimonialVideoType("", "recording.mp4"), "video/mp4");
+  assert.equal(normalizeTestimonialVideoType("", "recording.mov"), "video/quicktime");
+  assert.equal(normalizeTestimonialVideoType("", "recording.webm"), "video/webm");
+  assert.equal(testimonialImageMaxBytes, 3 * 1024 * 1024);
+  assert.equal(testimonialVideoMaxBytes, 20 * 1024 * 1024);
+});

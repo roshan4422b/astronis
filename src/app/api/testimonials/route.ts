@@ -2,6 +2,9 @@ import { TESTIMONIAL_AGREEMENT_VERSION } from "@/lib/testimonial-consent";
 import {
   consumeEmailVerification,
   createVerifiedTestimonialEmailProof,
+  isHoneypotFilled,
+  publicFormRateLimit,
+  verifyFormVerification,
   verificationFailure,
 } from "@/lib/form-verification.server";
 import {
@@ -10,6 +13,8 @@ import {
   testimonialMediaBucket,
   testimonialVideoMaxBytes,
   testimonialVideoTypes,
+  normalizeTestimonialImageType,
+  normalizeTestimonialVideoType,
 } from "@/lib/testimonial-media";
 import {
   getTestimonialMediaService,
@@ -28,12 +33,30 @@ function hasValidMediaSignature(type: string, bytes: Uint8Array) {
   return false;
 }
 
+function storageErrorDiagnostic(error: unknown) {
+  if (!error || typeof error !== "object") return { name: "UnknownError" };
+  const storageError = error as {
+    name?: unknown;
+    code?: unknown;
+    status?: unknown;
+    statusCode?: unknown;
+  };
+  return {
+    name: typeof storageError.name === "string" ? storageError.name : "StorageError",
+    ...(typeof storageError.code === "string" ? { code: storageError.code } : {}),
+    ...(typeof storageError.status === "number" ? { status: storageError.status } : {}),
+    ...(typeof storageError.statusCode === "number" ? { statusCode: storageError.statusCode } : {}),
+  };
+}
+
 export async function POST(request: Request) {
   if (!isSameOriginRequest(request))
     return Response.json(
       { message: "This request is not permitted." },
       { status: 403 },
     );
+  const rateLimitResponse = await publicFormRateLimit(request, "testimonials");
+  if (rateLimitResponse) return rateLimitResponse;
   if (Number(request.headers.get("content-length") || 0) > 24 * 1024 * 1024)
     return Response.json(
       {
@@ -53,8 +76,10 @@ export async function POST(request: Request) {
   }
   const get = (k: string) => String(data.get(k) || "").trim();
   const format = get("format");
+  if (isHoneypotFilled(data.get("website"))) {
+    return Response.json({ success: true, message: "Thank you for sharing your testimonial." });
+  }
   if (
-    get("website") ||
     get("name").length < 2 ||
     !/^\S+@\S+\.\S+$/.test(get("email")) ||
     !get("company") ||
@@ -89,7 +114,7 @@ export async function POST(request: Request) {
     (!(video instanceof File) ||
       !video.size ||
       video.size > testimonialVideoMaxBytes ||
-      !testimonialVideoTypes.has(video.type.split(";")[0]))
+      !testimonialVideoTypes.has(normalizeTestimonialVideoType(video.type, video.name)))
   )
     return Response.json(
       { message: "Please submit an MP4, WebM or MOV video under 20 MB." },
@@ -99,7 +124,7 @@ export async function POST(request: Request) {
     photo instanceof File &&
     photo.size &&
     (photo.size > testimonialImageMaxBytes ||
-      !testimonialImageTypes.has(photo.type))
+      !testimonialImageTypes.has(normalizeTestimonialImageType(photo.type, photo.name)))
   )
     return Response.json(
       { message: "Please use a JPG, PNG, WebP or AVIF photograph under 3 MB." },
@@ -121,7 +146,9 @@ export async function POST(request: Request) {
         : { error: error instanceof Error ? error.name : "UnknownError" },
     );
     const message = error instanceof SupabaseServiceConfigurationError
-      ? "Secure testimonial submission has an invalid NEXT_PUBLIC_SUPABASE_URL configuration. Please contact the website team."
+      ? error.variableName === "SUPABASE_SERVICE_ROLE_KEY"
+        ? "Secure testimonial submission is not configured correctly. Please contact the website team."
+        : "Secure testimonial submission has an invalid Supabase URL configuration. Please contact the website team."
       : "Secure testimonial submission is not configured. Please try again later.";
     return Response.json(
       { message },
@@ -155,10 +182,21 @@ export async function POST(request: Request) {
       );
     }
   }
-  const verificationResponse = verificationFailure(
-    await consumeEmailVerification(get("email"), get("emailVerificationToken")),
+  const verification = await verifyFormVerification(
+    request,
+    get("email"),
+    get("captchaToken"),
+    get("emailVerificationToken"),
+    { humanVerificationToken: get("humanVerificationToken") },
   );
-  if (verificationResponse) return verificationResponse;
+  const verificationResponse = verificationFailure(verification);
+  if (verificationResponse) {
+    console.warn("[testimonials] Submission verification failed.", {
+      code: verification.ok ? "verification_failed" : verification.code || "verification_failed",
+      status: verification.ok ? 500 : verification.status,
+    });
+    return verificationResponse;
+  }
   const submissionId = crypto.randomUUID();
   data.set("status", "pending-review");
   const consentAcceptedAt = new Date().toISOString();
@@ -177,16 +215,21 @@ export async function POST(request: Request) {
   let thumbnailPath = "";
   const cleanupUploadedMedia = async () => {
     if (!uploadedPaths.length) return;
-    const { error } = await serviceClient.storage.from(testimonialMediaBucket).remove(uploadedPaths);
-    if (error) {
+    try {
+      const { error } = await serviceClient.storage.from(testimonialMediaBucket).remove(uploadedPaths);
+      if (!error) return;
       console.error("[testimonials] Uploaded media cleanup failed.", {
         code: error.name || "unknown",
+      });
+    } catch (error) {
+      console.error("[testimonials] Uploaded media cleanup failed.", {
+        error: error instanceof Error ? error.name : "UnknownError",
       });
     }
   };
   try {
     if (photo instanceof File && photo.size) {
-      const photoType = photo.type.split(";")[0];
+      const photoType = normalizeTestimonialImageType(photo.type, photo.name);
       if (!hasValidMediaSignature(photoType, new Uint8Array(await photo.arrayBuffer()))) {
         return Response.json({ message: "The photograph content does not match its file type." }, { status: 415 });
       }
@@ -194,7 +237,7 @@ export async function POST(request: Request) {
       uploadedPaths.push(imagePath);
     }
     if (format === "video" && video instanceof File) {
-      const videoType = video.type.split(";")[0];
+      const videoType = normalizeTestimonialVideoType(video.type, video.name);
       if (!hasValidMediaSignature(videoType, new Uint8Array(await video.arrayBuffer()))) {
         await cleanupUploadedMedia();
         return Response.json({ message: "The video content does not match its file type." }, { status: 415 });
@@ -215,6 +258,7 @@ export async function POST(request: Request) {
     await cleanupUploadedMedia();
     console.error("[testimonials] Private media upload failed.", {
       error: error instanceof Error ? error.name : "UnknownError",
+      ...storageErrorDiagnostic(error),
     });
     return Response.json(
       { message: "We could not securely store your media. Please try again later." },
@@ -254,12 +298,25 @@ export async function POST(request: Request) {
     videoSource,
     mediaSubmitted: Boolean((video instanceof File && video.size) || (photo instanceof File && photo.size)),
   };
-  const { error: persistenceError } = await serviceClient.from("cms_content").insert({
-    collection: "testimonials",
-    slug: `submission-${submissionId}`,
-    status: "pending",
-    data: testimonial,
-  });
+  let persistenceError: { code?: string } | null = null;
+  try {
+    const result = await serviceClient.from("cms_content").insert({
+      collection: "testimonials",
+      slug: `submission-${submissionId}`,
+      status: "pending",
+      data: testimonial,
+    });
+    persistenceError = result.error;
+  } catch (error) {
+    await cleanupUploadedMedia();
+    console.error("[testimonials] CMS insert request failed.", {
+      error: error instanceof Error ? error.name : "UnknownError",
+    });
+    return Response.json(
+      { message: "We could not save your testimonial for review. Please try again later." },
+      { status: 503 },
+    );
+  }
   if (persistenceError) {
     await cleanupUploadedMedia();
     const code = persistenceError.code || "unknown";
@@ -272,6 +329,15 @@ export async function POST(request: Request) {
           ? "The CMS rejected this testimonial's fields. Please review the required fields and try again."
           : "We could not save your testimonial for review. Please try again later.";
     return Response.json({ message }, { status: 503 });
+  }
+  const proofConsumption = await consumeEmailVerification(
+    get("email"),
+    get("emailVerificationToken"),
+  );
+  if (!proofConsumption.ok) {
+    console.error("[testimonials] Testimonial was saved but email proof cleanup failed.", {
+      code: proofConsumption.code || "email_verification_cleanup_failed",
+    });
   }
   try {
     if (!webhook)

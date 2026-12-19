@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { usePathname } from "next/navigation";
 import { industries as siteIndustries } from "@/content/site";
+import CountryCodePhoneField from "./country-code-phone-field";
 import {
   enquiryCategoryOptions,
   getPrimaryOptions,
@@ -13,7 +14,7 @@ import {
 import Icon from "./icon";
 import EnquiryAgreementCheckbox, { enquiryAgreementMessage } from "./enquiry-agreement-checkbox";
 import EmailOtpVerification from "./email-otp-verification";
-import { getEmailVerification } from "@/lib/form-verification.client";
+import { fetchWithCaptchaRetry, getEmailVerification } from "@/lib/form-verification.client";
 import styles from "./global-enquiry-form.module.css";
 import { notifyFormSubmission } from "./form-submission-notice";
 
@@ -313,7 +314,7 @@ export default function GlobalEnquiryForm({
     setStatus("");
 
     try {
-      const response = await fetch("/api/enquiry", {
+      const response = await fetchWithCaptchaRetry(form, "/api/enquiry", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
@@ -398,7 +399,7 @@ export default function GlobalEnquiryForm({
               </label>
               <label className={styles.field}>
                 <span>Phone / Country Code</span>
-                <input name="phone" type="tel" value={detail.phone} onChange={(event) => updateField("phone", event.target.value)} autoComplete="tel" placeholder="Phone / Country Code" aria-invalid={Boolean(errors.phone)} />
+                <CountryCodePhoneField name="phone" value={detail.phone} onChange={(phone) => updateField("phone", phone)} placeholder="Enter your phone number" aria-invalid={Boolean(errors.phone)} />
                 {errors.phone && <small className={styles.error}>{errors.phone}</small>}
               </label>
               <label className={styles.field}>
@@ -469,15 +470,7 @@ export default function GlobalEnquiryForm({
 
           <label className={styles.field}>
             <span>Phone / WhatsApp Number</span>
-            <input
-              name="phone"
-              type="tel"
-              value={detail.phone}
-              onChange={(event) => updateField("phone", event.target.value)}
-              autoComplete="tel"
-              placeholder="+91 98765 43210"
-              aria-invalid={Boolean(errors.phone)}
-            />
+            <CountryCodePhoneField name="phone" value={detail.phone} onChange={(phone) => updateField("phone", phone)} placeholder="Enter your phone number" aria-invalid={Boolean(errors.phone)} />
             {errors.phone && <small className={styles.error}>{errors.phone}</small>}
           </label>
 
@@ -845,7 +838,7 @@ export default function GlobalEnquiryForm({
           onInvalid={() => setErrors((current) => ({ ...current, enquiryAgreementAccepted: enquiryAgreementMessage }))}
         />
 
-        <EmailOtpVerification captchaOptional />
+        <EmailOtpVerification honeypot={false} />
 
         <label className={styles.honey} aria-hidden="true">
           Website

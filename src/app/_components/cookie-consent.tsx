@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import styles from "./cookie-consent.module.css";
 
@@ -19,7 +19,6 @@ type ConsentRecord = CookiePreferences & {
 
 const STORAGE_KEY = "astronis-cookie-consent";
 const CONSENT_VERSION = "2026.11.16";
-const CONSENT_TTL_MS = 365 * 24 * 60 * 60 * 1000;
 
 const defaultPreferences: CookiePreferences = {
   necessary: true,
@@ -53,20 +52,6 @@ function getConsentSnapshot() {
   } catch {
     return fallbackConsent;
   }
-}
-
-function getServerConsentSnapshot() {
-  return null;
-}
-
-function subscribeToConsent(onStoreChange: () => void) {
-  window.addEventListener("astronis-cookie-consent-change", onStoreChange);
-  window.addEventListener("storage", onStoreChange);
-
-  return () => {
-    window.removeEventListener("astronis-cookie-consent-change", onStoreChange);
-    window.removeEventListener("storage", onStoreChange);
-  };
 }
 
 function parseConsent(raw: string | null): ConsentRecord | null {
@@ -129,25 +114,12 @@ function persistConsent(nextPreferences: CookiePreferences) {
   }
 }
 
-function isConsentCurrent(record: ConsentRecord | null) {
-  if (!record) {
-    return false;
-  }
-
-  return Date.now() - record.timestamp < CONSENT_TTL_MS;
-}
-
 export default function CookieConsentManager() {
-  const consentSnapshot = useSyncExternalStore(
-    subscribeToConsent,
-    getConsentSnapshot,
-    getServerConsentSnapshot,
-  );
-  const bannerVisible = !isConsentCurrent(parseConsent(consentSnapshot));
+  const [bannerVisible, setBannerVisible] = useState(true);
   const [panelOpen, setPanelOpen] = useState(false);
   const [draftPreferences, setDraftPreferences] = useState<CookiePreferences>(() => {
     const saved = getSavedConsent();
-    return isConsentCurrent(saved) ? normalizePreferences(saved) : { ...defaultPreferences };
+    return saved ? normalizePreferences(saved) : { ...defaultPreferences };
   });
 
   useEffect(() => {
@@ -176,6 +148,7 @@ export default function CookieConsentManager() {
     persistConsent(nextPreferences);
     setDraftPreferences(nextPreferences);
     setPanelOpen(false);
+    setBannerVisible(false);
   };
 
   const acceptAll = () => {
