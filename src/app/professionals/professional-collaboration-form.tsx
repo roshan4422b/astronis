@@ -71,6 +71,7 @@ export default function CollaborationForm() {
     data.set("connectWith", "general");
     data.set("collaborationEnquiry", "yes");
     data.set("enquiryAgreementId", "enquiry-communication-consultation-consent");
+    data.set("consent", "yes");
     if (file) data.append("documents", file);
 
     setBusy(true);

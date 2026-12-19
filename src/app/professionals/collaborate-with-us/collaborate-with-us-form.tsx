@@ -75,6 +75,7 @@ export default function CollaborateWithUsForm() {
     data.set("applicationType", "professional");
     data.set("careerAgreementId", "career-professional-partnership-consent");
     data.set("enquiryAgreementId", "enquiry-communication-consultation-consent");
+    data.set("consent", "yes");
     if (file) data.append("documents", file);
     setBusy(true);
     setStatus("");
