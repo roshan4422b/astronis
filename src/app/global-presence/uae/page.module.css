@@ -47,6 +47,9 @@
 .enquiryIntro p { margin-top: 8px; color: #e0eaf3; font-size: max(var(--font-size-min), 12px); line-height: 1.5; }
 .enquiryForm { display: flex; min-width: 0; align-items: center; padding: 18px clamp(18px, 3vw, 42px); }
 .enquiryForm > * { width: 100%; }
+:global(#main-content .global-presence-route-scope) .enquiryIntro :is(h2, p) { color: #fff !important; }
+:global(#main-content .global-presence-route-scope) .contactStrip :is(strong, a) { color: #fff !important; }
+:global(#main-content .global-presence-route-scope) .enquiryForm :global(button[class*="_button"]) { color: #fff !important; }
 
 .contactStrip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 17px max(32px, calc((100% - 1360px) / 2)); color: #fff; background: #062952; }
 .contactStrip > div { display: flex; min-width: 0; align-items: center; justify-content: center; gap: 12px; padding: 5px 15px; }

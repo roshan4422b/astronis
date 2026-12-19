@@ -2082,7 +2082,9 @@ main section[class*="hero"] :is(a, button):is(
   padding: 14px 20px 8px;
   color: var(--ink);
   text-align: center;
-  background: linear-gradient(110deg, #f4f8ff, white 48%, #eef5ff);
+  background:
+    linear-gradient(110deg, rgba(4, 20, 39, 0.3), rgba(4, 20, 39, 0.08)),
+    url("/hero_section.png") center 54% / cover no-repeat;
 }
 .contact-hero h1 {
   font-size: max(var(--font-size-min), clamp(48px, 6vw, 68px));

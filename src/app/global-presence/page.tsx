@@ -349,9 +349,8 @@ export default async function GlobalPresencePage() {
           </div>
 
           <div className={styles.journeyRow}>
-            {journeySteps.map((step, index) => (
+            {journeySteps.map((step) => (
               <div key={step} className={styles.journeyStep}>
-                <span>{String(index + 1).padStart(2, "0")}</span>
                 <h3>{step}</h3>
               </div>
             ))}
@@ -490,9 +489,8 @@ export default async function GlobalPresencePage() {
           </div>
 
           <div className={styles.collaborationGrid}>
-            {collaborationStages.map(([title, text], index) => (
+            {collaborationStages.map(([title, text]) => (
               <article key={title} className={styles.collaborationCard}>
-                <span className={styles.stepCount}>{String(index + 1).padStart(2, "0")}</span>
                 <h3>{title}</h3>
                 <p>{text}</p>
               </article>
