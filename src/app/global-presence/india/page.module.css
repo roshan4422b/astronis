@@ -572,6 +572,93 @@
 .marketSections.wideStack .industryImage { min-height: 150px; aspect-ratio: 1.45; margin-bottom: 9px; }
 .marketSections.wideStack .industryTile { font-size: max(var(--font-size-min), 15px); line-height: 1.35; }
 
+.marketSections.wideStack > .container > section[aria-labelledby="corridor-title"] > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-block: 16px 0;
+  padding: 0;
+}
+.marketSections.wideStack > .container > section[aria-labelledby="corridor-title"] article {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0;
+  padding: 16px;
+  border: 1px solid #d5e3f0;
+  border-top: 3px solid #145b9b;
+  border-radius: 8px;
+  background: linear-gradient(145deg, #fff, #f3f8fd);
+  box-shadow: 0 8px 20px rgb(15 55 95 / 7%);
+}
+.marketSections.wideStack > .container > section[aria-labelledby="corridor-title"] article > div:first-child {
+  align-items: center;
+  gap: 11px;
+  padding: 0 2px 12px;
+  border-bottom: 1px solid #dbe7f2;
+}
+.marketSections.wideStack > .container > section[aria-labelledby="corridor-title"] article h3 {
+  color: #20384d !important;
+  font-family: Georgia, serif;
+  font-size: max(var(--font-size-min), 18px);
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+}
+.marketSections.wideStack > .container > section[aria-labelledby="corridor-title"] article ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 13px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: max(var(--font-size-min), 13px);
+  line-height: 1.3;
+}
+.marketSections.wideStack > .container > section[aria-labelledby="corridor-title"] article li {
+  display: flex;
+  min-width: 0;
+  min-height: 38px;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px;
+  border: 1px solid #e0eaf4;
+  border-radius: 4px;
+  background: #fff;
+  color: #29445f !important;
+}
+.marketSections.wideStack > .container > section[aria-labelledby="corridor-title"] article li::before {
+  width: 6px;
+  height: 6px;
+  flex: 0 0 6px;
+  border-radius: 50%;
+  background: #d4af37;
+  content: "";
+}
+.marketSections.wideStack > .container > section[aria-labelledby="corridor-title"] > a {
+  display: inline-flex;
+  min-height: 44px;
+  align-self: flex-start;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+  padding: 0 16px;
+  border: 1px solid #145b9b;
+  border-radius: 4px;
+  background: linear-gradient(135deg, #145b9b, #0b3974);
+  box-shadow: 0 6px 14px rgb(13 64 118 / 18%);
+  color: #fff !important;
+}
+.marketSections.wideStack > .container > section[aria-labelledby="corridor-title"] > a svg { width: 16px; height: 16px; color: #fff !important; }
+.marketSections.wideStack > .container > section[aria-labelledby="corridor-title"] > a:hover { background: linear-gradient(135deg, #0b4b84, #082f61); }
+.marketSections.wideStack > .container > section[aria-labelledby="corridor-title"] > a:focus-visible { outline: 3px solid #d4af37; outline-offset: 3px; }
+:global(#main-content .global-presence-route-scope) .marketSections.wideStack > .container > section[aria-labelledby="corridor-title"] > .eyebrow {
+  color: #145b9b !important;
+}
+:global(#main-content .global-presence-route-scope) .marketSections.wideStack > .container > section[aria-labelledby="corridor-title"] > h2 {
+  color: #122f4d !important;
+}
+
 .discovery.wideStack { padding-block: 34px 40px; }
 .discovery.wideStack > .container { grid-template-columns: minmax(0, 1fr); gap: 34px; }
 .discovery.wideStack > .container > section { min-width: 0; }
@@ -596,6 +683,8 @@
   .marketSections.wideStack > .container { gap: 12px; }
   .marketSections.wideStack > .container > section { padding: 20px 16px; }
   .marketSections.wideStack .corridorGrid { gap: 10px; }
+  .marketSections.wideStack > .container > section[aria-labelledby="corridor-title"] > div { grid-template-columns: 1fr; }
+  .marketSections.wideStack > .container > section[aria-labelledby="corridor-title"] article { padding: 13px; }
   .marketSections.wideStack article > div:first-child > span { width: 42px; height: 42px; flex-basis: 42px; }
   .marketSections.wideStack .industries > div:nth-child(2) { gap: 16px 12px; }
   .marketSections.wideStack .industryImage { min-height: 120px; }
@@ -613,6 +702,7 @@
 
 @media (max-width: 420px) {
   .marketSections.wideStack > .container > section { padding-inline: 13px; }
+  .marketSections.wideStack > .container > section[aria-labelledby="corridor-title"] article ul { grid-template-columns: 1fr; }
   .marketSections.wideStack .corridorList { gap: 14px 23px; }
   .marketSections.wideStack .corridorList a { font-size: max(var(--font-size-min), 13px); }
   .marketSections.wideStack .corridors .corridorList { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 10px; }
@@ -622,4 +712,46 @@
   .discovery.wideStack .articleGrid { grid-template-columns: 1fr; }
   .discovery.wideStack .articleCard { display: block; }
   .discovery.wideStack .articleImage { min-height: 130px; aspect-ratio: 1.65; }
+}
+
+#overview .overviewCopy {
+  padding: clamp(22px, 3vw, 36px);
+  border: 1px solid #d5e5f5;
+  border-left: 5px solid #0d63c7;
+  border-radius: 0 14px 14px 0;
+  background: linear-gradient(125deg, #eef6ff 0%, #fff 78%);
+  box-shadow: 0 14px 32px rgb(10 54 103 / 8%);
+}
+
+:global(#main-content .global-presence-route-scope) #overview .overviewCopy .eyebrow {
+  display: inline-flex;
+  padding: 6px 10px;
+  border-radius: 3px;
+  background: #082b53;
+  color: #d4af37 !important;
+  letter-spacing: 1.1px;
+}
+
+:global(#main-content .global-presence-route-scope) #overview .overviewCopy h2 {
+  color: #000 !important;
+}
+
+:global(#main-content .global-presence-route-scope) #overview .overviewCopy p {
+  color: #435b72 !important;
+}
+
+:global(#main-content .global-presence-route-scope) #overview .overviewCopy .textLink {
+  border-color: #0d63c7;
+  background: linear-gradient(135deg, #0d63c7, #084b9d);
+  color: #fff !important;
+}
+
+:global(#main-content .global-presence-route-scope) #overview .overviewCopy .textLink svg {
+  color: #fff !important;
+}
+
+:global(#main-content .global-presence-route-scope) #overview .overviewCopy .textLink:is(:hover, :focus-visible) {
+  border-color: #073b78;
+  background: #073b78;
+  box-shadow: 0 8px 18px rgb(8 53 106 / 24%);
 }
