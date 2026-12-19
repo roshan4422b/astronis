@@ -2,45 +2,20 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import {
+  COOKIE_CONSENT_STORAGE_KEY,
+  ConsentRecord,
+  CookiePreferences,
+  createCookieConsent,
+  defaultCookiePreferences,
+  normalizeCookiePreferences,
+  parseCookieConsent,
+} from "@/lib/cookie-consent";
 import styles from "./cookie-consent.module.css";
 
 type CookieCategory = "functional" | "analytics" | "marketing";
-type CookiePreferences = {
-  necessary: boolean;
-  functional: boolean;
-  analytics: boolean;
-  marketing: boolean;
-};
-
-type ConsentRecord = CookiePreferences & {
-  version: string;
-  timestamp: number;
-};
-
-const STORAGE_KEY = "astronis-cookie-consent";
-const CONSENT_VERSION = "2026.11.16";
-
-const defaultPreferences: CookiePreferences = {
-  necessary: true,
-  functional: false,
-  analytics: false,
-  marketing: false,
-};
 
 let fallbackConsent: string | null = null;
-
-function normalizePreferences(value: Partial<CookiePreferences> | null | undefined): CookiePreferences {
-  if (!value) {
-    return { ...defaultPreferences };
-  }
-
-  return {
-    necessary: true,
-    functional: Boolean(value.functional),
-    analytics: Boolean(value.analytics),
-    marketing: Boolean(value.marketing),
-  };
-}
 
 function getConsentSnapshot() {
   if (typeof window === "undefined") {
@@ -48,85 +23,70 @@ function getConsentSnapshot() {
   }
 
   try {
-    return window.localStorage.getItem(STORAGE_KEY);
+    return window.localStorage.getItem(COOKIE_CONSENT_STORAGE_KEY);
   } catch {
     return fallbackConsent;
   }
 }
 
-function parseConsent(raw: string | null): ConsentRecord | null {
-  if (!raw) {
-    return null;
-  }
-
-  try {
-    const parsed = JSON.parse(raw) as Partial<ConsentRecord>;
-    if (
-      typeof parsed?.timestamp !== "number" ||
-      typeof parsed?.version !== "string" ||
-      parsed.version !== CONSENT_VERSION
-    ) {
-      return null;
-    }
-
-    return {
-      ...normalizePreferences(parsed),
-      version: CONSENT_VERSION,
-      timestamp: parsed.timestamp,
-    };
-  } catch {
-    return null;
-  }
+function getSavedConsent() {
+  return parseCookieConsent(getConsentSnapshot());
 }
 
-function getSavedConsent() {
-  return parseConsent(getConsentSnapshot());
+function publishConsent(record: ConsentRecord | null) {
+  if (typeof window === "undefined") {
+    return;
+  }
+
+  const safeConsent = record ? { ...record, necessary: true } : null;
+  (window as Window & {
+    __astronisCookieConsent?: ConsentRecord | null;
+  }).__astronisCookieConsent = safeConsent;
+  window.dispatchEvent(
+    new CustomEvent("astronis-cookie-consent-change", {
+      detail: safeConsent,
+    }),
+  );
 }
 
 function persistConsent(nextPreferences: CookiePreferences) {
-  const record: ConsentRecord = {
-    ...nextPreferences,
-    version: CONSENT_VERSION,
-    timestamp: Date.now(),
-  };
-
+  const record = createCookieConsent(nextPreferences);
   fallbackConsent = JSON.stringify(record);
 
   if (typeof window !== "undefined") {
     try {
-      window.localStorage.setItem(STORAGE_KEY, fallbackConsent);
+      window.localStorage.setItem(COOKIE_CONSENT_STORAGE_KEY, fallbackConsent);
     } catch {
-      // Ignore storage failures and continue with in-memory consent state.
+      // Keep the in-memory preference for this page session if storage is unavailable.
     }
 
-    const safeConsent = {
-      ...record,
-      necessary: true,
-    };
-    (window as Window & {
-      __astronisCookieConsent?: ConsentRecord;
-    }).__astronisCookieConsent = safeConsent;
-    window.dispatchEvent(
-      new CustomEvent("astronis-cookie-consent-change", {
-        detail: safeConsent,
-      }),
-    );
+    publishConsent(record);
   }
 }
 
 export default function CookieConsentManager() {
-  const [bannerVisible, setBannerVisible] = useState(true);
+  const [bannerVisible, setBannerVisible] = useState(false);
   const [panelOpen, setPanelOpen] = useState(false);
-  const [draftPreferences, setDraftPreferences] = useState<CookiePreferences>(() => {
-    const saved = getSavedConsent();
-    return saved ? normalizePreferences(saved) : { ...defaultPreferences };
-  });
+  const [draftPreferences, setDraftPreferences] = useState<CookiePreferences>({ ...defaultCookiePreferences });
 
   useEffect(() => {
+    const syncSavedConsent = () => {
+      const savedConsent = getSavedConsent();
+      setDraftPreferences(savedConsent ? normalizeCookiePreferences(savedConsent) : { ...defaultCookiePreferences });
+      setBannerVisible(!savedConsent);
+      publishConsent(savedConsent);
+    };
+
     const openSettings = () => {
       const savedConsent = getSavedConsent();
-      setDraftPreferences(savedConsent ? normalizePreferences(savedConsent) : { ...defaultPreferences });
+      setDraftPreferences(savedConsent ? normalizeCookiePreferences(savedConsent) : { ...defaultCookiePreferences });
       setPanelOpen(true);
+    };
+
+    const onStorageChange = (event: StorageEvent) => {
+      if (event.key === null || event.key === COOKIE_CONSENT_STORAGE_KEY) {
+        syncSavedConsent();
+      }
     };
 
     const onKeyDown = (event: KeyboardEvent) => {
@@ -135,11 +95,14 @@ export default function CookieConsentManager() {
       }
     };
 
+    syncSavedConsent();
     window.addEventListener("astronis-open-cookie-settings", openSettings);
+    window.addEventListener("storage", onStorageChange);
     window.addEventListener("keydown", onKeyDown);
 
     return () => {
       window.removeEventListener("astronis-open-cookie-settings", openSettings);
+      window.removeEventListener("storage", onStorageChange);
       window.removeEventListener("keydown", onKeyDown);
     };
   }, [panelOpen]);
@@ -224,7 +187,7 @@ export default function CookieConsentManager() {
               <button type="button" className={`${styles.button} ${styles.manage}`} onClick={() => setPanelOpen(true)}>
                 Manage Cookies
               </button>
-              <button type="button" className={`${styles.button} ${styles.primary}`} onClick={rejectAll}>
+              <button type="button" className={`${styles.button} ${styles.manage}`} onClick={rejectAll}>
                 Reject All
               </button>
               <button type="button" className={`${styles.button} ${styles.primary}`} onClick={acceptAll}>
