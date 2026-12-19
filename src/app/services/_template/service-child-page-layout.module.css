@@ -56,8 +56,12 @@
 }
 
 .pageLayout .pageContent :global(section[class*="services"]) {
-  padding-block: 86px !important;
+  padding-block: 32px !important;
   background-color: #fff !important;
+}
+
+.pageLayout .pageContent :global(section[class*="intro"]) {
+  padding-bottom: 32px !important;
 }
 
 .pageContent :global(section[class*="services"]) :global([class*="serviceGrid"]) {
@@ -111,7 +115,11 @@
 
 @media (max-width: 700px) {
   .pageLayout .pageContent :global(section[class*="services"]) {
-    padding-block: 64px !important;
+    padding-block: 24px !important;
+  }
+
+  .pageLayout .pageContent :global(section[class*="intro"]) {
+    padding-bottom: 24px !important;
   }
 
   .pageContent :global(section[class*="services"]) :global([class*="serviceGrid"]) {
