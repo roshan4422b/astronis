@@ -2,6 +2,8 @@ import { TESTIMONIAL_AGREEMENT_VERSION } from "@/lib/testimonial-consent";
 import {
   consumeEmailVerification,
   createVerifiedTestimonialEmailProof,
+  isHoneypotFilled,
+  publicFormRateLimit,
   verificationFailure,
 } from "@/lib/form-verification.server";
 import {
@@ -52,6 +54,8 @@ export async function POST(request: Request) {
       { message: "This request is not permitted." },
       { status: 403 },
     );
+  const rateLimitResponse = await publicFormRateLimit(request, "testimonials");
+  if (rateLimitResponse) return rateLimitResponse;
   if (Number(request.headers.get("content-length") || 0) > 24 * 1024 * 1024)
     return Response.json(
       {
@@ -71,8 +75,10 @@ export async function POST(request: Request) {
   }
   const get = (k: string) => String(data.get(k) || "").trim();
   const format = get("format");
+  if (isHoneypotFilled(data.get("website"))) {
+    return Response.json({ success: true, message: "Thank you for sharing your testimonial." });
+  }
   if (
-    get("website") ||
     get("name").length < 2 ||
     !/^\S+@\S+\.\S+$/.test(get("email")) ||
     !get("company") ||

@@ -1,7 +1,9 @@
 import {
   emailOtpFailureResponse,
+  isHoneypotFilled,
   isValidVerificationEmail,
   logEmailOtpFailure,
+  publicFormRateLimit,
   sendEmailOtp,
 } from "@/lib/form-verification.server";
 import { isSameOriginRequest } from "@/lib/request-origin";
@@ -12,14 +14,22 @@ export async function POST(request: Request) {
   if (!isSameOriginRequest(request)) {
     return Response.json({ message: "This request is not permitted." }, { status: 403 });
   }
+  const rateLimitResponse = await publicFormRateLimit(request, "verification-send-enquiry-otp");
+  if (rateLimitResponse) return rateLimitResponse;
 
-  let body: { email?: unknown };
+  let body: { email?: unknown; website?: unknown };
   try {
     body = (await request.json()) as { email?: unknown };
   } catch {
     return Response.json({ message: "Please enter a valid email address." }, { status: 400 });
   }
 
+  if (isHoneypotFilled(body.website)) {
+    return Response.json({
+      message: "A 6-digit verification code has been sent to your email address.",
+      retryAfter: 60,
+    });
+  }
   const email = String(body.email ?? "").trim().toLowerCase();
   if (!isValidVerificationEmail(email)) {
     return Response.json({ message: "Please enter a valid email address." }, { status: 400 });

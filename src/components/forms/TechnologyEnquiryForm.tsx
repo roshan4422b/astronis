@@ -249,7 +249,7 @@ export default function TechnologyEnquiryForm({
           onInvalid={() => setErrors((current) => ({ ...current, enquiryAgreementAccepted: enquiryAgreementMessage }))}
         />
 
-        <EmailOtpVerification captchaOptional />
+        <EmailOtpVerification captchaOptional honeypot={false} />
 
         <button type="submit" className={styles.button} disabled={busy}>
           {busy ? "Sending..." : compact ? "Submit Enquiry" : "Discuss My Technology Requirement"}

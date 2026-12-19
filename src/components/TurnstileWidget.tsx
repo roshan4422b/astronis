@@ -136,6 +136,9 @@ export default function TurnstileWidget({
         window.turnstile?.reset(idRef.current ?? undefined);
       },
       "error-callback": (errorCode: unknown) => {
+        console.warn("[turnstile] Widget reported an error.", {
+          errorCode: String(errorCode).slice(0, 32),
+        });
         if (String(errorCode) === "110200") {
           reportError(
             `CAPTCHA is not enabled for ${window.location.hostname}. Add this hostname to the Turnstile widget's allowed hostnames.`,
@@ -193,6 +196,7 @@ export default function TurnstileWidget({
           src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
           strategy="afterInteractive"
           onLoad={mount}
+          onError={() => reportError("Cloudflare Turnstile could not load. Please retry.")}
         />
       ) : (
         <p role="alert">Security verification is temporarily unavailable.</p>

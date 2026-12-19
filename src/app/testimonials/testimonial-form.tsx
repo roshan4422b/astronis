@@ -645,7 +645,7 @@ export default function TestimonialForm({
               </span>
             </label>
           </div>
-          <EmailOtpVerification captchaDisplayOnly onVerificationChange={setEmailVerified} />
+          <EmailOtpVerification captchaDisplayOnly honeypot={false} onVerificationChange={setEmailVerified} />
           <button className="button" type="submit" disabled={busy || recording || cameraStarting || !emailVerified || !formValid}>
             {busy ? "Submitting…" : "Submit for Review"}
             <Icon name="arrow" />

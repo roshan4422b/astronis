@@ -66,8 +66,8 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
   const [paymentConfig, setPaymentConfig] = useState<PaymentConfig | null>(null);
   const [paymentFailure, setPaymentFailure] = useState("");
   const paymentInFlight = useRef(false);
-  const idempotencyKey = useRef("");
-  if (!idempotencyKey.current) idempotencyKey.current = crypto.randomUUID();
+  const idempotencyKey = useRef<string | null>(null);
+  if (idempotencyKey.current === null) idempotencyKey.current = crypto.randomUUID();
   const [month, setMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
   const dialog = useRef<HTMLDivElement>(null);
   const previousFocus = useRef<HTMLElement | null>(null);
@@ -159,13 +159,23 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
           consent,
           enquiryAgreementAccepted: "yes",
           enquiryAgreementId: "enquiry-communication-consultation-consent",
+          website: dialog.current!.querySelector<HTMLInputElement>('input[name="website"]')?.value || "",
           ...verification,
           idempotencyKey: idempotencyKey.current,
         }),
         signal: AbortSignal.timeout(20_000),
       });
-      const result = await response.json() as { success?: boolean; duplicate?: boolean; message?: string };
+      const result = await response.json() as {
+        success?: boolean;
+        duplicate?: boolean;
+        message?: string;
+        meetingReference?: string;
+      };
       if (!response.ok || result.success !== true) throw new Error(result.message || "We couldn't save your meeting request. Please retry.");
+      if (!result.meetingReference) {
+        setMessage(result.message || "Your meeting request has been received.");
+        return;
+      }
       setMessage(result.duplicate
         ? "Your meeting request was already saved. Opening secure payment."
         : "Thank you! Your meeting request has been saved. Opening secure payment.");

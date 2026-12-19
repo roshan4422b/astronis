@@ -1,4 +1,5 @@
 import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
+import { isIP } from "node:net";
 import { MailtrapClient } from "mailtrap";
 import type { Attachment } from "mailtrap";
 
@@ -198,6 +199,50 @@ async function redisCommand<T>(command: unknown[]): Promise<T> {
   return payload.result as T;
 }
 
+const publicFormRateLimitScript = `
+local count = redis.call("INCR", KEYS[1])
+if count == 1 then redis.call("EXPIRE", KEYS[1], ARGV[1]) end
+return count
+`;
+
+export async function publicFormRateLimit(request: Request, scope: string) {
+  const forwardedIp = request.headers.get("cf-connecting-ip")
+    || request.headers.get("x-real-ip")
+    || request.headers.get("x-forwarded-for")?.split(",")[0];
+  const normalizedIp = forwardedIp?.trim() || "unknown";
+  const ipDigest = createHash("sha256")
+    .update(isIP(normalizedIp) ? normalizedIp : "unknown")
+    .digest("hex");
+
+  try {
+    const count = await redisCommand<number>([
+      "EVAL",
+      publicFormRateLimitScript,
+      "1",
+      `astronis:public-form-rate-limit:${scope}:${ipDigest}`,
+      "600",
+    ]);
+    if (count <= 5) return null;
+    return Response.json(
+      { success: false, message: "Too many requests. Please try again later.", retryAfter: 600 },
+      { status: 429, headers: { "Cache-Control": "no-store" } },
+    );
+  } catch (error) {
+    console.error("[public-form-rate-limit] Shared rate-limit storage failed.", {
+      scope,
+      error: error instanceof Error ? error.name : "UnknownError",
+    });
+    return Response.json(
+      { success: false, message: "This service is temporarily unavailable. Please try again later." },
+      { status: 503, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+}
+
+export function isHoneypotFilled(value: unknown) {
+  return typeof value === "string" && value.trim().length > 0;
+}
+
 function digestEmail(email: string) {
   return createHash("sha256").update(email).digest("hex");
 }
@@ -298,7 +343,14 @@ export async function verifyTurnstileResult(
     throw new Error("Cloudflare Turnstile is not configured.");
   }
   const responseToken = token.trim();
-  if (!responseToken || responseToken.length > 2048) return { valid: false, retryable: false };
+  if (!responseToken || responseToken.length > 2048) {
+    console.warn("[turnstile] Verification rejected.", {
+      route: new URL(request.url).pathname,
+      errorCodes: [responseToken ? "invalid-input-response" : "missing-input-response"],
+      reason: responseToken ? "invalid-token-length" : "missing-token",
+    });
+    return { valid: false, retryable: false };
+  }
 
   const body = new URLSearchParams({ secret, response: responseToken });
   const remoteIp = request.headers.get("cf-connecting-ip");
@@ -360,7 +412,8 @@ export async function verifyTurnstileResult(
   const validTestHostname = usingTestToken && hostname === "example.com";
   const hostnameMatches = hostnames.has(hostname) || validTestHostname;
   if (result.success !== true || !hostnameMatches) {
-    console.warn("Cloudflare Turnstile verification rejected.", {
+    console.warn("[turnstile] Verification rejected.", {
+      route: new URL(request.url).pathname,
       errorCodes,
       hostname: hostname || null,
       expectedHostnames: [...hostnames],
@@ -539,11 +592,16 @@ export async function consumeFormVerification(
     return { ok: false, status: 503, message: "Verification is temporarily unavailable. Please try again." };
   }
   if (!captchaResult.valid) {
+    const retryable = Boolean(
+      options.exposeRetryableCaptchaFailure && captchaResult.retryable,
+    );
     return {
       ok: false,
-      status: options.exposeRetryableCaptchaFailure && captchaResult.retryable ? 409 : 400,
-      message: "Please complete the CAPTCHA verification and try again.",
-      ...(options.exposeRetryableCaptchaFailure && captchaResult.retryable ? { retryable: true } : {}),
+      status: retryable ? 409 : 400,
+      message: retryable
+        ? "This CAPTCHA token expired or was already used. Please complete a new check and submit again."
+        : "Please complete the CAPTCHA verification and try again.",
+      ...(retryable ? { retryable: true } : {}),
     };
   }
   return consumeEmailVerification(emailValue, verificationToken);

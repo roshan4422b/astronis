@@ -1,6 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
-import { consumeFormVerification, verificationFailure } from "@/lib/form-verification.server";
+import {
+  consumeFormVerification,
+  isHoneypotFilled,
+  publicFormRateLimit,
+  verificationFailure,
+} from "@/lib/form-verification.server";
 import {
   backgrounds, categories, countries, engagementOptions, experienceBands, hierarchiesFor,
   isSeniorReview, positionDisplayLabel, positionsFor, specialisationsFor, subdivisionCountryCodes, indianStates,
@@ -12,10 +17,6 @@ export const dynamic = "force-dynamic";
 
 const DEFAULT_FILE_LIMIT = 8 * 1024 * 1024;
 const MAX_FILE_LIMIT = 20 * 1024 * 1024;
-const rateWindow = 15 * 60 * 1000;
-const rateLimit = 8;
-const requests = new Map<string, { count: number; resetAt: number }>();
-
 function fileLimit() {
   const value = Number(process.env.PROFESSIONAL_APPLICATION_MAX_FILE_BYTES || DEFAULT_FILE_LIMIT);
   return Number.isSafeInteger(value) && value > 0 ? Math.min(value, MAX_FILE_LIMIT) : DEFAULT_FILE_LIMIT;
@@ -47,19 +48,17 @@ export async function POST(request: Request) {
     try { if (new URL(origin).host !== new URL(request.url).host) return response("This request could not be verified.", 403); }
     catch { return response("This request could not be verified.", 403); }
   }
-  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-  const now = Date.now();
-  const current = requests.get(forwarded);
-  if (current && current.resetAt > now && current.count >= rateLimit) return response("Too many attempts. Please try again later.", 429);
-  requests.set(forwarded, current && current.resetAt > now ? { ...current, count: current.count + 1 } : { count: 1, resetAt: now + rateWindow });
-  if (requests.size > 5000) for (const [key, entry] of requests) if (entry.resetAt <= now) requests.delete(key);
+  const rateLimitResponse = await publicFormRateLimit(request, "professional-application");
+  if (rateLimitResponse) return rateLimitResponse;
 
   const declaredLength = Number(request.headers.get("content-length") || 0);
   const limit = fileLimit();
   if (declaredLength > limit + 6 * 1024 * 1024) return response("The application upload is too large.", 413);
   let form: FormData;
   try { form = await request.formData(); } catch { return response("The application could not be read. Please try again.", 400); }
-  if (form.get("website")) return response("The application could not be accepted.", 400);
+  if (isHoneypotFilled(form.get("website"))) {
+    return NextResponse.json({ success: true }, { status: 202, headers: { "Cache-Control": "no-store" } });
+  }
   const raw = form.get("application");
   const cv = form.get("cv");
   const profilePhoto = form.get("profilePhoto");

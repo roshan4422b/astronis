@@ -201,7 +201,7 @@ export default function IndustryEnquiryForm({ defaultIndustry = "" }: { defaultI
           onInvalid={() => setErrors((current) => ({ ...current, enquiryAgreementAccepted: enquiryAgreementMessage }))}
         />
 
-        <EmailOtpVerification captchaOptional compact />
+        <EmailOtpVerification captchaOptional compact honeypot={false} />
 
         <button type="submit" className={styles.button} disabled={busy}>
           {busy ? "Sending..." : "Discuss My Industry Requirement"}

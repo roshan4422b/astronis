@@ -475,7 +475,7 @@ export default function ProfessionalApplicationForm({
 
     const data = new FormData();
     data.set("application", JSON.stringify(application));
-    data.set("website", website);
+    data.set("website", form.querySelector<HTMLInputElement>('input[name="website"]')?.value || "");
     data.set("cv", file);
     if (profilePhoto) data.set("profilePhoto", profilePhoto);
     setSubmitting(true); setStatus("");
@@ -609,6 +609,7 @@ export default function ProfessionalApplicationForm({
             }}
             resetCaptchaOnSubmit={false}
             captchaOptional
+            honeypot={false}
             captchaStaticImage
             captchaMode="invisible"
             captchaForOtp={false}
