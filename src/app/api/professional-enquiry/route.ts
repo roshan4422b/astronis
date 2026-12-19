@@ -5,6 +5,7 @@ import {
   publicFormRateLimit,
   verificationFailure,
 } from "@/lib/form-verification.server";
+import { getProfessionalEnquiryValidationError } from "@/lib/professional-enquiry-validation";
 import { countries } from "@/content/site";
 
 const allowedExtensions = new Set(["pdf", "doc", "docx", "jpg", "jpeg", "png"]);
@@ -40,27 +41,42 @@ export async function POST(request: Request) {
   if (isHoneypotFilled(value("website"))) {
     return Response.json({ success: true, message: "Your enquiry has been received." });
   }
-  if (enquiryAgreementAccepted !== "yes" || enquiryAgreementId !== "enquiry-communication-consultation-consent") {
-    return Response.json({ message: "Please read and accept the Enquiry, Communication & Consultation Consent Agreement before submitting your enquiry." }, { status: 400 });
+  if (enquiryAgreementAccepted !== "yes") {
+    return Response.json({
+      field: "enquiryAgreementAccepted",
+      message: "Please read and accept the Enquiry, Communication & Consultation Consent Agreement before submitting your enquiry.",
+    }, { status: 400 });
   }
-  if (careerApplication && (
-    value("applicationType") !== "professional" ||
-    value("careerAgreementAccepted") !== "yes" ||
-    value("careerAgreementId") !== "career-professional-partnership-consent"
-  )) {
-    return Response.json({ message: "Please read and accept the Career, Professional Association & Partnership Application Consent Agreement before submitting your application." }, { status: 400 });
+  if (enquiryAgreementId !== "enquiry-communication-consultation-consent") {
+    return Response.json({
+      field: "enquiryAgreementId",
+      message: "The enquiry consent agreement could not be verified. Please review it and try again.",
+    }, { status: 400 });
   }
-  if (!(["specific", "practice", "jurisdiction", "general"].includes(fields.connectWith)) ||
-      (fields.connectWith === "specific" && !fields.professional) ||
-      (fields.connectWith === "practice" && !fields.service) ||
-      (fields.connectWith === "jurisdiction" && !fields.location && !locationOptional) ||
-      (fields.footprint && !countries.includes(fields.footprint)) ||
-      (collaborationEnquiry && (!fields.company || !fields.professionalType || !fields.service || !fields.location)) ||
-      (collaborateWithUs && (!fields.company || !fields.professionalType || !fields.service || !fields.collaborationInterest)) ||
-      fields.name.length < 2 || fields.name.length > 120 || !/^\S+@\S+\.\S+$/.test(fields.email) || fields.email.length > 254 ||
-      fields.phone.length < 7 || fields.message.length < 10 || fields.message.length > 1000 ||
-      value("consent") !== "yes" || Object.values(fields).some(field => field.length > 1000)) {
-    return Response.json({ message: "Please check the required fields and provide your consent." }, { status: 400 });
+  if (careerApplication && value("applicationType") !== "professional") {
+    return Response.json({ field: "applicationType", message: "Select the professional application type." }, { status: 400 });
+  }
+  if (careerApplication && value("careerAgreementAccepted") !== "yes") {
+    return Response.json({
+      field: "careerAgreementAccepted",
+      message: "Please read and accept the Career, Professional Association & Partnership Application Consent Agreement before submitting your application.",
+    }, { status: 400 });
+  }
+  if (careerApplication && value("careerAgreementId") !== "career-professional-partnership-consent") {
+    return Response.json({
+      field: "careerAgreementId",
+      message: "The career consent agreement could not be verified. Please review it and try again.",
+    }, { status: 400 });
+  }
+  const validationError = getProfessionalEnquiryValidationError(fields, {
+    locationOptional,
+    collaborationEnquiry,
+    collaborateWithUs,
+    validFootprints: countries,
+    consent: value("consent"),
+  });
+  if (validationError) {
+    return Response.json(validationError, { status: 400 });
   }
 
   const documents = data.getAll("documents").filter((item): item is File => item instanceof File);

@@ -68,6 +68,7 @@ export default function EnquiryForm({ initialProfessional, initialService, indus
     }
     setEnquiryAgreementError("");
     data.set("enquiryAgreementId", "enquiry-communication-consultation-consent");
+    data.set("consent", "yes");
     if (networkApplication) data.set("message", `Professional network application: ${message}`);
     if (networkApplication) {
       data.set("networkApplication", "yes");
