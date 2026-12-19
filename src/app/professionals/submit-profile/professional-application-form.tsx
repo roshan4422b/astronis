@@ -96,8 +96,6 @@ export default function ProfessionalApplicationForm({
   const [preferredCountryInput, setPreferredCountryInput] = useState("");
   const [marketCountryInput, setMarketCountryInput] = useState("");
   const [currentCountryInput, setCurrentCountryInput] = useState("");
-  const [specialisationSearch, setSpecialisationSearch] = useState("");
-
   const category = answers.category as CategoryCode | "";
   const hierarchyOptions = useMemo(() => category ? hierarchiesFor(category) : [], [category]);
   const roleOptions = useMemo(() => category && answers.hierarchy ? positionsFor(category, answers.hierarchy) : [], [category, answers.hierarchy]);
@@ -107,7 +105,6 @@ export default function ProfessionalApplicationForm({
   const registrationVisible = answers.backgroundCodes.some((code) => regulatedBackgrounds.has(code));
   const registrationRequired = category === "LA" && answers.backgroundCodes.includes("PQ-01");
   const specializationOptions = useMemo(() => category ? specialisationsFor(category) : [], [category]);
-  const filteredSpecializations = specializationOptions.filter((option) => option.label.toLowerCase().includes(specialisationSearch.trim().toLowerCase()));
   const engagementChoices = engagementOptions(internRecruitmentOpen);
   const needsSubdivision = Boolean(answers.preferredCountry && subdivisionCountryCodes.has(answers.preferredCountry));
   const subdivisionsFromIndia = answers.preferredCountry === "IN";
@@ -331,17 +328,17 @@ export default function ProfessionalApplicationForm({
 
   function changeCategory(value: string) {
     setAnswers((current) => ({ ...current, category: value, hierarchy: "", position: "", marketCountry: "", specialisations: [], engagementType: "" }));
-    setMarketCountryInput(""); setSpecialisationSearch(""); setErrors({}); setStatus("");
+    setMarketCountryInput(""); setErrors({}); setStatus("");
   }
 
   function changeHierarchy(value: string) {
     setAnswers((current) => ({ ...current, hierarchy: value, position: "", specialisations: [], engagementType: "" }));
-    setSpecialisationSearch(""); setErrors({}); setStatus("");
+    setErrors({}); setStatus("");
   }
 
   function changePosition(value: string) {
     setAnswers((current) => ({ ...current, position: value, specialisations: [], engagementType: "" }));
-    setSpecialisationSearch(""); setErrors({}); setStatus("");
+    setErrors({}); setStatus("");
   }
 
   function updateUpload(event: ChangeEvent<HTMLInputElement>) {
@@ -505,7 +502,6 @@ export default function ProfessionalApplicationForm({
       setPreferredCountryInput("");
       setMarketCountryInput("");
       setCurrentCountryInput("");
-      setSpecialisationSearch("");
       setEmailVerified(false);
       setStatus("");
       if (cvInput.current) cvInput.current.value = "";
@@ -544,12 +540,29 @@ export default function ProfessionalApplicationForm({
         {countryOptions}<div className={styles.stepHeading}><span>Step {step + 1} of {applicationSteps.length}</span><h2 id="form-step-title">{step === 0 ? "Contact information" : step === 4 ? "Review, Edit, and Declaration" : applicationSteps[step]}</h2></div>
 
         {step === 1 && <div className={styles.fieldStack}>
-          <label className={styles.field}><span>Category / Pillar <b>*</b></span><select value={answers.category} onChange={(event) => changeCategory(event.target.value)} {...label("category", "Category is required.")}><option value="">* Choose a professional pathway</option>{categories.map((item) => <option key={item.code} value={item.code}>{item.label} ({item.code})</option>)}</select>{error("category")}</label>
-          <label className={styles.field}><span>Hierarchy <b>*</b></span><select value={answers.hierarchy} disabled={!category} onChange={(event) => changeHierarchy(event.target.value)} {...label("hierarchy", "Hierarchy is required.")}><option value="">{category ? "* Choose a hierarchy" : "Choose a category first"}</option>{hierarchyOptions.map((item) => <option key={item.value} value={item.value}>{item.label} ({item.code})</option>)}</select>{error("hierarchy")}</label>
-          <label className={styles.field}><span>Applied Position <b>*</b></span><select value={answers.position} disabled={!answers.hierarchy} onChange={(event) => changePosition(event.target.value)} {...label("position", "Position is required.")}><option value="">{answers.hierarchy ? "* Choose a position" : "Choose a hierarchy first"}</option>{roleOptions.map((item) => <option key={item.code} value={item.code}>{positionDisplayLabel(item, marketCountry?.label)}</option>)}</select>{error("position")}</label>
+          <div className={styles.pathwayGrid}>
+            <label className={styles.field}><span>Category / Pillar <b>*</b></span><select value={answers.category} onChange={(event) => changeCategory(event.target.value)} {...label("category", "Category is required.")}><option value="">* Choose a professional pathway</option>{categories.map((item) => <option key={item.code} value={item.code}>{item.label} ({item.code})</option>)}</select>{error("category")}</label>
+            <label className={styles.field}><span>Hierarchy <b>*</b></span><select value={answers.hierarchy} disabled={!category} onChange={(event) => changeHierarchy(event.target.value)} {...label("hierarchy", "Hierarchy is required.")}><option value="">{category ? "* Choose a hierarchy" : "Choose a category first"}</option>{hierarchyOptions.map((item) => <option key={item.value} value={item.value}>{item.label} ({item.code})</option>)}</select>{error("hierarchy")}</label>
+            <label className={styles.field}><span>Applied Position <b>*</b></span><select value={answers.position} disabled={!answers.hierarchy} onChange={(event) => changePosition(event.target.value)} {...label("position", "Position is required.")}><option value="">{answers.hierarchy ? "* Choose a position" : "Choose a hierarchy first"}</option>{roleOptions.map((item) => <option key={item.code} value={item.code}>{positionDisplayLabel(item, marketCountry?.label)}</option>)}</select>{error("position")}</label>
+            {selectedPosition && <details className={styles.multiSelectDropdown}>
+              <summary className={styles.multiSelectSummary}>
+                <span className={styles.multiSelectValue}>{answers.specialisations.length ? `${answers.specialisations.length} selected` : "Select specialisations"}</span>
+              </summary>
+              <div className={styles.multiSelectMenu}>
+                <div className={styles.backgroundOptions} role="group" aria-label="Specialisations">
+                  {specializationOptions.length ? specializationOptions.map((item) => (
+                    <label className={styles.backgroundOption} key={item.code}>
+                      <input type="checkbox" checked={answers.specialisations.includes(item.code)} onChange={() => toggleCode("specialisations", item.code)} />
+                      <span>{item.label}</span>
+                    </label>
+                  )) : <p>No specialisations available for this position.</p>}
+                </div>
+                {answers.specialisations.length > 0 && <button type="button" className={styles.clearSelection} onClick={() => update("specialisations", [])}>Clear selected specialisations</button>}
+              </div>
+            </details>}
+          </div>
           {selectedPosition?.dynamicCountry && <div className={styles.field}><label className={styles.visuallyHidden} htmlFor="market-country">Country for this position <b>*</b></label><input id="market-country" list={countriesListId} value={marketCountryInput || marketCountry?.label || ""} onChange={(event) => setCountrySearch("market", event.target.value)} placeholder="* Select a country" aria-invalid={Boolean(errors.marketCountry)} aria-describedby={errors.marketCountry ? "marketCountry-error" : undefined} />{error("marketCountry")}<small>Position title: {positionDisplayLabel(selectedPosition, marketCountry?.label)}</small></div>}
           {category === "GN" && selectedPosition && !selectedPosition.dynamicCountry && <div className={styles.field}><label className={styles.visuallyHidden} htmlFor="market-country">Country or market this application relates to <b>*</b></label><input id="market-country" list={countriesListId} value={marketCountryInput || marketCountry?.label || ""} onChange={(event) => setCountrySearch("market", event.target.value)} placeholder="Search or select a country" aria-invalid={Boolean(errors.marketCountry)} aria-describedby={errors.marketCountry ? "marketCountry-error" : undefined} />{error("marketCountry")}</div>}
-          {selectedPosition && <div className={styles.multiSelectBlock}><div className={styles.blockHeading}><span>Specialisation / Practice Area <em>Optional</em></span></div><label className={styles.searchField}><span className={styles.visuallyHidden}>Search specialisations</span><input type="search" value={specialisationSearch} onChange={(event) => setSpecialisationSearch(event.target.value)} placeholder="Search specialisations" /><Icon name="search" /></label><div className={styles.chipList} role="group" aria-label="Specialisations">{filteredSpecializations.length ? filteredSpecializations.map((item) => <button type="button" key={item.code} aria-pressed={answers.specialisations.includes(item.code)} className={answers.specialisations.includes(item.code) ? styles.selectedChip : styles.chip} onClick={() => toggleCode("specialisations", item.code)}>{item.label}</button>) : <p className={styles.emptyState}>No matching specialisations. Try another search.</p>}</div>{answers.specialisations.length > 0 && <button type="button" className={styles.clearSelection} onClick={() => update("specialisations", [])}>Clear selected specialisations</button>}</div>}
         </div>}
 
         {step === 0 && <div className={styles.fieldStack}>
@@ -588,13 +601,15 @@ export default function ProfessionalApplicationForm({
           <div className={styles.subsection}><h3>Current professional details</h3></div>
           <div className={styles.fieldGrid}><label className={styles.field}><span>Current organisation <em>Optional</em></span><input autoComplete="organization" maxLength={180} value={answers.currentOrganisation} placeholder="Your current organisation" onChange={(event) => update("currentOrganisation", event.target.value)} /></label><label className={styles.field}><span>Current designation <em>Optional</em></span><input maxLength={180} value={answers.currentDesignation} placeholder="Your current designation" onChange={(event) => update("currentDesignation", event.target.value)} /></label></div>
           <div className={styles.subsection}><h3>Professional experience</h3></div>
-          <label className={`${styles.field} ${styles.fieldFull}`}><span>Years of experience <b>*</b></span><input type="number" min="0" max="60" step="0.5" value={answers.exactYears} placeholder="* Enter your years of experience" onChange={(event) => updateExperienceYears(event.target.value)} {...label("exactYears", "Enter 0 to 60 years.")} />{error("exactYears")}{selectedExperience && <small>Indicative role fit: {selectedExperience.fit}.</small>}</label>
+          <div className={styles.fieldGrid}>
+            <label className={styles.field}><span>Years of experience <b>*</b></span><input type="number" min="0" max="60" step="0.5" value={answers.exactYears} placeholder="* Enter your years of experience" onChange={(event) => updateExperienceYears(event.target.value)} {...label("exactYears", "Enter 0 to 60 years.")} />{error("exactYears")}{selectedExperience && <small>Indicative role fit: {selectedExperience.fit}.</small>}</label>
+            <label className={styles.field}>Engagement / Association Type <b>*</b><select value={answers.engagementType} onChange={(event) => update("engagementType", event.target.value)} {...label("engagementType", "Choose an engagement type.")}><option value="">* Choose an engagement type</option>{engagementChoices.map((item) => <option key={item.code} value={item.code}>{item.code} · {item.label}</option>)}</select>{error("engagementType")}</label>
+          </div>
           <div className={styles.subsection}><h3>Preferred professional location</h3></div>
           <div className={styles.fieldGrid}><label className={styles.field}>Country <b>*</b><input list={countriesListId} value={preferredCountryInput || preferredCountry?.label || ""} onChange={(event) => setCountrySearch("preferred", event.target.value)} placeholder="* Select your preferred country" {...label("preferredCountry", "Select a country from the list.")} />{error("preferredCountry")}</label><label className={styles.field}>Region / international region <b>*</b><select value={answers.preferredRegion} onChange={(event) => update("preferredRegion", event.target.value)} {...label("preferredRegion", "Choose a region.")}><option value="">* Select a region</option>{regions.map((region) => <option key={region} value={region}>{region}</option>)}</select>{error("preferredRegion")}</label>
             {countrySubdivisionOptions[preferredCountry?.label || ""] ? <label className={styles.field}>{preferredCountry?.label === "India" ? "State or union territory" : "State or province"} <b>*</b><select value={answers.preferredState} onChange={(event) => update("preferredState", event.target.value)} {...label("preferredState", "Choose a state or province.")}><option value="">* Select state / province</option>{countrySubdivisionOptions[preferredCountry?.label || ""].map((state) => <option key={state}>{state}</option>)}</select>{error("preferredState")}</label> : <label className={styles.field}>State or province {needsSubdivision && <b>*</b>}<input value={answers.preferredState} maxLength={120} onChange={(event) => update("preferredState", event.target.value)} placeholder={needsSubdivision ? "Enter state or province" : "If applicable"} {...label("preferredState", "State or province is required for this country.")} />{error("preferredState")}</label>}
             <label className={styles.field}>City <b>*</b><input autoComplete="address-level2" value={answers.preferredCity} placeholder="* Enter your city" maxLength={120} onChange={(event) => update("preferredCity", event.target.value)} {...label("preferredCity", "City is required.")} />{error("preferredCity")}</label></div>
 
-          <label className={styles.field}>Engagement / Association Type <b>*</b><select value={answers.engagementType} onChange={(event) => update("engagementType", event.target.value)} {...label("engagementType", "Choose an engagement type.")}><option value="">* Choose an engagement type</option>{engagementChoices.map((item) => <option key={item.code} value={item.code}>{item.code} · {item.label}</option>)}</select>{error("engagementType")}<small>ET-01 through ET-07 are available for all pathways. Intern / Trainee (ET-08) is listed only when recruitment is open. Selection is a preference only and does not assign an employment or network relationship.</small></label>
         </div>}
 
         {step === 3 && <div className={styles.fieldStack}>
