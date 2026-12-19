@@ -2137,7 +2137,9 @@ main section[class*="hero"] :is(a, button):is(
   padding: 14px 20px 8px;
   color: var(--ink);
   text-align: center;
-  background: linear-gradient(110deg, #f4f8ff, white 48%, #eef5ff);
+  background:
+    linear-gradient(110deg, rgba(4, 20, 39, 0.3), rgba(4, 20, 39, 0.08)),
+    url("/hero_section.png") center 54% / cover no-repeat;
 }
 .contact-hero h1 {
   font-size: max(var(--font-size-min), clamp(48px, 6vw, 68px));
@@ -4963,6 +4965,17 @@ textarea::placeholder {
 #main-content .about-page-scope p {
   font-size: 14px !important;
 }
+@media (hover: hover) and (pointer: fine) {
+  #main-content .about-international-network-scope [class*="_strengths"] article:hover :is(h2, p),
+  #main-content .about-international-network-scope [class*="_advantageGrid"] article:hover :is(h3, p),
+  #main-content .about-international-network-scope [class*="_explore"] > a:hover :is(span, h2, p, svg),
+  #main-content .about-methodology-scope [class*="_philosophyGrid"] article:hover :is(h3, p),
+  #main-content .about-methodology-scope [class*="_steps"] li:hover :is(h3, p),
+  #main-content .about-methodology-scope [class*="_differenceList"] li:hover :is(h3, p),
+  #main-content .about-methodology-scope [class*="_outcomes"] li:hover h3 {
+    color: #fff !important;
+  }
+}
 #main-content .about-page-scope :is([class*="hero"], [class*="cta"], [class*="tomorrow"], [class*="numbers"], [class*="perspectives"], [class*="cultureCopy"], [class*="hubCore"], [class*="advantageIntro"], [class*="networkVisual"], [class*="valuesVisual"], [class*="compass"], [class*="strategyCopy"], [class*="strategyImage"], [class*="steps"] li:last-child, [class*="impactCopy"]) :is(h1, h2, h3, h4, h5, h6, p, li, dt, dd, blockquote, figcaption) {
   color: #fff !important;
 }
@@ -5765,6 +5778,11 @@ main section[class*="faq"] [class*="faqLayout"] > div:first-child > a:focus-visi
 .faq-route-scope [class*="__primaryButton"],
 .success-stories-route-scope :is([class*="__primaryButton"], [class*="__emailRow"] button) {
   color: #fff !important;
+}
+@media (hover: hover) and (pointer: fine) {
+  .success-stories-route-scope [class*="_resourceCard"]:is(:hover, :focus-visible) :is(strong, small, em, svg) {
+    color: #fff !important;
+  }
 }
 .faq-route-scope [class*="__cta"] [class*="__secondaryButton"] {
   color: #fff !important;

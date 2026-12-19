@@ -129,15 +129,6 @@ const articles = [
   },
 ] as const;
 
-const jurisdictionTiles = [
-  ["UAE", "/flag/uae.png", "/global-presence/uae"],
-  ["Singapore", "/flag/singapore.png", "/global-presence/singapore"],
-  ["UK", "/flag/uk.png", "/global-presence/uk"],
-  ["USA", "/flag/usa.png", "/global-presence/usa"],
-  ["EU", "/flag/eu.png", "/global-presence/european-union"],
-  ["Middle East", "/flag/uae.png", "/global-presence/middle-east"],
-] as const;
-
 const faqs = [
   [
     "How can a foreign company establish a business in India?",
@@ -327,8 +318,15 @@ export default async function IndiaPage() {
       <section className={`${styles.marketSections} ${styles.wideStack}`} aria-label="Markets and industries">
         <div className={styles.container}>
           <section className={styles.corridors} aria-labelledby="corridors-title">
-            <span className={styles.eyebrow}>India&apos;s Global Business Corridors</span>
-            <h2 id="corridors-title">Connecting India to key global markets.</h2>
+            <div className={styles.corridorHeading}>
+              <div>
+                <span className={styles.eyebrow}>India&apos;s Global Business Corridors</span>
+                <h2 id="corridors-title">Connecting India to key global markets.</h2>
+              </div>
+              <Link className={styles.textLink} href="/global-presence">
+                Explore Global Opportunities <Icon name="arrow" />
+              </Link>
+            </div>
             <div className={styles.corridorList}>
               {corridors.map(([name, flag, href]) => (
                 <Link href={href} key={name} aria-label={`Explore ${name}`}>
@@ -339,15 +337,17 @@ export default async function IndiaPage() {
                 </Link>
               ))}
             </div>
-            <Link className={styles.textLink} href="/global-presence">
-              Explore Global Opportunities <Icon name="arrow" />
-            </Link>
           </section>
 
           <section className={styles.industries} id="industries" aria-labelledby="industries-title">
             <div className={styles.industryHeading}>
-              <span className={styles.eyebrow}>Industries We Support in India</span>
-              <h2 id="industries-title">Sector-focused advisory for a growing economy.</h2>
+              <div>
+                <span className={styles.eyebrow}>Industries We Support in India</span>
+                <h2 id="industries-title">Sector-focused advisory for a growing economy.</h2>
+              </div>
+              <Link className={styles.textLink} href="/industries">
+                Explore All Industries <Icon name="arrow" />
+              </Link>
             </div>
             <div className={styles.industryGrid}>
               {industries.map(([name, image]) => (
@@ -359,9 +359,6 @@ export default async function IndiaPage() {
                 </Link>
               ))}
             </div>
-            <Link className={styles.textLink} href="/industries">
-              Explore All Industries <Icon name="arrow" />
-            </Link>
           </section>
         </div>
       </section>
@@ -373,9 +370,8 @@ export default async function IndiaPage() {
             <h2 id="journey-title">Our advisory journey.</h2>
           </div>
           <ol className={styles.journeySteps}>
-            {journey.map(([title, description], index) => (
+            {journey.map(([title, description]) => (
               <li key={title}>
-                <span className={styles.journeyNumber}>{String(index + 1).padStart(2, "0")}</span>
                 <strong>{title}</strong>
                 <small>{description}</small>
               </li>
@@ -389,6 +385,7 @@ export default async function IndiaPage() {
           <div className={styles.professionalIntro}>
             <span className={styles.eyebrow}>Professionals in India</span>
             <h2 id="professionals-title">Experienced professionals. Practical solutions.</h2>
+            <p>Our multidisciplinary team brings local insight and cross-sector experience to support your business in India.</p>
             <Link className={styles.textLink} href="/professionals">
               View All Professionals <Icon name="arrow" />
             </Link>
@@ -427,7 +424,7 @@ export default async function IndiaPage() {
         </div>
       </section>
 
-      <section className={`${styles.discovery} ${styles.wideStack}`} aria-label="Insights, jurisdictions and FAQs">
+      <section className={`${styles.discovery} ${styles.wideStack}`} aria-label="India insights and FAQs">
         <div className={styles.container}>
           <section className={styles.insights} id="insights" aria-labelledby="insights-title">
             <div className={styles.discoveryHeading}>
@@ -454,22 +451,6 @@ export default async function IndiaPage() {
                 </Link>
               ))}
             </div>
-          </section>
-
-          <section className={styles.jurisdictions} aria-labelledby="jurisdictions-title">
-            <span className={styles.eyebrow}>Related Jurisdictions</span>
-            <h2 id="jurisdictions-title">Explore Other Markets</h2>
-            <div className={styles.jurisdictionGrid}>
-              {jurisdictionTiles.map(([name, flag, href]) => (
-                <Link href={href} key={name}>
-                  <span><AssetImage src={flag} alt="" fill sizes="(max-width: 760px) 42vw, 12vw" /></span>
-                  <strong>{name}</strong>
-                </Link>
-              ))}
-            </div>
-            <Link className={styles.textLink} href="/global-presence">
-              View All Jurisdictions <Icon name="arrow" />
-            </Link>
           </section>
 
           <section className={styles.faqs} id="faqs" aria-labelledby="faqs-title">

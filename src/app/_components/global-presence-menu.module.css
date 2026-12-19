@@ -1140,8 +1140,8 @@
 }
 .opportunity:hover,
 .opportunity:focus-visible {
-  background: #315f892b;
-  box-shadow: inset 2px 0 #dfb873;
+  background: #1056d5;
+  box-shadow: 0 8px 18px #1056d566;
   color: #fff;
   outline: 0;
   transform: none;
@@ -1164,6 +1164,11 @@
 }
 .opportunities .opportunity:global(.active-submenu-item) > svg {
   color: #e5bd78;
+}
+.opportunities .opportunity:global(.active-submenu-item):is(:hover, :focus-visible) {
+  background: #1056d5;
+  box-shadow: 0 8px 18px #1056d566;
+  color: #fff;
 }
 
 .footer {

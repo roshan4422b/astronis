@@ -136,15 +136,6 @@ const articles = [
   },
 ] as const;
 
-const otherMarkets = [
-  ["India", "/images/market-india.jpg", "/global-presence/india"],
-  ["UAE", "/images/uae-dubai-skyline.jpg", "/global-presence/uae"],
-  ["Singapore", "/images/market-singapore.jpg", "/global-presence/singapore"],
-  ["UK", "/images/market-uk.jpg", "/global-presence/uk"],
-  ["USA", "/images/market-usa.jpg", "/global-presence/usa"],
-  ["EU", "/images/market-eu.jpg", "/global-presence/european-union"],
-] as const;
-
 const faqs = [
   [
     "Which countries are covered under Middle East advisory?",
@@ -416,9 +407,8 @@ export default async function MiddleEastPage() {
             <h2 id="journey-title">Our advisory journey.</h2>
           </div>
           <ol className={indiaStyles.journeySteps}>
-            {journey.map(([title, description], index) => (
+            {journey.map(([title, description]) => (
               <li key={title}>
-                <span className={indiaStyles.journeyNumber}>{String(index + 1).padStart(2, "0")}</span>
                 <strong>{title}</strong>
                 <small>{description}</small>
               </li>
@@ -432,6 +422,7 @@ export default async function MiddleEastPage() {
           <div className={indiaStyles.professionalIntro}>
             <span className={indiaStyles.eyebrow}>Professionals Supporting the Middle East</span>
             <h2 id="professionals-title">Experienced professionals. Regional insight.</h2>
+            <p>Our regional professionals offer practical legal, regulatory and commercial guidance across Middle Eastern markets.</p>
             <Link className={indiaStyles.textLink} href="/professionals">
               View All Professionals <Icon name="arrow" />
             </Link>
@@ -478,7 +469,7 @@ export default async function MiddleEastPage() {
         </div>
       </section>
 
-      <section className={`${indiaStyles.discovery} ${indiaStyles.wideStack}`} aria-label="Middle East insights and markets">
+      <section className={`${indiaStyles.discovery} ${indiaStyles.wideStack}`} aria-label="Middle East insights and FAQs">
         <div className={indiaStyles.container}>
           <section className={indiaStyles.insights} id="insights" aria-labelledby="insights-title">
             <div className={indiaStyles.discoveryHeading}>
@@ -509,24 +500,6 @@ export default async function MiddleEastPage() {
                 </Link>
               ))}
             </div>
-          </section>
-
-          <section className={indiaStyles.jurisdictions} aria-labelledby="markets-title">
-            <span className={indiaStyles.eyebrow}>Explore Other Markets</span>
-            <h2 id="markets-title">Discover New Opportunities</h2>
-            <div className={indiaStyles.jurisdictionGrid}>
-              {otherMarkets.map(([name, image, href]) => (
-                <Link href={href} key={name}>
-                  <span>
-                    <AssetImage src={image} alt={`${name} skyline`} fill sizes="(max-width: 760px) 42vw, 12vw" />
-                  </span>
-                  <strong>{name}</strong>
-                </Link>
-              ))}
-            </div>
-            <Link className={indiaStyles.textLink} href="/global-presence">
-              View All Jurisdictions <Icon name="arrow" />
-            </Link>
           </section>
 
           <section className={indiaStyles.faqs} id="faqs" aria-labelledby="faqs-title">
