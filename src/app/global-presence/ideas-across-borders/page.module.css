@@ -94,6 +94,8 @@
 }
 
 :global(#main-content .global-presence-route-scope) .topicGrid a:is(:hover, :focus-visible) :is(span, svg),
+:global(#main-content .global-presence-route-scope) .page .heroCopy > a,
+:global(#main-content .global-presence-route-scope) .page .heroCopy > a svg,
 :global(#main-content .global-presence-route-scope) .subscribeInner > div :is(h2, p),
 :global(#main-content .global-presence-route-scope) .subscribeConsent,
 :global(#main-content .global-presence-route-scope) .subscribeConsent span,
