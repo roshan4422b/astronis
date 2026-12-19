@@ -2219,6 +2219,10 @@
   line-height: 1.4;
 }
 
+.subscribeInner form :global([class*="__heading"]) {
+  color: #173451 !important;
+}
+
 @media (max-width: 700px) {
   .storyCard {
     min-height: 0;

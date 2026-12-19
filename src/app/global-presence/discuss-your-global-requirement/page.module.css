@@ -15,3 +15,12 @@
 .page .hero .breadcrumb,.page .hero .breadcrumb a,.page .hero .breadcrumb span,.page .hero .eyebrow,.page .hero h1,.page .hero h2,.page .hero p,.page .heroAside{color:#fff}
 .page .hero .heroAside{border-color:rgba(255,255,255,.55)}
 .page .hero .heroAside i{background:rgba(255,255,255,.55)}
+
+:global(#main-content .global-presence-route-scope) .page .heroAside,
+:global(#main-content .global-presence-route-scope) .page .heroAside > span,
+:global(#main-content .global-presence-route-scope) .page .stepNumber,
+:global(#main-content .global-presence-route-scope) .page .cta :is(.eyebrow, h2, p),
+:global(#main-content .global-presence-route-scope) .right :global([class*="__actions"]) :global([class*="__button"]),
+:global(#main-content .global-presence-route-scope) .right :global([class*="__actions"]) :global([class*="__button"]) svg {
+  color: #fff !important;
+}

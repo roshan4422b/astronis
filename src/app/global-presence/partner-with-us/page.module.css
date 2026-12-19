@@ -57,6 +57,7 @@
 :global(#main-content .global-presence-route-scope) .page .heroAside :is(span, i),
 :global(#main-content .global-presence-route-scope) .page .heroCopy > a,
 :global(#main-content .global-presence-route-scope) .page .heroCopy > a svg,
+:global(#main-content .global-presence-route-scope) .page .enquiryCopy .eyebrow,
 :global(#main-content .global-presence-route-scope) .page .enquiryCopy :is(h2, p, a),
 :global(#main-content .global-presence-route-scope) .page .cta :is(h2, p),
 :global(#main-content .global-presence-route-scope) .page .form > button {
@@ -70,4 +71,105 @@
 :global(#main-content .global-presence-route-scope) .page .process li::before {
   content: none !important;
   display: none !important;
+}
+
+.overviewTiles {
+  gap: 10px;
+  padding: 10px;
+  background: #f3f8fe;
+}
+
+.overviewTiles > div {
+  min-height: 104px;
+  padding: 12px 10px;
+  border: 1px solid #d0e0f0;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 4px 14px #0b39740f;
+  transition: transform .2s, border-color .2s, background-color .2s, box-shadow .2s;
+}
+
+.benefits {
+  gap: 12px;
+}
+
+.benefits > div {
+  justify-content: center;
+  min-height: 116px;
+  padding: 14px 12px;
+  border: 1px solid #d6e2f1;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 4px 14px #0b39740f;
+  transition: transform .2s, border-color .2s, background-color .2s, box-shadow .2s;
+}
+
+.benefits > div:last-child {
+  border-right: 1px solid #d6e2f1;
+}
+
+:global(#main-content .global-presence-route-scope) .page .process li {
+  display: flex;
+  min-height: 122px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 16px 14px;
+  border: 1px solid #d6e5f4;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 4px 14px #0b39740f;
+  transition: transform .2s, border-color .2s, background-color .2s, box-shadow .2s;
+}
+
+.process li h3 {
+  margin: 0;
+}
+
+.overviewTiles > div:hover,
+.benefits > div:hover,
+:global(#main-content .global-presence-route-scope) .page .process li:hover {
+  transform: translateY(-3px);
+  border-color: #1056d5;
+  background: #1056d5;
+  box-shadow: 0 8px 18px #1056d566;
+}
+
+.overviewTiles > div:hover svg,
+.benefits > div:hover svg {
+  color: #fff;
+}
+
+:global(#main-content .global-presence-route-scope) .page .overviewTiles > div:hover span,
+:global(#main-content .global-presence-route-scope) .page .benefits > div:hover span,
+:global(#main-content .global-presence-route-scope) .page .process li:hover h3,
+:global(#main-content .global-presence-route-scope) .page .process li:hover p {
+  color: #fff !important;
+}
+
+@media (max-width: 760px) {
+  .benefits > div:nth-child(3) {
+    border-right: 1px solid #d6e2f1;
+  }
+}
+
+@media (max-width: 520px) {
+  .benefits > div:nth-child(3),
+  .benefits > div:nth-child(even) {
+    border-right: 1px solid #d6e2f1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .overviewTiles > div,
+  .benefits > div,
+  :global(#main-content .global-presence-route-scope) .page .process li {
+    transition: none;
+  }
+
+  .overviewTiles > div:hover,
+  .benefits > div:hover,
+  :global(#main-content .global-presence-route-scope) .page .process li:hover {
+    transform: none;
+  }
 }
