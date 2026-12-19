@@ -14,8 +14,10 @@ import styles from "./email-otp-verification.module.css";
 
 const TURNSTILE_TEST_TOKEN = "XXXX.DUMMY.TOKEN.XXXX";
 const GENERIC_VERIFICATION_ERROR = "Something went wrong, please try again in a moment.";
+const CAPTCHA_TOKEN_MAX_AGE_MS = 4 * 60 * 1000;
 type CaptchaRequester = () => Promise<string>;
 type CaptchaReadyWaiter = (requester: CaptchaRequester) => void;
+type CachedCaptchaToken = { value: string; expiresAt: number };
 
 function getVerificationScope(element: HTMLDivElement | null) {
   return element?.closest("form") ?? element?.closest<HTMLElement>('[role="dialog"]') ?? null;
@@ -58,6 +60,7 @@ export default function EmailOtpVerification({
   const requestInFlight = useRef(false);
   const captchaRequest = useRef<CaptchaRequester | null>(null);
   const captchaReadyWaiters = useRef<CaptchaReadyWaiter[]>([]);
+  const captchaTokenRef = useRef<CachedCaptchaToken | null>(null);
   const onVerificationChangeRef = useRef(onVerificationChange);
   const humanVerificationInput = useRef<HTMLInputElement>(null);
   const codeInputId = useId();
@@ -73,6 +76,11 @@ export default function EmailOtpVerification({
   const cooldownLeft = Math.max(0, Math.ceil((cooldownUntil - now) / 1000));
   const captchaTestModePending = captchaTestModeCheck && captchaTestMode === undefined;
   const captchaTestModeActive = captchaTestModeCheck && captchaTestMode === true;
+  const captureCaptchaToken = useCallback((token: string | null) => {
+    captchaTokenRef.current = token
+      ? { value: token, expiresAt: Date.now() + CAPTCHA_TOKEN_MAX_AGE_MS }
+      : null;
+  }, []);
   useEffect(() => {
     if (captchaTestModeActive) {
       const input = container.current?.closest("form")
@@ -109,6 +117,7 @@ export default function EmailOtpVerification({
   }, []);
   const resetCaptcha = useCallback(() => {
     captchaRequest.current = null;
+    captchaTokenRef.current = null;
     onCaptchaRequestReady?.(null);
     const input = getVerificationScope(container.current)
       ?.querySelector<HTMLInputElement>('input[name="captchaToken"]');
@@ -122,11 +131,14 @@ export default function EmailOtpVerification({
   const requestCaptchaToken = useCallback(async () => {
     if (captchaTestModeActive) return TURNSTILE_TEST_TOKEN;
     const deadline = Date.now() + 8000;
+    const cachedToken = captchaTokenRef.current;
+    if (cachedToken && cachedToken.expiresAt > Date.now() + 5000) return cachedToken.value;
+    if (cachedToken) await resetCaptchaAndWait(deadline);
     for (let attempt = 0; attempt < 2 && Date.now() < deadline; attempt += 1) {
       const requestToken = await waitForCaptchaRequester(deadline);
       const remaining = Math.max(0, deadline - Date.now());
       try {
-        return await new Promise<string>((resolve, reject) => {
+        const token = await new Promise<string>((resolve, reject) => {
           const timer = window.setTimeout(
             () => reject(new Error(GENERIC_VERIFICATION_ERROR)),
             remaining,
@@ -142,6 +154,16 @@ export default function EmailOtpVerification({
             },
           );
         });
+        const capturedToken = captchaTokenRef.current;
+        if (
+          !token.trim() ||
+          !capturedToken ||
+          capturedToken.value !== token ||
+          capturedToken.expiresAt <= Date.now()
+        ) {
+          throw new Error(GENERIC_VERIFICATION_ERROR);
+        }
+        return token;
       } catch {
         if (attempt === 1 || Date.now() >= deadline) break;
         await resetCaptchaAndWait(deadline);
@@ -149,15 +171,6 @@ export default function EmailOtpVerification({
     }
     throw new Error(GENERIC_VERIFICATION_ERROR);
   }, [captchaTestModeActive, resetCaptchaAndWait, waitForCaptchaRequester]);
-  const requestCaptchaTokenForSubmission = useCallback(async () => {
-    try {
-      return await requestCaptchaToken();
-    } catch (error) {
-      if (error instanceof Error && error.message === GENERIC_VERIFICATION_ERROR) return "";
-      throw error;
-    }
-  }, [requestCaptchaToken]);
-
   useEffect(() => {
     onVerificationChangeRef.current = onVerificationChange;
   }, [onVerificationChange]);
@@ -271,7 +284,7 @@ export default function EmailOtpVerification({
         }
         const captcha = requestHumanVerificationToken
           ? ""
-          : await requestCaptchaTokenForSubmission();
+          : await requestCaptchaToken();
         const response = await fetch(new URL(sendOtpEndpoint, window.location.origin), {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -293,12 +306,7 @@ export default function EmailOtpVerification({
           setStatus(result.message || "A verification code has already been sent.");
           return;
         }
-        if (
-          !response.ok &&
-          result.code === "captcha_missing_token" &&
-          requestHumanVerificationToken &&
-          attempt === 0
-        ) {
+        if (!response.ok && result.code === "captcha_missing_token" && attempt === 0) {
           requestHumanVerificationToken = "";
           if (humanVerificationInput.current) humanVerificationInput.current.value = "";
           continue;
@@ -353,7 +361,7 @@ export default function EmailOtpVerification({
       } = {};
       for (let attempt = 0; attempt < 2; attempt += 1) {
         if (!humanToken) {
-          const captcha = await requestCaptchaTokenForSubmission();
+          const captcha = await requestCaptchaToken();
           const refresh = await fetch(new URL("/api/verification/refresh-human-proof", window.location.origin), {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -428,6 +436,7 @@ export default function EmailOtpVerification({
                     mode={captchaMode}
                     autoRecover={captchaPerRequest}
                     onReady={setCaptchaRequester}
+                    onToken={captureCaptchaToken}
                     testMode={captchaTestModeActive}
                   />
                 )
@@ -437,6 +446,7 @@ export default function EmailOtpVerification({
                   mode={captchaMode}
                   autoRecover={captchaPerRequest}
                   onReady={setCaptchaRequester}
+                  onToken={captureCaptchaToken}
                 />
               )}
             </div>
@@ -456,6 +466,7 @@ export default function EmailOtpVerification({
                   mode={captchaMode}
                   autoRecover={captchaPerRequest}
                   onReady={setCaptchaRequester}
+                  onToken={captureCaptchaToken}
                   testMode
                 />
               </div>
@@ -471,6 +482,7 @@ export default function EmailOtpVerification({
               mode={captchaMode}
               autoRecover={captchaPerRequest}
               onReady={setCaptchaRequester}
+              onToken={captureCaptchaToken}
             />
           )
         ) : (
@@ -479,6 +491,7 @@ export default function EmailOtpVerification({
             mode={captchaMode}
             autoRecover={captchaPerRequest}
             onReady={setCaptchaRequester}
+            onToken={captureCaptchaToken}
           />
         )}
         <button type="button" className={styles.secondary} onClick={sendCode} disabled={busy || cooldownLeft > 0}>

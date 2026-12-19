@@ -17,10 +17,12 @@ type Props = {
   resetKey?: number;
   mode?: "visible" | "invisible";
   onReady?: (requestToken: (() => Promise<string>) | null) => void;
+  onToken?: (token: string | null) => void;
   autoRecover?: boolean;
   testMode?: boolean;
 };
 
+type CachedToken = { value: string; expiresAt: number };
 type PendingToken = {
   promise: Promise<string>;
   resolve: (token: string) => void;
@@ -32,15 +34,19 @@ export default function TurnstileWidget({
   resetKey = 0,
   mode = "visible",
   onReady,
+  onToken,
   autoRecover = false,
   testMode = false,
 }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const idRef = useRef<string | null>(null);
   const readyCb = useRef(onReady);
+  const tokenCb = useRef(onToken);
+  const tokenRef = useRef<CachedToken | null>(null);
   const pendingRef = useRef<PendingToken | null>(null);
   const automaticRecoveries = useRef(0);
   const retryTimer = useRef<number | null>(null);
+  const challengeResetRef = useRef(false);
   const siteKey = testMode
     ? "1x00000000000000000000AA"
     : process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim();
@@ -50,6 +56,10 @@ export default function TurnstileWidget({
     readyCb.current = onReady;
   }, [onReady]);
 
+  useEffect(() => {
+    tokenCb.current = onToken;
+  }, [onToken]);
+
   const tokenInput = useCallback(() => {
     const root = ref.current?.closest("form")
       ?? ref.current?.closest<HTMLElement>('[role="dialog"]');
@@ -57,8 +67,13 @@ export default function TurnstileWidget({
   }, []);
 
   const setFormToken = useCallback((token: string) => {
+    const value = token.trim();
+    tokenRef.current = value
+      ? { value, expiresAt: Date.now() + 4 * 60 * 1000 }
+      : null;
+    tokenCb.current?.(value || null);
     const input = tokenInput();
-    if (input) input.value = token;
+    if (input) input.value = value;
   }, [tokenInput]);
 
   const rejectPending = useCallback((error: Error) => {
@@ -71,8 +86,11 @@ export default function TurnstileWidget({
 
   const requestToken = useCallback(() => {
     if (pendingRef.current) return pendingRef.current.promise;
-    const currentToken = tokenInput()?.value ?? "";
-    if (currentToken) return Promise.resolve(currentToken);
+    const currentToken = tokenRef.current;
+    if (currentToken && currentToken.expiresAt > Date.now()) {
+      return Promise.resolve(currentToken.value);
+    }
+    if (currentToken) setFormToken("");
     const widgetId = idRef.current;
     if (!widgetId || !window.turnstile) {
       return Promise.reject(new Error("Something went wrong, please try again in a moment."));
@@ -86,21 +104,26 @@ export default function TurnstileWidget({
     });
     const timeout = window.setTimeout(() => {
       rejectPending(new Error("Something went wrong, please try again in a moment."));
-      if (idRef.current) window.turnstile?.reset(idRef.current);
+      if (idRef.current) {
+        challengeResetRef.current = true;
+        window.turnstile?.reset(idRef.current);
+      }
     }, 8000);
     pendingRef.current = { promise, resolve: resolveToken, reject: rejectToken, timeout };
     try {
       if (mode === "invisible") {
+        challengeResetRef.current = false;
         window.turnstile.execute(widgetId);
-      } else {
+      } else if (!challengeResetRef.current) {
         setFormToken("");
         window.turnstile.reset(widgetId);
+        challengeResetRef.current = true;
       }
     } catch {
       rejectPending(new Error("Something went wrong, please try again in a moment."));
     }
     return promise;
-  }, [mode, rejectPending, setFormToken, tokenInput]);
+  }, [mode, rejectPending, setFormToken]);
 
   const reportError = useCallback((errorCode: unknown) => {
     setFormToken("");
@@ -108,7 +131,10 @@ export default function TurnstileWidget({
     console.warn("[turnstile] Widget challenge failed.", {
       errorCode: String(errorCode).slice(0, 32),
     });
-    if (idRef.current) window.turnstile?.reset(idRef.current);
+    if (idRef.current) {
+      challengeResetRef.current = true;
+      window.turnstile?.reset(idRef.current);
+    }
   }, [rejectPending, setFormToken]);
 
   const mount = useCallback(() => {
@@ -120,6 +146,7 @@ export default function TurnstileWidget({
         : {}),
       callback: (token: string) => {
         automaticRecoveries.current = 0;
+        challengeResetRef.current = false;
         if (retryTimer.current !== null) {
           window.clearTimeout(retryTimer.current);
           retryTimer.current = null;
@@ -132,7 +159,10 @@ export default function TurnstileWidget({
           pending.resolve(token);
           if (mode === "invisible") {
             window.setTimeout(() => {
-              if (idRef.current) window.turnstile?.reset(idRef.current);
+              if (idRef.current) {
+                challengeResetRef.current = true;
+                window.turnstile?.reset(idRef.current);
+              }
             }, 0);
           }
         }
@@ -175,11 +205,13 @@ export default function TurnstileWidget({
 
   useEffect(() => {
     if (resetKey && idRef.current) {
+      rejectPending(new Error("Something went wrong, please try again in a moment."));
+      challengeResetRef.current = true;
       window.turnstile?.reset(idRef.current);
       setFormToken("");
       readyCb.current?.(requestToken);
     }
-  }, [resetKey, requestToken, setFormToken]);
+  }, [rejectPending, resetKey, requestToken, setFormToken]);
 
   return (
     <>

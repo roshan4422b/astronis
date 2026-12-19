@@ -462,7 +462,7 @@ test("keeps Turnstile visible without letting its status gate OTP controls", asy
   assert.match(form, /<EmailOtpVerification honeypot=\{false\} onVerificationChange=\{setEmailVerified\} \/>/);
   const verification = await readFile(new URL("../src/app/_components/email-otp-verification.tsx", import.meta.url), "utf8");
   assert.match(verification, /disabled=\{busy \|\| cooldownLeft > 0\}/);
-  assert.match(verification, /const captcha = await requestCaptchaTokenForSubmission\(\)/);
+  assert.match(verification, /await requestCaptchaToken\(\)/);
   assert.match(verification, /name="humanVerificationToken"/);
   assert.doesNotMatch(verification, /captchaDisplayOnly|captchaTokenMissing|Security verification is taking too long|Please complete the CAPTCHA verification/);
   assert.match(verification, /fetch\(new URL\(sendOtpEndpoint, window\.location\.origin\)/);
@@ -521,7 +521,7 @@ test("retries application CAPTCHA failures using short-lived signed human proofs
   assert.match(widget, /readyCb\.current\?\.\(requestToken\)/);
   assert.match(verification, /sendOtpEndpoint = "\/api\/verification\/send-enquiry-otp"/);
   assert.match(verification, /verifyOtpEndpoint = "\/api\/verification\/verify-otp"/);
-  assert.match(verification, /const captcha = await requestCaptchaTokenForSubmission\(\)/);
+  assert.match(verification, /const captcha = await requestCaptchaToken\(\)/);
   assert.match(verification, /captchaTestModeWidget/);
   assert.match(verification, /result\.retryable && attempt === 0/);
   assert.match(verificationServer, /TURNSTILE_SECRET_KEY\)\?\.trim\(\)/);
@@ -571,9 +571,14 @@ test("resets the widget and waits for readiness before retrying OTP requests", a
     readFile(new URL("../src/app/api/verification/send-enquiry-otp/route.ts", import.meta.url), "utf8"),
   ]);
   assert.match(verification, /captchaRequest\.current = null/);
+  assert.match(verification, /captchaTokenRef\.current = token/);
+  assert.match(verification, /onToken=\{captureCaptchaToken\}/);
   assert.match(verification, /await resetCaptchaAndWait\(Date\.now\(\) \+ 8000\)/);
   assert.match(widget, /readyCb\.current\?\.\(requestToken\)/);
+  assert.match(widget, /tokenCb\.current\?\.\(value \|\| null\)/);
+  assert.match(widget, /tokenRef\.current = value/);
   assert.match(client, /requestFormCaptchaToken\(scope, true\)/);
+  assert.doesNotMatch(verification + client, /requestCaptchaTokenForSubmission|return "";/);
   assert.match(client, /REFRESHABLE_HUMAN_PROOF_CODES/);
   assert.match(verification, /result\.code === "human_proof_expired"/);
   for (const route of [sendOtpRoute, sendEnquiryOtpRoute]) {
