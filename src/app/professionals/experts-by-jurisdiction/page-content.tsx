@@ -5,7 +5,7 @@ import CountryCodePhoneField from "@/app/_components/country-code-phone-field";
 import Icon from "@/app/_components/icon";
 import EnquiryAgreementCheckbox, { enquiryAgreementMessage } from "@/app/_components/enquiry-agreement-checkbox";
 import EmailOtpVerification from "@/app/_components/email-otp-verification";
-import { getFormVerification } from "@/lib/form-verification.client";
+import { fetchWithCaptchaRetry, getFormVerification } from "@/lib/form-verification.client";
 import Link from "next/link";
 import { useMemo, useState, type FormEvent } from "react";
 import { professionals } from "../leadership";
@@ -71,7 +71,6 @@ export default function ExpertsByJurisdiction() {
   const [applied, setApplied] = useState({ query: "", jurisdiction: "", expertise: "", service: "", industry: "", location: "" });
   const [openFaq, setOpenFaq] = useState<number | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [captchaToken, setCaptchaToken] = useState("");
   const [formStatus, setFormStatus] = useState("");
   const [enquiryAgreementAccepted, setEnquiryAgreementAccepted] = useState(false);
   const [enquiryAgreementError, setEnquiryAgreementError] = useState("");
@@ -135,14 +134,15 @@ export default function ExpertsByJurisdiction() {
     data.set("consent", "yes");
     data.set("enquiryAgreementAccepted", "yes");
     data.set("enquiryAgreementId", "enquiry-communication-consultation-consent");
-    const verification = getFormVerification(form);
+    const verification = await getFormVerification(form);
     data.set("captchaToken", verification.captchaToken);
     data.set("emailVerificationToken", verification.emailVerificationToken);
+    data.set("humanVerificationToken", verification.humanVerificationToken);
     data.set("website", String(values.get("website") || ""));
     if (selectedFile instanceof File && selectedFile.size > 0) data.append("documents", selectedFile);
 
     try {
-      const response = await fetch("/api/professional-enquiry", { method: "POST", body: data });
+      const response = await fetchWithCaptchaRetry(form, "/api/professional-enquiry", { method: "POST", body: data });
       const result = await response.json();
       if (!response.ok) throw new Error(result.message || "Your enquiry could not be sent. Please try again.");
       setFormStatus(result.message);
@@ -246,8 +246,8 @@ export default function ExpertsByJurisdiction() {
           <label className={styles.upload}>Upload Supporting Document<input name="upload" type="file" accept=".pdf,.doc,.docx" /></label>
           <small className={styles.uploadNote}>PDF, DOC, DOCX · Max 5 MB</small>
           <EnquiryAgreementCheckbox accepted={enquiryAgreementAccepted} error={enquiryAgreementError} errorId="jurisdiction-enquiry-agreement-error" onChange={(accepted) => { setEnquiryAgreementAccepted(accepted); setEnquiryAgreementError(""); }} onInvalid={() => setEnquiryAgreementError(enquiryAgreementMessage)} />
-          <EmailOtpVerification onCaptchaToken={setCaptchaToken} />
-          <button className={styles.submitButton} type="submit" disabled={submitting || !captchaToken}>{submitting ? "Submitting..." : "Submit Enquiry"} <Icon name="arrow" /></button>{formStatus && <p className={styles.formStatus} role="status">{formStatus}</p>}
+          <EmailOtpVerification />
+          <button className={styles.submitButton} type="submit" disabled={submitting}>{submitting ? "Submitting..." : "Submit Enquiry"} <Icon name="arrow" /></button>{formStatus && <p className={styles.formStatus} role="status">{formStatus}</p>}
         </form></div>
       </div>
     </section>

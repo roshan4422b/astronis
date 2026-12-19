@@ -9,7 +9,7 @@ import {
 import styles from "./schedule-meeting-modal.module.css";
 import EnquiryAgreementCheckbox, { enquiryAgreementMessage } from "./enquiry-agreement-checkbox";
 import EmailOtpVerification from "./email-otp-verification";
-import { getFormVerification } from "@/lib/form-verification.client";
+import { fetchWithCaptchaRetry, getFormVerification } from "@/lib/form-verification.client";
 import CountryCodeSelector from "./country-code-selector";
 
 type Details = { name: string; phone: string; code: string; email: string; organisation: string; category: string; service: string; team: string; turnover: string; additionalRequirements: string };
@@ -41,7 +41,10 @@ function paymentErrorMessage(error: unknown, fallback: string) {
   if (error instanceof TypeError) {
     return "We couldn't connect to the payment service. Check your connection and retry.";
   }
-  return error instanceof Error ? error.message : fallback;
+  const message = error instanceof Error ? error.message : fallback;
+  return /captcha|security verification/i.test(message)
+    ? "Something went wrong, please try again in a moment."
+    : message;
 }
 
 export default function ScheduleMeetingModal({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -65,7 +68,6 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
   const [paymentConfig, setPaymentConfig] = useState<PaymentConfig | null>(null);
   const [paymentFailure, setPaymentFailure] = useState("");
   const paymentInFlight = useRef(false);
-  const captchaRequester = useRef<(() => Promise<string>) | null>(null);
   const idempotencyKey = useRef<string | null>(null);
   if (idempotencyKey.current === null) idempotencyKey.current = crypto.randomUUID();
   const [month, setMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
@@ -140,14 +142,8 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
     setEnquiryAgreementError("");
     setBusy(true); setMessage(""); setPaymentFailure("");
     try {
-      const freshCaptchaToken = paymentConfig?.captchaTestMode
-        ? "XXXX.DUMMY.TOKEN.XXXX"
-        : captchaRequester.current
-          ? await captchaRequester.current()
-          : "";
-      if (!freshCaptchaToken) throw new Error("Complete the CAPTCHA verification and try again.");
-      const verification = getFormVerification(dialog.current!, freshCaptchaToken);
-      const response = await fetch("/api/schedule-meeting", {
+      const verification = await getFormVerification(dialog.current!);
+      const response = await fetchWithCaptchaRetry(dialog.current!, "/api/schedule-meeting", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -167,7 +163,6 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
           enquiryAgreementId: "enquiry-communication-consultation-consent",
           website: dialog.current!.querySelector<HTMLInputElement>('input[name="website"]')?.value || "",
           ...verification,
-          captchaToken: freshCaptchaToken,
           idempotencyKey: idempotencyKey.current,
         }),
         signal: AbortSignal.timeout(20_000),
@@ -268,10 +263,10 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
           {paymentFailure && <p className={styles.error} role="alert">{paymentFailure}</p>}
           <EmailOtpVerification
             emailAddress={details.email}
-            onCaptchaRequestReady={(requester) => { captchaRequester.current = requester; }}
             resetKey={captchaReset}
             captchaTestModeCheck
             captchaTestMode={paymentConfig?.captchaTestMode}
+            captchaTestModeWidget
             captchaPerRequest
             captchaMode="visible"
           />

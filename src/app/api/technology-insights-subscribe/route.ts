@@ -58,7 +58,11 @@ export async function POST(request: Request) {
       email,
       String(data.get("captchaToken") || ""),
       String(data.get("emailVerificationToken") || ""),
-      { allowProxyHostnames: true, exposeRetryableCaptchaFailure: true },
+      {
+        allowProxyHostnames: true,
+        exposeRetryableCaptchaFailure: true,
+        humanVerificationToken: String(data.get("humanVerificationToken") || ""),
+      },
     ),
   );
   if (verificationResponse) return verificationResponse;

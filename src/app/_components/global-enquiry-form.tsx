@@ -14,7 +14,7 @@ import {
 import Icon from "./icon";
 import EnquiryAgreementCheckbox, { enquiryAgreementMessage } from "./enquiry-agreement-checkbox";
 import EmailOtpVerification from "./email-otp-verification";
-import { getEmailVerification } from "@/lib/form-verification.client";
+import { fetchWithCaptchaRetry, getEmailVerification } from "@/lib/form-verification.client";
 import styles from "./global-enquiry-form.module.css";
 import { notifyFormSubmission } from "./form-submission-notice";
 
@@ -314,7 +314,7 @@ export default function GlobalEnquiryForm({
     setStatus("");
 
     try {
-      const response = await fetch("/api/enquiry", {
+      const response = await fetchWithCaptchaRetry(form, "/api/enquiry", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
@@ -838,7 +838,7 @@ export default function GlobalEnquiryForm({
           onInvalid={() => setErrors((current) => ({ ...current, enquiryAgreementAccepted: enquiryAgreementMessage }))}
         />
 
-        <EmailOtpVerification captchaOptional honeypot={false} />
+        <EmailOtpVerification honeypot={false} />
 
         <label className={styles.honey} aria-hidden="true">
           Website

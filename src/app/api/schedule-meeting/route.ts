@@ -98,6 +98,7 @@ export async function POST(request: Request) {
         allowTestToken: true,
         allowProxyHostnames: true,
         exposeRetryableCaptchaFailure: true,
+        humanVerificationToken: String(raw.humanVerificationToken || "").slice(0, 2048),
       },
     ),
   );

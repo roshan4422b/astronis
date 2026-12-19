@@ -5,6 +5,7 @@ import Link from 'next/link';
 import AssetImage from '@/app/_components/asset-image';
 import Icon from '@/app/_components/icon';
 import EmailOtpVerification from '@/app/_components/email-otp-verification';
+import { fetchWithCaptchaRetry } from "@/lib/form-verification.client";
 import InsightsTestimonials from '@/app/_components/insights-testimonials';
 import styles from './gst-updates.module.css';
 import { notifyFormSubmission } from "@/app/_components/form-submission-notice";
@@ -233,7 +234,6 @@ export default function RbiCircularsPage() {
   const [query, setQuery] = useState('');
   const [subscribeStatus, setSubscribeStatus] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [captchaToken, setCaptchaToken] = useState("");
 
   const filteredCategories = useMemo(
     () =>
@@ -274,7 +274,7 @@ export default function RbiCircularsPage() {
     setSubscribeStatus('');
 
     try {
-      const response = await fetch('/api/insights-subscribe', {
+      const response = await fetchWithCaptchaRetry(form, '/api/insights-subscribe', {
         method: 'POST',
         body: new FormData(form),
       });
@@ -550,7 +550,7 @@ export default function RbiCircularsPage() {
                 required
                 maxLength={180}
               />
-              <button type="submit" disabled={submitting || !captchaToken}>
+              <button type="submit" disabled={submitting}>
                 {submitting ? 'Submitting…' : 'Subscribe'} <Icon name="arrow" />
               </button>
             </div>
@@ -558,7 +558,7 @@ export default function RbiCircularsPage() {
               <input type="checkbox" name="consent" value="yes" required />
               I agree to receive updates. <Link href="/legal/privacy-policy">Privacy Policy</Link>
             </label>
-            <EmailOtpVerification onCaptchaToken={setCaptchaToken} />
+            <EmailOtpVerification />
             {subscribeStatus && <p role="status">{subscribeStatus}</p>}
           </form>
         </div>

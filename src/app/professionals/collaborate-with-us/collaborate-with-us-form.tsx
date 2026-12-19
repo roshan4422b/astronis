@@ -5,6 +5,7 @@ import CountryCodePhoneField from "@/app/_components/country-code-phone-field";
 import Icon from "@/app/_components/icon";
 import EnquiryAgreementCheckbox, { enquiryAgreementMessage } from "@/app/_components/enquiry-agreement-checkbox";
 import EmailOtpVerification from "@/app/_components/email-otp-verification";
+import { fetchWithCaptchaRetry } from "@/lib/form-verification.client";
 import styles from "./collaborate-with-us.module.css";
 import { notifyFormSubmission } from "@/app/_components/form-submission-notice";
 import ProfessionalLocationFields from "@/app/_components/professional-location-fields";
@@ -39,7 +40,6 @@ export default function CollaborateWithUsForm() {
   const [status, setStatus] = useState("");
   const [success, setSuccess] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [captchaToken, setCaptchaToken] = useState("");
   const [enquiryAgreementAccepted, setEnquiryAgreementAccepted] = useState(false);
   const [enquiryAgreementError, setEnquiryAgreementError] = useState("");
 
@@ -79,7 +79,7 @@ export default function CollaborateWithUsForm() {
     setBusy(true);
     setStatus("");
     try {
-      const response = await fetch("/api/professional-enquiry", { method: "POST", body: data });
+      const response = await fetchWithCaptchaRetry(form, "/api/professional-enquiry", { method: "POST", body: data });
       const result = await response.json() as { message?: string };
       setSuccess(response.ok);
       if (response.ok) notifyFormSubmission();
@@ -114,8 +114,8 @@ export default function CollaborateWithUsForm() {
       <label className={styles.uploadField}><span>Upload Profile / Brochure (Optional)</span><input type="file" accept=".pdf,.doc,.docx" onChange={event => handleFile(event.currentTarget)} /><small>PDF, DOC, DOCX (Max 5 MB){file ? ` · ${file.name}` : ""}</small></label>
     </div>
     <EnquiryAgreementCheckbox accepted={enquiryAgreementAccepted} error={enquiryAgreementError} errorId="collaborate-enquiry-agreement-error" onChange={(accepted) => { setEnquiryAgreementAccepted(accepted); setEnquiryAgreementError(""); }} onInvalid={() => setEnquiryAgreementError(enquiryAgreementMessage)} includeCareerAgreement />
-    <EmailOtpVerification onCaptchaToken={setCaptchaToken} />
-    <button type="submit" className={styles.submitButton} disabled={busy || !captchaToken}>{busy ? "Submitting..." : "Submit Enquiry"} <Icon name="arrow" /></button>
+    <EmailOtpVerification />
+    <button type="submit" className={styles.submitButton} disabled={busy}>{busy ? "Submitting..." : "Submit Enquiry"} <Icon name="arrow" /></button>
     {status && <p className={styles.formStatus} data-success={success} role="status">{status}</p>}
   </form>;
 }

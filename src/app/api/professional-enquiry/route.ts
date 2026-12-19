@@ -85,7 +85,11 @@ export async function POST(request: Request) {
       fields.email,
       value("captchaToken"),
       value("emailVerificationToken"),
-      { allowProxyHostnames: true, exposeRetryableCaptchaFailure: true },
+      {
+        allowProxyHostnames: true,
+        exposeRetryableCaptchaFailure: true,
+        humanVerificationToken: value("humanVerificationToken"),
+      },
     ),
   );
   if (verificationResponse) return verificationResponse;

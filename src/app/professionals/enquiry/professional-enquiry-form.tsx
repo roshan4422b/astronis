@@ -6,6 +6,7 @@ import { professionals } from "../leadership";
 import Icon from "@/app/_components/icon";
 import EnquiryAgreementCheckbox, { enquiryAgreementMessage } from "@/app/_components/enquiry-agreement-checkbox";
 import EmailOtpVerification from "@/app/_components/email-otp-verification";
+import { fetchWithCaptchaRetry } from "@/lib/form-verification.client";
 import styles from "./professional-enquiry.module.css";
 import { notifyFormSubmission } from "@/app/_components/form-submission-notice";
 import CountryCodeSelector from "@/app/_components/country-code-selector";
@@ -40,7 +41,6 @@ export default function EnquiryForm({ initialProfessional, initialService, indus
   const [status, setStatus] = useState("");
   const [success, setSuccess] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [captchaToken, setCaptchaToken] = useState("");
   const [countryCode, setCountryCode] = useState("+91");
   const [enquiryAgreementAccepted, setEnquiryAgreementAccepted] = useState(false);
   const [enquiryAgreementError, setEnquiryAgreementError] = useState("");
@@ -78,7 +78,7 @@ export default function EnquiryForm({ initialProfessional, initialService, indus
     setBusy(true);
     setStatus("");
     try {
-      const response = await fetch("/api/professional-enquiry", { method: "POST", body: data });
+      const response = await fetchWithCaptchaRetry(form, "/api/professional-enquiry", { method: "POST", body: data });
       const result = await response.json();
       setStatus(response.ok && networkApplication ? "Thank you. Your professional profile has been received. Our team will review it and follow up." : result.message);
       setSuccess(response.ok);
@@ -120,8 +120,8 @@ export default function EnquiryForm({ initialProfessional, initialService, indus
     <div className={styles.uploadBlock}><span>Upload relevant documents (optional)</span><label className={styles.dropZone} onDragOver={event => event.preventDefault()} onDrop={event => { event.preventDefault(); addFiles(event.dataTransfer.files); }}><Icon name="file" /><span><strong>Click to upload</strong> or drag and drop<small>PDF, DOC, DOCX, JPG, PNG · Max 10 MB each · 3 files</small></span><input type="file" multiple accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" onChange={event => { if (event.target.files) addFiles(event.target.files); event.target.value = ""; }} /></label>{files.length > 0 && <ul className={styles.fileList}>{files.map((file,index) => <li key={`${file.name}-${index}`}><span>{file.name}</span><button type="button" onClick={() => setFiles(current => current.filter((_,itemIndex) => itemIndex !== index))} aria-label={`Remove ${file.name}`}>Remove</button></li>)}</ul>}</div>
     <label className={styles.messageLabel}>{networkApplication ? "Professional Background & Areas of Expertise" : "Your Enquiry / Requirement"} <em>*</em><textarea name="message" required minLength={10} maxLength={networkApplication ? 960 : 1000} rows={5} value={message} onChange={event => setMessage(event.target.value)} placeholder={networkApplication ? "Tell us about your qualifications, practice, location and the collaboration you are interested in." : "Briefly describe your requirement, timeline and any specific questions."} /><small>{message.length}/{networkApplication ? 960 : 1000} characters</small></label>
     <EnquiryAgreementCheckbox accepted={enquiryAgreementAccepted} error={enquiryAgreementError} errorId="professional-enquiry-agreement-error" onChange={(accepted) => { setEnquiryAgreementAccepted(accepted); setEnquiryAgreementError(""); }} onInvalid={() => setEnquiryAgreementError(enquiryAgreementMessage)} includeCareerAgreement={networkApplication} />
-    <EmailOtpVerification onCaptchaToken={setCaptchaToken} honeypot={false} />
-    <div className={styles.submitRow}><button type="submit" disabled={busy || !captchaToken}>{busy ? "Sending…" : networkApplication ? "Submit Profile" : "Submit Enquiry"}<Icon name="arrow" /></button><p>{networkApplication ? "Our team will review your profile and contact you about suitable collaboration opportunities." : "Our team will review your enquiry and connect you with an appropriate professional."}</p></div>
+    <EmailOtpVerification honeypot={false} />
+    <div className={styles.submitRow}><button type="submit" disabled={busy}>{busy ? "Sending…" : networkApplication ? "Submit Profile" : "Submit Enquiry"}<Icon name="arrow" /></button><p>{networkApplication ? "Our team will review your profile and contact you about suitable collaboration opportunities." : "Our team will review your enquiry and connect you with an appropriate professional."}</p></div>
     {status && <p role="status" className={success ? styles.success : styles.error}>{status}{!success && <a href="mailto:advisory@astronisglobal.com"> Email our team.</a>}</p>}
   </form>;
 }
