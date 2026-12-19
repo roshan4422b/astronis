@@ -86,6 +86,9 @@ export default function EmailOtpVerification({
     if (token) setStatus("");
     onCaptchaToken?.(token);
   }, [onCaptchaToken]);
+  useEffect(() => {
+    if (captchaTestModeActive) updateCaptchaToken(TURNSTILE_TEST_TOKEN);
+  }, [captchaTestModeActive, updateCaptchaToken]);
   const setCaptchaRequester = useCallback((requestToken: (() => Promise<string>) | null) => {
     captchaRequest.current = requestToken;
     onCaptchaRequestReady?.(requestToken);
@@ -188,7 +191,9 @@ export default function EmailOtpVerification({
         ?.querySelector<HTMLInputElement>('input[name="website"]')?.value ?? "";
       let result: { message?: string; retryAfter?: number; retryable?: boolean } = {};
       for (let attempt = 0; attempt < 2; attempt += 1) {
-        const captcha = requestCaptchaForOtp ? await requestCaptchaToken() : undefined;
+        const captcha = captchaTestModeActive
+          ? TURNSTILE_TEST_TOKEN
+          : requestCaptchaForOtp ? await requestCaptchaToken() : undefined;
         const response = requestCaptchaForOtp
           ? await fetch(new URL(sendOtpEndpoint, window.location.origin), {
               method: "POST",
@@ -237,7 +242,9 @@ export default function EmailOtpVerification({
         ?.querySelector<HTMLInputElement>('input[name="website"]')?.value ?? "";
       let result: { message?: string; verificationToken?: string; retryable?: boolean } = {};
       for (let attempt = 0; attempt < 2; attempt += 1) {
-        const captcha = requestCaptchaForOtp ? await requestCaptchaToken() : undefined;
+        const captcha = captchaTestModeActive
+          ? TURNSTILE_TEST_TOKEN
+          : requestCaptchaForOtp ? await requestCaptchaToken() : undefined;
         const response = requestCaptchaForOtp
           ? await fetch(new URL(verifyOtpEndpoint, window.location.origin), {
               method: "POST",

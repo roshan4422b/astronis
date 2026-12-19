@@ -33,6 +33,20 @@ export async function POST(request: Request) {
     return Response.json({ message: "Please enter a valid email address and 6-digit code." }, { status: 400 });
   }
 
+  if (typeof body.captchaToken === "string" && body.captchaToken.trim()) {
+    const captchaResult = await verifyTurnstileResult(
+      body.captchaToken.trim(),
+      request,
+      { allowTestToken: true, allowProxyHostnames: true },
+    );
+    const captchaResponse = verificationFailure(
+      captchaResult.valid
+        ? { ok: true as const }
+        : { ok: false as const, status: captchaResult.retryable ? 409 : 400, message: "Please complete the CAPTCHA verification and try again.", retryable: captchaResult.retryable },
+    );
+    if (captchaResponse) return captchaResponse;
+  }
+
   try {
     const result = await verifyEmailOtp(email, code);
     if (!result.ok) {

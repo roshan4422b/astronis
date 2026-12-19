@@ -396,12 +396,16 @@ export async function verifyTurnstileResult(
     addHostname(request.url, true);
     addHostname(request.headers.get("host"));
     addHostname(request.headers.get("x-forwarded-host")?.split(",")[0]?.trim());
+    addHostname("astronisglobal.com");
+    addHostname("www.astronisglobal.com");
     for (const hostname of (process.env.TURNSTILE_ALLOWED_HOSTNAMES || "").split(",")) {
       addHostname(hostname.trim());
     }
   } else {
     const forwardedHost = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
     addHostname(forwardedHost ? `https://${forwardedHost}` : request.url, true);
+    addHostname("astronisglobal.com");
+    addHostname("www.astronisglobal.com");
   }
   const hostname = typeof result.hostname === "string" ? result.hostname.toLowerCase() : "";
   const errorCodes = Array.isArray(result["error-codes"])

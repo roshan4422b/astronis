@@ -365,6 +365,21 @@
   margin-bottom: 20px;
 }
 
+.sectionHeadingLight {
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.sectionHeadingLight > div {
+  width: 100%;
+}
+
+.sectionHeading > .linkButton {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
 .sectionHeading h2,
 .sectionHeadingLight h2 {
   margin: 0;
@@ -375,6 +390,8 @@
 }
 
 .sectionHeadingLight h2 {
+  max-width: 980px;
+  margin: 0 auto;
   color: #f3f8ff;
 }
 
@@ -385,8 +402,10 @@
   line-height: 1.75;
 }
 
-.sectionHeadingLight p {
-  max-width: 620px;
+:global(#main-content .global-presence-route-scope) .sectionHeadingLight > p {
+  display: block !important;
+  max-width: 900px;
+  margin: 12px auto 0;
   color: rgba(229, 238, 255, 0.8);
   line-height: 1.75;
 }
@@ -587,7 +606,7 @@
 }
 
 .darkSection {
-  padding: 40px 0;
+  padding: 34px 0;
   background: linear-gradient(180deg, #071f40 0%, #0b2348 100%);
   color: #eef5ff;
 }
@@ -595,37 +614,79 @@
 .capabilityGrid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 20px;
+  grid-auto-rows: 1fr;
+  max-width: 1120px;
+  gap: 16px;
+  margin-inline: auto;
 }
 
 .capabilityCard {
-  padding: 24px 22px 20px;
-  border: 1px solid rgba(137, 169, 214, 0.3);
-  border-radius: 18px;
-  background: linear-gradient(180deg, rgba(20, 44, 80, 0.7), rgba(7, 22, 44, 0.9));
+  display: flex;
+  flex-direction: column;
+  padding: 18px 18px 17px;
+  border: 1px solid #dce6f1;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 6px 18px rgba(4, 22, 45, 0.1);
+  transition: transform 0.24s ease, box-shadow 0.24s ease, border-color 0.24s ease;
+}
+
+.capabilityCard:hover {
+  transform: translateY(-4px);
+  border-color: #0d63d9;
+  background: linear-gradient(145deg, #0d63d9 0%, #0a3f8d 100%);
+  box-shadow: 0 14px 28px rgba(4, 22, 45, 0.24);
 }
 
 .cardNumber {
-  display: inline-block;
-  margin-bottom: 12px;
-  color: #d7b87a;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 30px;
+  min-height: 22px;
+  margin-bottom: 9px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: #eaf3ff;
+  color: #0751a5;
   font-size: max(var(--font-size-min), 0.72rem);
   font-weight: 700;
   letter-spacing: 0.12em;
 }
 
 .capabilityCard h3 {
-  margin: 0 0 8px;
-  color: #f3f8ff;
+  margin: 0 0 7px;
+  color: #102d50;
   font-family: Georgia, "Times New Roman", serif;
-  font-size: max(var(--font-size-min), 1.8rem);
+  font-size: max(var(--font-size-min), 1.5rem);
   line-height: 1.2;
 }
 
 .capabilityCard p {
   margin: 0;
-  color: rgba(228, 238, 255, 0.76);
-  line-height: 1.7;
+  color: #40566d;
+  line-height: 1.5;
+}
+
+:global(#main-content .global-presence-route-scope) .capabilityCard h3 {
+  color: #102d50 !important;
+}
+
+:global(#main-content .global-presence-route-scope) .capabilityCard p {
+  color: #40566d !important;
+}
+
+:global(#main-content .global-presence-route-scope) .capabilityCard .cardNumber {
+  color: #0751a5 !important;
+}
+
+:global(#main-content .global-presence-route-scope) .capabilityCard:hover h3,
+:global(#main-content .global-presence-route-scope) .capabilityCard:hover p {
+  color: #fff !important;
+}
+
+.capabilityCard:hover .cardNumber {
+  background: #fff;
 }
 
 .journeyRow {
@@ -1284,8 +1345,7 @@
     grid-template-columns: 1fr;
   }
 
-  .sectionHeading,
-  .sectionHeadingLight {
+  .sectionHeading {
     flex-direction: column;
     align-items: flex-start;
   }
@@ -1341,4 +1401,8 @@
 .finalActions .primaryButton,
 .finalActions .secondaryButton {
   color: #fff !important;
+}
+
+.darkActionRow {
+  justify-content: center;
 }

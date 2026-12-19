@@ -140,7 +140,13 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
     setEnquiryAgreementError("");
     setBusy(true); setMessage(""); setPaymentFailure("");
     try {
-      const verification = getFormVerification(dialog.current!);
+      const freshCaptchaToken = paymentConfig?.captchaTestMode
+        ? "XXXX.DUMMY.TOKEN.XXXX"
+        : captchaRequester.current
+          ? await captchaRequester.current()
+          : "";
+      if (!freshCaptchaToken) throw new Error("Complete the CAPTCHA verification and try again.");
+      const verification = getFormVerification(dialog.current!, freshCaptchaToken);
       const response = await fetch("/api/schedule-meeting", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -161,6 +167,7 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
           enquiryAgreementId: "enquiry-communication-consultation-consent",
           website: dialog.current!.querySelector<HTMLInputElement>('input[name="website"]')?.value || "",
           ...verification,
+          captchaToken: freshCaptchaToken,
           idempotencyKey: idempotencyKey.current,
         }),
         signal: AbortSignal.timeout(20_000),
@@ -259,14 +266,23 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
         {step === 3 && <div className={styles.review}>        <div><h3>Contact details <button type="button" onClick={() => editStep(1)}>Edit</button></h3><dl>{[["Name", details.name], ["Mobile", `${details.code} ${details.phone}`], ["Email", details.email], ["Organisation", details.organisation], ["Required Categories", details.category], ["Service", details.service], ["Team size", details.team], ["Annual turnover", details.turnover]].map(([a,b]) => <div key={a}><dt>{a}</dt><dd>{b}</dd></div>)}</dl></div><div><h3>Meeting preference <button type="button" onClick={() => editStep(2)}>Edit</button></h3><dl><div><dt>Date</dt><dd>{new Date(`${date}T12:00:00`).toLocaleDateString("en-IN", { dateStyle: "full" })}</dd></div><div><dt>Time</dt><dd>{time} · {zone}</dd></div><div><dt>Mode</dt><dd>{mode}</dd></div></dl></div><p className={styles.note}>Your preferred time will be confirmed by our team after payment.</p>
           <div className={styles.fee}><span>Consultation fee <small>Inclusive of applicable taxes</small></span><strong>{paymentConfig ? formattedFee : "Loading fee…"}</strong></div>
           {paymentFailure && <p className={styles.error} role="alert">{paymentFailure}</p>}
-          <EmailOtpVerification emailAddress={details.email} onCaptchaToken={setCaptchaToken} resetKey={captchaReset} captchaTestModeCheck captchaTestMode={paymentConfig?.captchaTestMode} />
+          <EmailOtpVerification
+            emailAddress={details.email}
+            onCaptchaToken={setCaptchaToken}
+            onCaptchaRequestReady={(requester) => { captchaRequester.current = requester; }}
+            resetKey={captchaReset}
+            captchaTestModeCheck
+            captchaTestMode={paymentConfig?.captchaTestMode}
+            captchaPerRequest
+            captchaMode="visible"
+          />
         </div>}
         {step === 3 && <EnquiryAgreementCheckbox accepted={enquiryAgreementAccepted} error={enquiryAgreementError} errorId="consultation-enquiry-agreement-error" onChange={(accepted) => { setEnquiryAgreementAccepted(accepted); setConsent(accepted); setEnquiryAgreementError(""); }} onInvalid={() => setEnquiryAgreementError(enquiryAgreementMessage)} additionalText="I confirm the information provided is accurate." />}
         {message && <p className={styles.error} role="alert">{message}</p>}
         <div className={styles.actions}>{step === 1 ? <><button className={styles.textButton} onClick={close}>Cancel</button><button className={styles.primary} disabled={!validDetails} onClick={() => { setStep(2); setMessage(""); }}>Continue to Date & Time <span>→</span></button></> : step === 2 ? <><button className={styles.textButton} onClick={() => editStep(1)}>← Back to Your Details</button><button className={styles.primary} disabled={!date || !time || !mode} onClick={() => { setStep(3); setMessage(""); }}>Continue to Review <span>→</span></button></> : <><button className={styles.textButton} onClick={() => editStep(2)}>← Back to Meeting</button><button
   type="button"
   className={styles.primary}
-  disabled={busy || !captchaToken}
+  disabled={busy}
   onClick={() => {
     void startPayment();
   }}
