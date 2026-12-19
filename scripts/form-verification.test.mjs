@@ -91,6 +91,8 @@ globalThis.fetch = async (input, init = {}) => {
     let result;
     if (name === "SET") {
       result = save(command[1], command[2], command[4], command.includes("NX"));
+    } else if (name === "GET") {
+      result = entry(command[1])?.value ?? null;
     } else if (name === "TTL") {
       const value = entry(command[1]);
       result = value ? Math.max(0, Math.ceil((value.expiresAt - Date.now()) / 1000)) : -2;
@@ -172,6 +174,7 @@ const {
   turnstileFailureResponse,
   verifyTurnstileResult,
   verificationFailure,
+  verifyFormVerification,
   isTurnstileTestMode,
   createVerifiedTestimonialEmailProof,
   isVerifiedTestimonialEmail,
@@ -268,15 +271,16 @@ test("public testimonial persistence is OTP-gated and unavailable to anonymous d
     readFile(new URL("../src/app/api/verification/verify-otp/route.ts", import.meta.url), "utf8"),
     readFile(new URL("../supabase/migrations/202611020001_testimonial_media_notifications.sql", import.meta.url), "utf8"),
   ]);
-  const verificationCheck = route.indexOf("await consumeFormVerification(");
+  const verificationCheck = route.indexOf("await verifyFormVerification(");
   const insert = route.indexOf('serviceClient.from("cms_content").insert(');
 
   assert.ok(verificationCheck >= 0);
   assert.ok(insert > verificationCheck);
   assert.match(route, /serviceClient = getTestimonialMediaService\(\)/);
-  assert.match(route, /await consumeFormVerification\(/);
+  assert.match(route, /await verifyFormVerification\(/);
+  assert.match(route, /await consumeEmailVerification\(/);
   assert.match(route, /get\("emailVerificationToken"\)/);
-  assert.match(route, /consumeFormVerification\(/);
+  assert.match(route, /verifyFormVerification\(/);
   assert.match(route, /get\("humanVerificationToken"\)/);
   assert.match(form, /<EmailOtpVerification honeypot=\{false\} onVerificationChange=\{setEmailVerified\} \/>/);
   assert.match(form, /disabled=\{busy \|\| recording \|\| cameraStarting \|\| !emailVerified \|\| !formValid\}/);
@@ -292,6 +296,9 @@ test("public testimonial persistence is OTP-gated and unavailable to anonymous d
   assert.match(route, /"NEXT_PUBLIC_SUPABASE_URL"/);
   assert.match(route, /"SUPABASE_SERVICE_ROLE_KEY"/);
   assert.match(form, /submissionInFlight\.current/);
+  assert.match(form, /getFormVerification\(form\)/);
+  assert.match(form, /captcha_missing_token/);
+  assert.match(form, /human_proof_expired/);
   assert.match(form, /new FormData\(form\)/);
   assert.match(form, /request\.open\("POST", new URL\("\/api\/testimonials", window\.location\.origin\)\.toString\(\)\)/);
   assert.match(otpComponent, /fetch\(new URL\(sendOtpEndpoint, window\.location\.origin\)/);
@@ -301,6 +308,8 @@ test("public testimonial persistence is OTP-gated and unavailable to anonymous d
   assert.match(verifyOtpRoute, /isSameOriginRequest\(request\)/);
   assert.match(route, /data\.set\("status", "pending-review"\)/);
   assert.match(route, /serviceClient\.from\("cms_content"\)\.insert\(\{\s*collection: "testimonials"/);
+  assert.ok(route.indexOf("await verifyFormVerification(") < route.indexOf("await uploadTestimonialMedia("));
+  assert.ok(route.indexOf('serviceClient.from("cms_content").insert(') < route.indexOf("await consumeEmailVerification("));
   assert.match(route, /emailVerified: true/);
   assert.doesNotMatch(route, /request\.json\(\)/);
   assert.match(migration, /drop policy if exists "Public testimonial submissions" on public\.cms_content;/i);
@@ -446,8 +455,8 @@ test("reports missing testimonial Supabase service configuration without exposin
   assert.match(route, /Missing server variable/);
   assert.match(route, /invalid Supabase URL configuration/);
   assert.doesNotMatch(route, /SUPABASE_SERVICE_ROLE_KEY[^\n]*process\.env/);
-  assert.ok(route.indexOf("if (!serviceClient)") < route.indexOf("await consumeFormVerification("));
-  assert.match(route, /await consumeFormVerification\(/);
+  assert.ok(route.indexOf("if (!serviceClient)") < route.indexOf("await verifyFormVerification("));
+  assert.match(route, /await verifyFormVerification\(/);
 });
 
 test("keeps Turnstile visible without letting its status gate OTP controls", async () => {
@@ -486,9 +495,12 @@ test("keeps Turnstile visible without letting its status gate OTP controls", asy
     readFile(new URL("../src/app/api/schedule-meeting/order/route.ts", import.meta.url), "utf8"),
   ]);
   for (const route of [globalEnquiryRoute, applicationRoute, meetingRoute]) {
-    assert.match(route, /consumeFormVerification\(/);
     assert.match(route, /verificationFailure\(/);
   }
+  for (const route of [globalEnquiryRoute, meetingRoute]) {
+    assert.match(route, /consumeFormVerification\(/);
+  }
+  assert.match(applicationRoute, /verifyFormVerification\(/);
   const legacyMeetingRoute = await readFile(new URL("../src/app/api/schedule-meeting/route.ts", import.meta.url), "utf8");
   assert.match(legacyMeetingRoute, /consumeFormVerification\(/);
   assert.match(legacyMeetingRoute, /\.from\("cms_enquiries"\)/);
@@ -543,7 +555,7 @@ test("retries application CAPTCHA failures using short-lived signed human proofs
   assert.match(form, /captchaStaticImage/);
   assert.match(verification, /captchaStaticImage \? \(/);
   assert.match(verification, /\/images\/captcha-success-static\.png/);
-  assert.match(form, /const verification = await getFormVerification\(form\)/);
+  assert.match(form, /const verification = getEmailVerification\(form\)/);
   assert.match(form, /data\.set\("humanVerificationToken", verification\.humanVerificationToken\)/);
   assert.match(verification, /resetCaptchaOnSubmit = true/);
   assert.match(verification, /resetCaptchaOnSubmit && captchaMode !== "invisible"/);
@@ -558,7 +570,12 @@ test("retries application CAPTCHA failures using short-lived signed human proofs
   assert.match(verifyOtpRoute, /await verifyEmailOtp\(email, code\)/);
   assert.match(verifyOtpRoute, /verifyHumanVerificationToken\(request, email, humanVerificationToken\)/);
   assert.match(verifyOtpRoute, /verifyTurnstileResult/);
-  assert.match(applicationRoute, /await consumeFormVerification\(/);
+  assert.match(applicationRoute, /await verifyFormVerification\(/);
+  assert.match(applicationRoute, /await consumeEmailVerification\(/);
+  assert.match(applicationRoute, /PROFESSIONAL_APPLICATION_WEBHOOK_URL/);
+  assert.match(applicationRoute, /PROFESSIONAL_APPLICATION_WEBHOOK_TOKEN/);
+  assert.ok(applicationRoute.indexOf("const missingConfiguration") < applicationRoute.indexOf("await verifyFormVerification("));
+  assert.ok(applicationRoute.indexOf("fetch(webhookUrl") < applicationRoute.indexOf("await consumeEmailVerification("));
   assert.match(applicationRoute, /allowTestToken: true/);
 });
 
@@ -807,6 +824,34 @@ test("accepts email-bound OTP proof without CAPTCHA and rejects reuse or a diffe
 
   const reusedCode = await verifyEmailOtp(email, deliver.code);
   assert.deepEqual(reusedCode, { ok: false, reason: "used" });
+});
+
+test("validates OTP proof before persistence without consuming it until the save succeeds", async () => {
+  entries.clear();
+  deliver.code = "";
+  const sent = await sendEmailOtp(email, deliver);
+  assert.equal(sent.ok, true);
+
+  const verified = await verifyEmailOtp(email, deliver.code);
+  assert.equal(verified.ok, true);
+  if (!verified.ok) return;
+
+  const proofKey = [...entries.keys()].find((key) => key.startsWith("astronis:email-proof:"));
+  assert.ok(proofKey);
+  const humanProof = issueHumanVerificationToken(request, email);
+  const validation = await verifyFormVerification(
+    request,
+    email,
+    "",
+    verified.proof,
+    { humanVerificationToken: humanProof },
+  );
+  assert.equal(validation.ok, true);
+  assert.equal(entry(proofKey)?.value, email);
+
+  const consumed = await consumeEmailVerification(email, verified.proof);
+  assert.equal(consumed.ok, true);
+  assert.equal(entry(proofKey), null);
 });
 
 test("rejects invalid CAPTCHA and missing email proof at the form submission boundary", async () => {

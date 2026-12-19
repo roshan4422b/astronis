@@ -1,9 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import {
-  consumeFormVerification,
+  consumeEmailVerification,
   isHoneypotFilled,
   publicFormRateLimit,
+  verifyFormVerification,
   verificationFailure,
 } from "@/lib/form-verification.server";
 import {
@@ -22,8 +23,11 @@ function fileLimit() {
   return Number.isSafeInteger(value) && value > 0 ? Math.min(value, MAX_FILE_LIMIT) : DEFAULT_FILE_LIMIT;
 }
 
-function response(message: string, status: number) {
-  return NextResponse.json({ message }, { status, headers: { "Cache-Control": "no-store" } });
+function response(message: string, status: number, code?: string) {
+  return NextResponse.json(
+    { message, ...(code ? { code } : {}) },
+    { status, headers: { "Cache-Control": "no-store" } },
+  );
 }
 
 function validText(value: unknown, max = 500) {
@@ -117,28 +121,60 @@ export async function POST(request: Request) {
   if (app.declarationAccepted !== true || app.privacyConsentAccepted !== true) return response("Confirm the applicant declaration and privacy consent.", 400);
   if (!await validCv(cv, limit)) return response("The CV must be a valid PDF, DOC or DOCX file within the upload limit.", 400);
 
-  const verificationResponse = verificationFailure(
-    await consumeFormVerification(
-      request,
-      String(applicant?.email),
-      String(form.get("captchaToken") || "").trim(),
-      String(form.get("emailVerificationToken") || "").trim(),
-      {
-        allowTestToken: true,
-        allowProxyHostnames: true,
-        exposeRetryableCaptchaFailure: true,
-        humanVerificationToken: String(form.get("humanVerificationToken") || "").trim(),
-      },
-    ),
-  );
-  if (verificationResponse) return verificationResponse;
-
-  const webhook = process.env.PROFESSIONAL_APPLICATION_WEBHOOK_URL;
-  const token = process.env.PROFESSIONAL_APPLICATION_WEBHOOK_TOKEN;
-  if (!webhook || !token) return response("The application service is not available right now. Your details have not been submitted; please try again later.", 503);
+  const webhook = process.env.PROFESSIONAL_APPLICATION_WEBHOOK_URL?.trim();
+  const token = process.env.PROFESSIONAL_APPLICATION_WEBHOOK_TOKEN?.trim();
+  const missingConfiguration = [
+    !webhook ? "PROFESSIONAL_APPLICATION_WEBHOOK_URL" : "",
+    !token ? "PROFESSIONAL_APPLICATION_WEBHOOK_TOKEN" : "",
+  ].filter(Boolean);
+  if (!webhook || !token) {
+    console.error("[professional-application] Submission destination is not configured.", {
+      code: "application_service_not_configured",
+      missingEnvironmentVariables: missingConfiguration,
+    });
+    return response(
+      "The application service is not available right now. Your details have not been submitted; please try again later.",
+      503,
+      "application_service_not_configured",
+    );
+  }
   let webhookUrl: URL;
-  try { webhookUrl = new URL(webhook); } catch { return response("The application service is not available right now.", 503); }
-  if (webhookUrl.protocol !== "https:") return response("The application service is not available right now.", 503);
+  try {
+    webhookUrl = new URL(webhook);
+  } catch {
+    console.error("[professional-application] Submission destination URL is invalid.", {
+      code: "application_webhook_url_invalid",
+    });
+    return response("The application service is not available right now.", 503, "application_webhook_url_invalid");
+  }
+  if (webhookUrl.protocol !== "https:") {
+    console.error("[professional-application] Submission destination must use HTTPS.", {
+      code: "application_webhook_https_required",
+    });
+    return response("The application service is not available right now.", 503, "application_webhook_https_required");
+  }
+
+  const emailVerificationToken = String(form.get("emailVerificationToken") || "").trim();
+  const verification = await verifyFormVerification(
+    request,
+    String(applicant?.email),
+    String(form.get("captchaToken") || "").trim(),
+    emailVerificationToken,
+    {
+      allowTestToken: true,
+      allowProxyHostnames: true,
+      exposeRetryableCaptchaFailure: true,
+      humanVerificationToken: String(form.get("humanVerificationToken") || "").trim(),
+    },
+  );
+  const verificationResponse = verificationFailure(verification);
+  if (verificationResponse) {
+    console.warn("[professional-application] Verification failed.", {
+      code: verification.ok ? "verification_failed" : verification.code || "verification_failed",
+      status: verification.ok ? 500 : verification.status,
+    });
+    return verificationResponse;
+  }
 
   const reference = `AG-${new Date().getUTCFullYear()}-${randomUUID().slice(0, 8).toUpperCase()}`;
   const filename = cv.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-120) || "professional-cv";
@@ -163,9 +199,30 @@ export async function POST(request: Request) {
   };
   try {
     const upstream = await fetch(webhookUrl, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify(payload), signal: AbortSignal.timeout(20_000), cache: "no-store" });
-    if (!upstream.ok) return response("The application service could not accept your submission. Your details remain in this form; please try again later.", 502);
-  } catch {
-    return response("The application service could not be reached. Your details remain in this form; please try again later.", 502);
+    if (!upstream.ok) {
+      console.error("[professional-application] Submission destination rejected the application.", {
+        code: "application_webhook_rejected",
+        status: upstream.status,
+      });
+      return response("The application service could not accept your submission. Your details remain in this form; please try again later.", 502, "application_webhook_rejected");
+    }
+  } catch (error) {
+    console.error("[professional-application] Submission destination request failed.", {
+      code: "application_webhook_unreachable",
+      error: error instanceof Error ? error.name : "UnknownError",
+    });
+    return response(
+      "The application service could not be reached. Your details remain in this form; please try again later.",
+      502,
+      "application_webhook_unreachable",
+    );
+  }
+
+  const proofConsumption = await consumeEmailVerification(String(applicant?.email), emailVerificationToken);
+  if (!proofConsumption.ok) {
+    console.error("[professional-application] Application was delivered but email proof cleanup failed.", {
+      code: proofConsumption.code || "email_verification_cleanup_failed",
+    });
   }
   return NextResponse.json({ applicationReference: reference }, { status: 201, headers: { "Cache-Control": "no-store" } });
 }
