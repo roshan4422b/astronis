@@ -1,13 +1,12 @@
 const GENERIC_VERIFICATION_ERROR = "Something went wrong, please try again in a moment.";
 const RETRYABLE_CAPTCHA_CODES = new Set([
   "captcha_timeout_or_duplicate",
-  "captcha_missing_token",
-  "captcha_human_proof_expired",
 ]);
 
 type CaptchaRequestDetail = {
   resolve: (token: string) => void;
   reject: (error: Error) => void;
+  fresh?: boolean;
 };
 
 function verificationScope(form: HTMLElement) {
@@ -16,7 +15,7 @@ function verificationScope(form: HTMLElement) {
     : form.closest("form") ?? form.closest<HTMLElement>('[role="dialog"]') ?? form;
 }
 
-export async function requestFormCaptchaToken(form: HTMLElement) {
+export async function requestFormCaptchaToken(form: HTMLElement, fresh = false) {
   const scope = verificationScope(form);
   return new Promise<string>((resolve, reject) => {
     const timer = window.setTimeout(() => {
@@ -31,6 +30,7 @@ export async function requestFormCaptchaToken(form: HTMLElement) {
         window.clearTimeout(timer);
         reject(new Error(GENERIC_VERIFICATION_ERROR, { cause: error }));
       },
+      fresh,
     };
     scope.dispatchEvent(new CustomEvent<CaptchaRequestDetail>("astronis:request-turnstile-token", { detail }));
   });
@@ -101,7 +101,7 @@ export async function refreshFormHumanProof(form: HTMLElement) {
   const email = scope.querySelector<HTMLInputElement>('input[type="email"], input[name="email"]')?.value.trim() ?? "";
   const website = scope.querySelector<HTMLInputElement>('input[name="website"]')?.value ?? "";
   for (let attempt = 0; attempt < 2; attempt += 1) {
-    const captchaToken = await requestFormCaptchaTokenForSubmission(scope);
+    const captchaToken = await requestFormCaptchaToken(scope, true);
     const response = await fetch("/api/verification/refresh-human-proof", {
       method: "POST",
       headers: { "Content-Type": "application/json" },

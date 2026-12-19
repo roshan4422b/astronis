@@ -177,8 +177,9 @@ export default function TurnstileWidget({
     if (resetKey && idRef.current) {
       window.turnstile?.reset(idRef.current);
       setFormToken("");
+      readyCb.current?.(requestToken);
     }
-  }, [resetKey, setFormToken]);
+  }, [resetKey, requestToken, setFormToken]);
 
   return (
     <>

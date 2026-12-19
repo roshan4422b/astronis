@@ -14,6 +14,8 @@ import styles from "./email-otp-verification.module.css";
 
 const TURNSTILE_TEST_TOKEN = "XXXX.DUMMY.TOKEN.XXXX";
 const GENERIC_VERIFICATION_ERROR = "Something went wrong, please try again in a moment.";
+type CaptchaRequester = () => Promise<string>;
+type CaptchaReadyWaiter = (requester: CaptchaRequester) => void;
 
 function getVerificationScope(element: HTMLDivElement | null) {
   return element?.closest("form") ?? element?.closest<HTMLElement>('[role="dialog"]') ?? null;
@@ -54,7 +56,8 @@ export default function EmailOtpVerification({
 }) {
   const container = useRef<HTMLDivElement>(null);
   const requestInFlight = useRef(false);
-  const captchaRequest = useRef<(() => Promise<string>) | null>(null);
+  const captchaRequest = useRef<CaptchaRequester | null>(null);
+  const captchaReadyWaiters = useRef<CaptchaReadyWaiter[]>([]);
   const onVerificationChangeRef = useRef(onVerificationChange);
   const humanVerificationInput = useRef<HTMLInputElement>(null);
   const codeInputId = useId();
@@ -82,16 +85,45 @@ export default function EmailOtpVerification({
   const setCaptchaRequester = useCallback((requestToken: (() => Promise<string>) | null) => {
     captchaRequest.current = requestToken;
     onCaptchaRequestReady?.(requestToken);
+    if (requestToken) {
+      captchaReadyWaiters.current.splice(0).forEach((resolve) => resolve(requestToken));
+    }
   }, [onCaptchaRequestReady]);
+  const waitForCaptchaRequester = useCallback((deadline: number) => {
+    if (captchaRequest.current) return Promise.resolve(captchaRequest.current);
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) return Promise.reject(new Error(GENERIC_VERIFICATION_ERROR));
+    return new Promise<CaptchaRequester>((resolve, reject) => {
+      let timer = 0;
+      const waiter: CaptchaReadyWaiter = (requester) => {
+        window.clearTimeout(timer);
+        captchaReadyWaiters.current = captchaReadyWaiters.current.filter((item) => item !== waiter);
+        resolve(requester);
+      };
+      timer = window.setTimeout(() => {
+        captchaReadyWaiters.current = captchaReadyWaiters.current.filter((item) => item !== waiter);
+        reject(new Error(GENERIC_VERIFICATION_ERROR));
+      }, remaining);
+      captchaReadyWaiters.current.push(waiter);
+    });
+  }, []);
+  const resetCaptcha = useCallback(() => {
+    captchaRequest.current = null;
+    onCaptchaRequestReady?.(null);
+    const input = getVerificationScope(container.current)
+      ?.querySelector<HTMLInputElement>('input[name="captchaToken"]');
+    if (input) input.value = "";
+    setCaptchaReset((current) => current + 1);
+  }, [onCaptchaRequestReady]);
+  const resetCaptchaAndWait = useCallback((deadline: number) => {
+    resetCaptcha();
+    return waitForCaptchaRequester(deadline);
+  }, [resetCaptcha, waitForCaptchaRequester]);
   const requestCaptchaToken = useCallback(async () => {
     if (captchaTestModeActive) return TURNSTILE_TEST_TOKEN;
     const deadline = Date.now() + 8000;
-    while (!captchaRequest.current && Date.now() < deadline) {
-      await new Promise((resolve) => window.setTimeout(resolve, 50));
-    }
     for (let attempt = 0; attempt < 2 && Date.now() < deadline; attempt += 1) {
-      const requestToken = captchaRequest.current;
-      if (!requestToken) break;
+      const requestToken = await waitForCaptchaRequester(deadline);
       const remaining = Math.max(0, deadline - Date.now());
       try {
         return await new Promise<string>((resolve, reject) => {
@@ -112,15 +144,11 @@ export default function EmailOtpVerification({
         });
       } catch {
         if (attempt === 1 || Date.now() >= deadline) break;
-        const scope = getVerificationScope(container.current);
-        const input = scope?.querySelector<HTMLInputElement>('input[name="captchaToken"]');
-        if (input) input.value = "";
-        setCaptchaReset((current) => current + 1);
-        await new Promise((resolve) => window.setTimeout(resolve, 50));
+        await resetCaptchaAndWait(deadline);
       }
     }
     throw new Error(GENERIC_VERIFICATION_ERROR);
-  }, [captchaTestModeActive]);
+  }, [captchaTestModeActive, resetCaptchaAndWait, waitForCaptchaRequester]);
   const requestCaptchaTokenForSubmission = useCallback(async () => {
     try {
       return await requestCaptchaToken();
@@ -153,20 +181,19 @@ export default function EmailOtpVerification({
     const emailInput = form?.querySelector<HTMLInputElement>('input[type="email"]');
     if (!form) return;
     let captchaResetTimer: number | undefined;
-    const clearCaptchaToken = () => {
-      const input = form.querySelector<HTMLInputElement>('input[name="captchaToken"]');
-      if (input) input.value = "";
-    };
     const requestFreshCaptcha = (event: Event) => {
       const detail = (event as CustomEvent<{
         resolve: (token: string) => void;
         reject: (error: Error) => void;
+        fresh?: boolean;
       }>).detail;
       if (!detail) return;
-      void requestCaptchaToken().then(detail.resolve, detail.reject);
+      void (async () => {
+        if (detail.fresh) await resetCaptchaAndWait(Date.now() + 8000);
+        detail.resolve(await requestCaptchaToken());
+      })().catch(detail.reject);
     };
     const resetVerification = () => {
-      clearCaptchaToken();
       if (humanVerificationInput.current) humanVerificationInput.current.value = "";
       setEmail("");
       setCode("");
@@ -176,12 +203,11 @@ export default function EmailOtpVerification({
       setStatus("");
       setCooldownUntil(0);
       setNow(0);
-      setCaptchaReset((current) => current + 1);
+      resetCaptcha();
     };
     const resetCaptchaAfterSubmit = () => {
       captchaResetTimer = window.setTimeout(() => {
-        clearCaptchaToken();
-        setCaptchaReset((current) => current + 1);
+        resetCaptcha();
         captchaResetTimer = undefined;
       }, 0);
     };
@@ -218,7 +244,7 @@ export default function EmailOtpVerification({
       }
       emailInput.removeEventListener("input", clearProofWhenEmailChanges);
     };
-  }, [captchaMode, captchaPerRequest, email, onVerificationChange, requestCaptchaToken, resetCaptchaOnSubmit]);
+  }, [captchaMode, captchaPerRequest, email, onVerificationChange, requestCaptchaToken, resetCaptcha, resetCaptchaAndWait, resetCaptchaOnSubmit]);
 
   async function sendCode() {
     if (requestInFlight.current) return;
@@ -237,21 +263,46 @@ export default function EmailOtpVerification({
       setEmail(nextEmail);
       const website = getVerificationScope(container.current)
         ?.querySelector<HTMLInputElement>('input[name="website"]')?.value ?? "";
+      let requestHumanVerificationToken = humanVerificationInput.current?.value ?? "";
       let result: { message?: string; retryAfter?: number; retryable?: boolean; code?: string; humanVerificationToken?: string } = {};
       for (let attempt = 0; attempt < 2; attempt += 1) {
         if (attempt > 0) {
-          const captchaInput = getVerificationScope(container.current)
-            ?.querySelector<HTMLInputElement>('input[name="captchaToken"]');
-          if (captchaInput) captchaInput.value = "";
-          setCaptchaReset((current) => current + 1);
+          await resetCaptchaAndWait(Date.now() + 8000);
         }
-        const captcha = await requestCaptchaTokenForSubmission();
+        const captcha = requestHumanVerificationToken
+          ? ""
+          : await requestCaptchaTokenForSubmission();
         const response = await fetch(new URL(sendOtpEndpoint, window.location.origin), {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email: nextEmail, captchaToken: captcha, website }),
+          body: JSON.stringify({
+            email: nextEmail,
+            captchaToken: captcha,
+            humanVerificationToken: requestHumanVerificationToken,
+            website,
+          }),
         });
         result = await response.json() as typeof result;
+        if (result.humanVerificationToken && humanVerificationInput.current) {
+          humanVerificationInput.current.value = result.humanVerificationToken;
+        }
+        if (!response.ok && result.code === "otp_cooldown") {
+          setCodeSent(true);
+          setNow(Date.now());
+          setCooldownUntil(Date.now() + (result.retryAfter ?? 60) * 1000);
+          setStatus(result.message || "A verification code has already been sent.");
+          return;
+        }
+        if (
+          !response.ok &&
+          result.code === "captcha_missing_token" &&
+          requestHumanVerificationToken &&
+          attempt === 0
+        ) {
+          requestHumanVerificationToken = "";
+          if (humanVerificationInput.current) humanVerificationInput.current.value = "";
+          continue;
+        }
         if (!response.ok && result.retryable && attempt === 0) continue;
         if (!response.ok) {
           throw new Error(result.code?.startsWith("captcha_")
@@ -276,10 +327,7 @@ export default function EmailOtpVerification({
     } finally {
       requestInFlight.current = false;
       setBusy(false);
-      const captchaInput = getVerificationScope(container.current)
-        ?.querySelector<HTMLInputElement>('input[name="captchaToken"]');
-      if (captchaInput) captchaInput.value = "";
-      setCaptchaReset((current) => current + 1);
+      resetCaptcha();
     }
   }
 
@@ -349,10 +397,7 @@ export default function EmailOtpVerification({
     } finally {
       requestInFlight.current = false;
       setBusy(false);
-      const captchaInput = getVerificationScope(container.current)
-        ?.querySelector<HTMLInputElement>('input[name="captchaToken"]');
-      if (captchaInput) captchaInput.value = "";
-      setCaptchaReset((current) => current + 1);
+      resetCaptcha();
     }
   }
 
