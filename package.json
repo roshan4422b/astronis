@@ -12,6 +12,7 @@
     "lint": "eslint",
     "postinstall": "node scripts/ensure-lightningcss-native.mjs",
     "test:admin-enquiries": "node --experimental-strip-types --test scripts/admin-enquiries.test.mjs",
+    "test:professional-applications": "node --experimental-strip-types --test scripts/professional-applications.test.mjs",
     "test:verification": "node --experimental-strip-types --test scripts/form-verification.test.mjs",
     "test:razorpay-config": "node --experimental-strip-types --test scripts/razorpay-config.test.mjs",
     "test:schedule-meeting-options": "node --experimental-strip-types --test scripts/schedule-meeting-options.test.mjs",

@@ -572,10 +572,14 @@ test("retries application CAPTCHA failures using short-lived signed human proofs
   assert.match(verifyOtpRoute, /verifyTurnstileResult/);
   assert.match(applicationRoute, /await verifyFormVerification\(/);
   assert.match(applicationRoute, /await consumeEmailVerification\(/);
+  assert.match(applicationRoute, /persistProfessionalApplication\(/);
+  assert.match(applicationRoute, /PROFESSIONAL_APPLICATION_SUBMISSION_MODE/);
   assert.match(applicationRoute, /PROFESSIONAL_APPLICATION_WEBHOOK_URL/);
   assert.match(applicationRoute, /PROFESSIONAL_APPLICATION_WEBHOOK_TOKEN/);
-  assert.ok(applicationRoute.indexOf("const missingConfiguration") < applicationRoute.indexOf("await verifyFormVerification("));
-  assert.ok(applicationRoute.indexOf("fetch(webhookUrl") < applicationRoute.indexOf("await consumeEmailVerification("));
+  assert.doesNotMatch(applicationRoute, /application_service_not_configured/);
+  assert.ok(applicationRoute.indexOf("const mode = submissionMode()") < applicationRoute.indexOf("await verifyFormVerification("));
+  assert.ok(applicationRoute.indexOf("persistProfessionalApplication(") < applicationRoute.indexOf("await consumeEmailVerification("));
+  assert.ok(applicationRoute.indexOf("fetch(destination") < applicationRoute.indexOf("await consumeEmailVerification("));
   assert.match(applicationRoute, /allowTestToken: true/);
 });
 

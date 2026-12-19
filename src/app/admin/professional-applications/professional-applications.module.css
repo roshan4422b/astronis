@@ -1,0 +1,143 @@
+.page {
+  display: grid;
+  gap: 20px;
+  color: #17243b;
+}
+
+.heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 22px;
+  border: 1px solid #e4e9f1;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.eyebrow {
+  color: #0751db;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.heading h1,
+.page h1 {
+  margin: 4px 0 8px;
+  font-size: 22px;
+}
+
+.heading p {
+  color: #6d788b;
+}
+
+.count,
+.status {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  padding: 4px 8px;
+  border-radius: 999px;
+  color: #0751db;
+  background: #edf4ff;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.tableWrap {
+  overflow: auto;
+  border: 1px solid #e4e9f1;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.tableWrap table {
+  width: 100%;
+  min-width: 980px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.tableWrap th,
+.tableWrap td {
+  padding: 13px 15px;
+  border-bottom: 1px solid #e4e9f1;
+  vertical-align: top;
+}
+
+.tableWrap th {
+  color: #6d788b;
+  background: #f8faff;
+  font-size: 10px;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+
+.tableWrap td {
+  max-width: 280px;
+  overflow-wrap: anywhere;
+}
+
+.tableWrap td > span,
+.tableWrap td > a,
+.files {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.tableWrap td a,
+.files a {
+  color: #0751db;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.status {
+  margin-top: 6px;
+  color: #475569;
+  background: #f1f5f9;
+}
+
+.details {
+  margin-top: 10px;
+}
+
+.details summary {
+  cursor: pointer;
+  color: #0751db;
+  font-weight: 600;
+}
+
+.details pre {
+  max-height: 420px;
+  max-width: 520px;
+  overflow: auto;
+  padding: 12px;
+  border-radius: 8px;
+  background: #f5f7fb;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.empty,
+.error {
+  padding: 22px;
+  border: 1px solid #e4e9f1;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.error {
+  color: #9c2525;
+}
+
+@media (max-width: 700px) {
+  .heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
