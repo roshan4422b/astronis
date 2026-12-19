@@ -2,6 +2,7 @@ const GENERIC_VERIFICATION_ERROR = "Something went wrong, please try again in a 
 const RETRYABLE_CAPTCHA_CODES = new Set([
   "captcha_timeout_or_duplicate",
 ]);
+const REFRESHABLE_HUMAN_PROOF_CODES = new Set(["human_proof_expired"]);
 
 type CaptchaRequestDetail = {
   resolve: (token: string) => void;
@@ -136,7 +137,10 @@ export async function fetchWithCaptchaRetry(
   } catch {
     return firstResponse;
   }
-  if (!failure.code || !RETRYABLE_CAPTCHA_CODES.has(failure.code)) return firstResponse;
+  if (
+    !failure.code ||
+    (!RETRYABLE_CAPTCHA_CODES.has(failure.code) && !REFRESHABLE_HUMAN_PROOF_CODES.has(failure.code))
+  ) return firstResponse;
 
   try {
     const scope = verificationScope(form);
