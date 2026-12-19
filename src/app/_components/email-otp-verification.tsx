@@ -373,8 +373,16 @@ export default function EmailOtpVerification({
           body: JSON.stringify({ email, code, humanVerificationToken: humanToken, website }),
         });
         result = await response.json() as typeof result;
-        if (!response.ok && result.retryable && attempt === 0 && result.code?.startsWith("captcha_")) {
+        if (
+          !response.ok &&
+          attempt === 0 &&
+          ((result.retryable && result.code === "captcha_timeout_or_duplicate") ||
+            result.code === "human_proof_expired")
+        ) {
           humanToken = "";
+          if (result.code === "human_proof_expired") {
+            await resetCaptchaAndWait(Date.now() + 8000);
+          }
           continue;
         }
         if (!response.ok || !result.verificationToken) {

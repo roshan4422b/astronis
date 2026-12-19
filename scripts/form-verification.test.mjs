@@ -171,6 +171,7 @@ const {
   verifyTurnstile,
   turnstileFailureResponse,
   verifyTurnstileResult,
+  verificationFailure,
   isTurnstileTestMode,
   createVerifiedTestimonialEmailProof,
   isVerifiedTestimonialEmail,
@@ -573,6 +574,8 @@ test("resets the widget and waits for readiness before retrying OTP requests", a
   assert.match(verification, /await resetCaptchaAndWait\(Date\.now\(\) \+ 8000\)/);
   assert.match(widget, /readyCb\.current\?\.\(requestToken\)/);
   assert.match(client, /requestFormCaptchaToken\(scope, true\)/);
+  assert.match(client, /REFRESHABLE_HUMAN_PROOF_CODES/);
+  assert.match(verification, /result\.code === "human_proof_expired"/);
   for (const route of [sendOtpRoute, sendEnquiryOtpRoute]) {
     assert.match(route, /verifyHumanVerificationToken\(request, email, body\.humanVerificationToken\)/);
     assert.match(route, /if \(!existingHumanProof\?\.ok\)/);
@@ -837,7 +840,7 @@ test("returns a retryable safe error for expired CAPTCHA without consuming email
   assert.equal(accepted.ok, true);
 });
 
-test("binds signed human proofs to email and IP, and expires them after 30 minutes", () => {
+test("binds signed human proofs to email and IP, and expires them after 30 minutes", async () => {
   const humanProof = issueHumanVerificationToken(request, email);
   assert.deepEqual(verifyHumanVerificationToken(request, email, humanProof), { ok: true });
   assert.equal(verifyHumanVerificationToken(request, "other@example.com", humanProof).ok, false);
@@ -854,6 +857,14 @@ test("binds signed human proofs to email and IP, and expires them after 30 minut
       assert.equal(expired.code, "human_proof_expired");
       assert.equal(expired.status, 400);
       assert.equal(expired.retryable, undefined);
+      const response = verificationFailure(expired);
+      assert.equal(response.status, 400);
+      assert.deepEqual(await response.json(), {
+        success: false,
+        message: "Something went wrong, please try again in a moment.",
+        code: "human_proof_expired",
+        retryable: false,
+      });
     }
   } finally {
     Date.now = realNow;
