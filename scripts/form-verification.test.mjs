@@ -169,6 +169,7 @@ const {
   verifyEmailOtp,
   verifyHumanVerificationToken,
   verifyTurnstile,
+  turnstileFailureResponse,
   verifyTurnstileResult,
   isTurnstileTestMode,
   createVerifiedTestimonialEmailProof,
@@ -464,7 +465,7 @@ test("keeps Turnstile visible without letting its status gate OTP controls", asy
   assert.match(verification, /name="humanVerificationToken"/);
   assert.doesNotMatch(verification, /captchaDisplayOnly|captchaTokenMissing|Security verification is taking too long|Please complete the CAPTCHA verification/);
   assert.match(verification, /fetch\(new URL\(sendOtpEndpoint, window\.location\.origin\)/);
-  assert.match(verification, /JSON\.stringify\(\{ email: nextEmail, captchaToken: captcha, website \}\)/);
+  assert.match(verification, /humanVerificationToken:\s*requestHumanVerificationToken/);
   assert.match(sendRoute, /await sendEmailOtp\(email\)/);
   assert.match(sendRoute, /verifyTurnstileResult/);
   assert.match(sendRoute, /captchaToken/);
@@ -558,6 +559,27 @@ test("retries application CAPTCHA failures using short-lived signed human proofs
   assert.match(verifyOtpRoute, /verifyTurnstileResult/);
   assert.match(applicationRoute, /await consumeFormVerification\(/);
   assert.match(applicationRoute, /allowTestToken: true/);
+});
+
+test("resets the widget and waits for readiness before retrying OTP requests", async () => {
+  const [verification, widget, client, sendOtpRoute, sendEnquiryOtpRoute] = await Promise.all([
+    readFile(new URL("../src/app/_components/email-otp-verification.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/components/TurnstileWidget.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/lib/form-verification.client.ts", import.meta.url), "utf8"),
+    readFile(new URL("../src/app/api/verification/send-otp/route.ts", import.meta.url), "utf8"),
+    readFile(new URL("../src/app/api/verification/send-enquiry-otp/route.ts", import.meta.url), "utf8"),
+  ]);
+  assert.match(verification, /captchaRequest\.current = null/);
+  assert.match(verification, /await resetCaptchaAndWait\(Date\.now\(\) \+ 8000\)/);
+  assert.match(widget, /readyCb\.current\?\.\(requestToken\)/);
+  assert.match(client, /requestFormCaptchaToken\(scope, true\)/);
+  for (const route of [sendOtpRoute, sendEnquiryOtpRoute]) {
+    assert.match(route, /verifyHumanVerificationToken\(request, email, body\.humanVerificationToken\)/);
+    assert.match(route, /if \(!existingHumanProof\?\.ok\)/);
+    assert.match(route, /code: "otp_cooldown"/);
+    assert.match(route, /retryable: false/);
+    assert.match(route, /code: "otp_sent"/);
+  }
 });
 
 test("renders readable UTF-8 punctuation in the Professional Application form", async () => {
@@ -829,8 +851,9 @@ test("binds signed human proofs to email and IP, and expires them after 30 minut
     const expired = verifyHumanVerificationToken(request, email, humanProof);
     assert.equal(expired.ok, false);
     if (!expired.ok) {
-      assert.equal(expired.code, "captcha_human_proof_expired");
-      assert.equal(expired.retryable, true);
+      assert.equal(expired.code, "human_proof_expired");
+      assert.equal(expired.status, 400);
+      assert.equal(expired.retryable, undefined);
     }
   } finally {
     Date.now = realNow;
@@ -959,6 +982,14 @@ test("logs Turnstile error codes and hostname without logging the token or secre
     const result = await verifyTurnstileResult("private-turnstile-token", request);
     assert.equal(result.valid, false);
     assert.equal(result.code, "captcha_timeout_or_duplicate");
+    assert.equal(result.status, 409);
+    assert.equal(result.retryable, true);
+    assert.deepEqual(await turnstileFailureResponse(result).json(), {
+      success: false,
+      message: "Something went wrong, please try again in a moment.",
+      code: "captcha_timeout_or_duplicate",
+      retryable: true,
+    });
     const diagnostic = JSON.stringify(logged);
     assert.match(diagnostic, /timeout-or-duplicate/);
     assert.match(diagnostic, /astronis\.test/);
@@ -967,6 +998,22 @@ test("logs Turnstile error codes and hostname without logging the token or secre
     globalThis.fetch = previousFetch;
     console.warn = previousWarn;
   }
+});
+
+test("does not mark a missing Turnstile token as retryable or return 409", async () => {
+  const result = await verifyTurnstileResult("", request);
+  assert.deepEqual(result, {
+    valid: false,
+    retryable: false,
+    code: "captcha_missing_token",
+    status: 400,
+  });
+  assert.deepEqual(await turnstileFailureResponse(result).json(), {
+    success: false,
+    message: "Something went wrong, please try again in a moment.",
+    code: "captcha_missing_token",
+    retryable: false,
+  });
 });
 
 test("accepts Cloudflare's official dummy token only in local and Preview environments", async () => {

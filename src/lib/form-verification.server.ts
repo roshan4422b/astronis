@@ -359,10 +359,9 @@ export function verifyHumanVerificationToken(
   if (!token) {
     return {
       ok: false,
-      status: 409,
+      status: 400,
       message: "Something went wrong, please try again in a moment.",
-      retryable: true,
-      code: "captcha_missing_token",
+      code: "human_proof_missing",
     };
   }
   if (token.length > 2048) {
@@ -421,10 +420,9 @@ export function verifyHumanVerificationToken(
     ) {
       return {
         ok: false,
-        status: 409,
+        status: 400,
         message: "Something went wrong, please try again in a moment.",
-        retryable: true,
-        code: "captcha_human_proof_expired",
+        code: "human_proof_expired",
       };
     }
     return { ok: true };
@@ -540,9 +538,9 @@ export async function verifyTurnstileResult(
     });
     return {
       valid: false,
-      retryable: missing,
+      retryable: false,
       code: missing ? "captcha_missing_token" : "captcha_invalid_token",
-      status: missing ? 409 : 400,
+      status: 400,
     };
   }
 
@@ -651,7 +649,7 @@ export async function verifyTurnstileResult(
           : errorCodes.includes("timeout-or-duplicate")
             ? "captcha_timeout_or_duplicate"
             : "captcha_invalid_token";
-    const retryable = code === "captcha_missing_token" || code === "captcha_timeout_or_duplicate";
+    const retryable = code === "captcha_timeout_or_duplicate";
     console.warn("[turnstile] Verification rejected.", {
       route: new URL(request.url).pathname,
       code,
@@ -676,7 +674,7 @@ export function turnstileFailureResponse(result: TurnstileResult) {
     success: false,
     message: "Something went wrong, please try again in a moment.",
     code: result.code,
-    ...(result.retryable ? { retryable: true } : {}),
+    retryable: result.retryable,
   }, { status: result.status, headers: { "Cache-Control": "no-store" } });
 }
 
@@ -885,6 +883,6 @@ export function verificationFailure(result: VerificationResult) {
     success: false,
     message: result.message,
     ...(result.code ? { code: result.code } : {}),
-    ...("retryable" in result && result.retryable ? { retryable: true } : {}),
+    retryable: "retryable" in result && result.retryable === true,
   }, { status: result.status });
 }

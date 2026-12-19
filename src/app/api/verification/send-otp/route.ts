@@ -9,6 +9,7 @@ import {
   publicFormRateLimit,
   sendEmailOtp,
   turnstileFailureResponse,
+  verifyHumanVerificationToken,
   verifyTurnstileResult,
   verificationErrorResponse,
 } from "@/lib/form-verification.server";
@@ -22,7 +23,7 @@ export async function POST(request: Request) {
   }
   const rateLimitResponse = await publicFormRateLimit(request, "verification-send-otp");
   if (rateLimitResponse) return rateLimitResponse;
-  let body: { email?: unknown; website?: unknown; captchaToken?: unknown };
+  let body: { email?: unknown; website?: unknown; captchaToken?: unknown; humanVerificationToken?: unknown };
   try {
     body = (await request.json()) as typeof body;
   } catch {
@@ -31,6 +32,7 @@ export async function POST(request: Request) {
 
   if (isHoneypotFilled(body.website)) {
     return Response.json({
+      code: "request_accepted",
       message: "A 6-digit verification code has been sent to your email address.",
       retryAfter: 60,
       humanVerificationToken: "honeypot",
@@ -41,28 +43,40 @@ export async function POST(request: Request) {
     return verificationErrorResponse(request, "invalid_email", "Please enter a valid email address.");
   }
 
-  const captchaResult = await verifyTurnstileResult(
-    typeof body.captchaToken === "string" ? body.captchaToken : "",
-    request,
-    { allowTestToken: true, allowProxyHostnames: true },
-  );
-  const captchaFailure = turnstileFailureResponse(captchaResult);
-  if (captchaFailure) {
-    if (!captchaResult.valid) logVerificationFailure(request, captchaResult.code);
-    return captchaFailure;
+  const existingHumanProof = typeof body.humanVerificationToken === "string"
+    ? verifyHumanVerificationToken(request, email, body.humanVerificationToken)
+    : null;
+  if (!existingHumanProof?.ok) {
+    const captchaResult = await verifyTurnstileResult(
+      typeof body.captchaToken === "string" ? body.captchaToken : "",
+      request,
+      { allowTestToken: true, allowProxyHostnames: true },
+    );
+    const captchaFailure = turnstileFailureResponse(captchaResult);
+    if (captchaFailure) {
+      if (!captchaResult.valid) logVerificationFailure(request, captchaResult.code);
+      return captchaFailure;
+    }
   }
 
   try {
     const humanVerificationToken = issueHumanVerificationToken(request, email);
     const result = await sendEmailOtp(email);
     if (!result.ok) {
-      logVerificationFailure(request, "rate_limited");
+      logVerificationFailure(request, "otp_cooldown");
       return Response.json(
-        { code: "rate_limited", message: "Please wait before requesting another code.", retryAfter: result.retryAfter },
+        {
+          code: "otp_cooldown",
+          message: `Code already sent. Try again in ${result.retryAfter} seconds.`,
+          retryable: false,
+          retryAfter: result.retryAfter,
+          humanVerificationToken,
+        },
         { status: 429 },
       );
     }
     return Response.json({
+      code: "otp_sent",
       message: "A 6-digit verification code has been sent to your email address.",
       retryAfter: result.retryAfter,
       humanVerificationToken,
