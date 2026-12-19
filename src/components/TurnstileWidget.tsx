@@ -14,8 +14,6 @@ declare global {
 }
 
 type Props = {
-  onToken: (token: string) => void;
-  onError?: (message: string) => void;
   resetKey?: number;
   mode?: "visible" | "invisible";
   onReady?: (requestToken: (() => Promise<string>) | null) => void;
@@ -31,8 +29,6 @@ type PendingToken = {
 };
 
 export default function TurnstileWidget({
-  onToken,
-  onError,
   resetKey = 0,
   mode = "visible",
   onReady,
@@ -41,7 +37,6 @@ export default function TurnstileWidget({
 }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const idRef = useRef<string | null>(null);
-  const cb = useRef(onToken);
   const readyCb = useRef(onReady);
   const pendingRef = useRef<PendingToken | null>(null);
   const automaticRecoveries = useRef(0);
@@ -52,12 +47,19 @@ export default function TurnstileWidget({
   const isConfigured = Boolean(siteKey && siteKey !== "your-turnstile-site-key");
 
   useEffect(() => {
-    cb.current = onToken;
-  }, [onToken]);
-
-  useEffect(() => {
     readyCb.current = onReady;
   }, [onReady]);
+
+  const tokenInput = useCallback(() => {
+    const root = ref.current?.closest("form")
+      ?? ref.current?.closest<HTMLElement>('[role="dialog"]');
+    return root?.querySelector<HTMLInputElement>('input[name="captchaToken"]') ?? null;
+  }, []);
+
+  const setFormToken = useCallback((token: string) => {
+    const input = tokenInput();
+    if (input) input.value = token;
+  }, [tokenInput]);
 
   const rejectPending = useCallback((error: Error) => {
     const pending = pendingRef.current;
@@ -69,9 +71,11 @@ export default function TurnstileWidget({
 
   const requestToken = useCallback(() => {
     if (pendingRef.current) return pendingRef.current.promise;
+    const currentToken = tokenInput()?.value ?? "";
+    if (currentToken) return Promise.resolve(currentToken);
     const widgetId = idRef.current;
     if (!widgetId || !window.turnstile) {
-      return Promise.reject(new Error("Security verification is still loading. Please retry."));
+      return Promise.reject(new Error("Something went wrong, please try again in a moment."));
     }
 
     let resolveToken!: (token: string) => void;
@@ -81,28 +85,31 @@ export default function TurnstileWidget({
       rejectToken = reject;
     });
     const timeout = window.setTimeout(() => {
-      rejectPending(new Error("Security verification is taking too long. Please retry."));
+      rejectPending(new Error("Something went wrong, please try again in a moment."));
       if (idRef.current) window.turnstile?.reset(idRef.current);
-    }, 20_000);
+    }, 8000);
     pendingRef.current = { promise, resolve: resolveToken, reject: rejectToken, timeout };
     try {
       if (mode === "invisible") {
         window.turnstile.execute(widgetId);
       } else {
-        cb.current("");
+        setFormToken("");
         window.turnstile.reset(widgetId);
       }
     } catch {
-      rejectPending(new Error("Security verification could not start. Please retry."));
+      rejectPending(new Error("Something went wrong, please try again in a moment."));
     }
     return promise;
-  }, [mode, rejectPending]);
+  }, [mode, rejectPending, setFormToken, tokenInput]);
 
-  const reportError = useCallback((message: string) => {
-    cb.current("");
-    rejectPending(new Error(message));
-    onError?.(message);
-  }, [onError, rejectPending]);
+  const reportError = useCallback((errorCode: unknown) => {
+    setFormToken("");
+    rejectPending(new Error("Something went wrong, please try again in a moment."));
+    console.warn("[turnstile] Widget challenge failed.", {
+      errorCode: String(errorCode).slice(0, 32),
+    });
+    if (idRef.current) window.turnstile?.reset(idRef.current);
+  }, [rejectPending, setFormToken]);
 
   const mount = useCallback(() => {
     if (!isConfigured || !siteKey || !ref.current || !window.turnstile || idRef.current) return;
@@ -117,7 +124,7 @@ export default function TurnstileWidget({
           window.clearTimeout(retryTimer.current);
           retryTimer.current = null;
         }
-        cb.current(token);
+        setFormToken(token);
         const pending = pendingRef.current;
         if (pending) {
           window.clearTimeout(pending.timeout);
@@ -130,29 +137,12 @@ export default function TurnstileWidget({
           }
         }
       },
-      "expired-callback": () => {
-        if (autoRecover) cb.current("");
-        else reportError("The CAPTCHA expired. Please try again.");
-        window.turnstile?.reset(idRef.current ?? undefined);
-      },
+      "expired-callback": () => reportError("expired"),
       "error-callback": (errorCode: unknown) => {
-        console.warn("[turnstile] Widget reported an error.", {
-          errorCode: String(errorCode).slice(0, 32),
-        });
-        if (String(errorCode) === "110200") {
-          reportError(
-            `CAPTCHA is not enabled for ${window.location.hostname}. Add this hostname to the Turnstile widget's allowed hostnames.`,
-          );
-          return true;
-        }
         const errorFamily = Math.floor(Number(errorCode) / 1000);
         if (autoRecover && [100, 300, 600].includes(errorFamily)) {
-          if (automaticRecoveries.current >= 2 || retryTimer.current !== null) {
-            if (automaticRecoveries.current >= 2) {
-              reportError("Security verification is temporarily unavailable. Please retry.");
-            }
-            return true;
-          }
+          reportError(errorCode);
+          if (automaticRecoveries.current >= 2 || retryTimer.current !== null) return true;
           automaticRecoveries.current += 1;
           retryTimer.current = window.setTimeout(() => {
             retryTimer.current = null;
@@ -160,13 +150,13 @@ export default function TurnstileWidget({
           }, 750 * automaticRecoveries.current);
           return true;
         }
-        reportError("Security verification failed. Please try again.");
+        reportError(errorCode);
         return autoRecover;
       },
       retry: autoRecover ? "never" : "auto",
     });
     readyCb.current?.(requestToken);
-  }, [autoRecover, isConfigured, mode, reportError, requestToken, siteKey]);
+  }, [autoRecover, isConfigured, mode, reportError, requestToken, setFormToken, siteKey]);
 
   useEffect(() => {
     mount();
@@ -175,19 +165,20 @@ export default function TurnstileWidget({
         window.clearTimeout(retryTimer.current);
         retryTimer.current = null;
       }
-      rejectPending(new Error("Security verification was interrupted. Please retry."));
+      rejectPending(new Error("Something went wrong, please try again in a moment."));
+      setFormToken("");
       readyCb.current?.(null);
       if (idRef.current) window.turnstile?.remove(idRef.current);
       idRef.current = null;
     };
-  }, [mount, rejectPending]);
+  }, [mount, rejectPending, setFormToken]);
 
   useEffect(() => {
     if (resetKey && idRef.current) {
       window.turnstile?.reset(idRef.current);
-      cb.current("");
+      setFormToken("");
     }
-  }, [resetKey]);
+  }, [resetKey, setFormToken]);
 
   return (
     <>
@@ -196,11 +187,9 @@ export default function TurnstileWidget({
           src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
           strategy="afterInteractive"
           onLoad={mount}
-          onError={() => reportError("Cloudflare Turnstile could not load. Please retry.")}
+          onError={() => reportError("script-load")}
         />
-      ) : (
-        <p role="alert">Security verification is temporarily unavailable.</p>
-      )}
+      ) : null}
       <div ref={ref} />
     </>
   );

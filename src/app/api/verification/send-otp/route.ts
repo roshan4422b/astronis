@@ -1,8 +1,11 @@
 import {
+  issueHumanVerificationToken,
   isHoneypotFilled,
   isValidVerificationEmail,
   publicFormRateLimit,
   sendEmailOtp,
+  turnstileFailureResponse,
+  verifyTurnstileResult,
 } from "@/lib/form-verification.server";
 import { isSameOriginRequest } from "@/lib/request-origin";
 
@@ -14,9 +17,9 @@ export async function POST(request: Request) {
   }
   const rateLimitResponse = await publicFormRateLimit(request, "verification-send-otp");
   if (rateLimitResponse) return rateLimitResponse;
-  let body: { email?: unknown; website?: unknown };
+  let body: { email?: unknown; website?: unknown; captchaToken?: unknown };
   try {
-    body = (await request.json()) as { email?: unknown };
+    body = (await request.json()) as typeof body;
   } catch {
     return Response.json({ message: "Please enter a valid email address." }, { status: 400 });
   }
@@ -25,6 +28,7 @@ export async function POST(request: Request) {
     return Response.json({
       message: "A 6-digit verification code has been sent to your email address.",
       retryAfter: 60,
+      humanVerificationToken: "honeypot",
     });
   }
   const email = String(body.email ?? "").trim().toLowerCase();
@@ -32,7 +36,16 @@ export async function POST(request: Request) {
     return Response.json({ message: "Please enter a valid email address." }, { status: 400 });
   }
 
+  const captchaResult = await verifyTurnstileResult(
+    typeof body.captchaToken === "string" ? body.captchaToken : "",
+    request,
+    { allowTestToken: true, allowProxyHostnames: true },
+  );
+  const captchaFailure = turnstileFailureResponse(captchaResult);
+  if (captchaFailure) return captchaFailure;
+
   try {
+    const humanVerificationToken = issueHumanVerificationToken(request, email);
     const result = await sendEmailOtp(email);
     if (!result.ok) {
       return Response.json(
@@ -43,6 +56,7 @@ export async function POST(request: Request) {
     return Response.json({
       message: "A 6-digit verification code has been sent to your email address.",
       retryAfter: result.retryAfter,
+      humanVerificationToken,
     });
   } catch {
     console.error("Email OTP delivery failed.");

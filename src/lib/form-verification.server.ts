@@ -6,6 +6,7 @@ import type { Attachment } from "mailtrap";
 const OTP_TTL_SECONDS = 300;
 const OTP_COOLDOWN_SECONDS = 60;
 const PROOF_TTL_SECONDS = 600;
+const HUMAN_PROOF_TTL_SECONDS = 30 * 60;
 const MAX_OTP_ATTEMPTS = 5;
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const TURNSTILE_TEST_TOKEN = "XXXX.DUMMY.TOKEN.XXXX";
@@ -17,9 +18,35 @@ export function isTurnstileTestMode() {
 }
 
 type RedisResponse = { result?: unknown; error?: string };
-type VerificationResult = { ok: true } | { ok: false; status: number; message: string; retryable?: boolean };
-type TurnstileResult = { valid: true } | { valid: false; retryable: boolean };
+type VerificationResult = { ok: true } | {
+  ok: false;
+  status: number;
+  message: string;
+  retryable?: boolean;
+  code?: string;
+};
+type TurnstileFailureCode =
+  | "captcha_missing_token"
+  | "captcha_timeout_or_duplicate"
+  | "captcha_invalid_secret"
+  | "captcha_hostname_mismatch"
+  | "captcha_invalid_token"
+  | "captcha_provider_unavailable";
+type TurnstileResult = { valid: true } | {
+  valid: false;
+  retryable: boolean;
+  code: TurnstileFailureCode;
+  status: number;
+};
 type EmailOtpFailureStage = "configuration" | "storage" | "provider";
+
+function allowAfterTurnstileOutage(request: Request, details: { reason: string; status?: number }) {
+  console.error("[turnstile] Provider unavailable after retry; continuing with remaining form protections.", {
+    route: new URL(request.url).pathname,
+    ...details,
+  });
+  return { valid: true } as const;
+}
 
 class RedisStorageError extends Error {
   readonly status?: number;
@@ -206,13 +233,7 @@ return count
 `;
 
 export async function publicFormRateLimit(request: Request, scope: string) {
-  const forwardedIp = request.headers.get("cf-connecting-ip")
-    || request.headers.get("x-real-ip")
-    || request.headers.get("x-forwarded-for")?.split(",")[0];
-  const normalizedIp = forwardedIp?.trim() || "unknown";
-  const ipDigest = createHash("sha256")
-    .update(isIP(normalizedIp) ? normalizedIp : "unknown")
-    .digest("hex");
+  const ipDigest = getClientIpDigest(request);
 
   try {
     const count = await redisCommand<number>([
@@ -247,6 +268,16 @@ function digestEmail(email: string) {
   return createHash("sha256").update(email).digest("hex");
 }
 
+function getClientIpDigest(request: Request) {
+  const forwardedIp = request.headers.get("cf-connecting-ip")
+    || request.headers.get("x-real-ip")
+    || request.headers.get("x-forwarded-for")?.split(",")[0];
+  const normalizedIp = forwardedIp?.trim() || "unknown";
+  return createHash("sha256")
+    .update(isIP(normalizedIp) ? normalizedIp : "unknown")
+    .digest("hex");
+}
+
 function digestOtp(email: string, code: string) {
   const { secret } = getRedisConfig();
   return createHmac("sha256", secret).update(`${email}:${code}`).digest("hex");
@@ -254,6 +285,113 @@ function digestOtp(email: string, code: string) {
 
 function normalizeEmail(email: string) {
   return email.trim().toLowerCase();
+}
+
+function getHumanProofSecret() {
+  const secret = process.env.EMAIL_OTP_SECRET?.trim();
+  if (!secret || secret.length < 32) {
+    throw new EmailOtpFailure("configuration", "Email verification signing is not configured.");
+  }
+  return secret;
+}
+
+export function issueHumanVerificationToken(request: Request, emailValue: string) {
+  const payload = Buffer.from(JSON.stringify({
+    version: 1,
+    emailDigest: digestEmail(normalizeEmail(emailValue)),
+    ipDigest: getClientIpDigest(request),
+    expiresAt: Math.floor(Date.now() / 1000) + HUMAN_PROOF_TTL_SECONDS,
+  })).toString("base64url");
+  const signature = createHmac("sha256", getHumanProofSecret()).update(payload).digest("base64url");
+  return `${payload}.${signature}`;
+}
+
+export function verifyHumanVerificationToken(
+  request: Request,
+  emailValue: string,
+  tokenValue: unknown,
+): VerificationResult {
+  const token = typeof tokenValue === "string" ? tokenValue.trim() : "";
+  if (!token) {
+    return {
+      ok: false,
+      status: 409,
+      message: "Something went wrong, please try again in a moment.",
+      retryable: true,
+      code: "captcha_missing_token",
+    };
+  }
+  if (token.length > 2048) {
+    return {
+      ok: false,
+      status: 400,
+      message: "Something went wrong, please try again in a moment.",
+      code: "captcha_invalid_token",
+    };
+  }
+  const [payload, signature, extra] = token.split(".");
+  if (!payload || !signature || extra !== undefined) {
+    return {
+      ok: false,
+      status: 400,
+      message: "Something went wrong, please try again in a moment.",
+      code: "captcha_invalid_token",
+    };
+  }
+  try {
+    const expected = createHmac("sha256", getHumanProofSecret()).update(payload).digest();
+    const actual = Buffer.from(signature, "base64url");
+    if (expected.length !== actual.length || !timingSafeEqual(expected, actual)) {
+      return {
+        ok: false,
+        status: 400,
+        message: "Something went wrong, please try again in a moment.",
+        code: "captcha_invalid_token",
+      };
+    }
+    const decoded: unknown = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
+    if (!decoded || typeof decoded !== "object") throw new Error("Invalid human-verification payload.");
+    const proof = decoded as {
+      version?: unknown;
+      emailDigest?: unknown;
+      ipDigest?: unknown;
+      expiresAt?: unknown;
+    };
+    const now = Math.floor(Date.now() / 1000);
+    if (
+      proof.version !== 1 ||
+      proof.emailDigest !== digestEmail(normalizeEmail(emailValue)) ||
+      proof.ipDigest !== getClientIpDigest(request)
+    ) {
+      return {
+        ok: false,
+        status: 400,
+        message: "Something went wrong, please try again in a moment.",
+        code: "captcha_invalid_token",
+      };
+    }
+    if (
+      typeof proof.expiresAt !== "number" ||
+      proof.expiresAt <= now ||
+      proof.expiresAt > now + HUMAN_PROOF_TTL_SECONDS
+    ) {
+      return {
+        ok: false,
+        status: 409,
+        message: "Something went wrong, please try again in a moment.",
+        retryable: true,
+        code: "captcha_human_proof_expired",
+      };
+    }
+    return { ok: true };
+  } catch {
+    return {
+      ok: false,
+      status: 503,
+      message: "Something went wrong, please try again in a moment.",
+      code: "captcha_invalid_secret",
+    };
+  }
 }
 
 export function createVerifiedTestimonialEmailProof(email: string, acceptedAt: string) {
@@ -340,46 +478,83 @@ export async function verifyTurnstileResult(
   const secret = (usingTestToken ? TURNSTILE_TEST_SECRET : process.env.TURNSTILE_SECRET_KEY)?.trim();
   if (!secret) {
     console.error("Cloudflare Turnstile verification unavailable: TURNSTILE_SECRET_KEY is missing.");
-    throw new Error("Cloudflare Turnstile is not configured.");
+    return { valid: false, retryable: false, code: "captcha_invalid_secret", status: 503 };
   }
   const responseToken = token.trim();
   if (!responseToken || responseToken.length > 2048) {
+    const missing = !responseToken;
     console.warn("[turnstile] Verification rejected.", {
       route: new URL(request.url).pathname,
-      errorCodes: [responseToken ? "invalid-input-response" : "missing-input-response"],
-      reason: responseToken ? "invalid-token-length" : "missing-token",
+      errorCodes: [missing ? "missing-input-response" : "invalid-input-response"],
+      hostname: null,
+      reason: missing ? "missing-token" : "invalid-token-length",
     });
-    return { valid: false, retryable: false };
+    return {
+      valid: false,
+      retryable: missing,
+      code: missing ? "captcha_missing_token" : "captcha_invalid_token",
+      status: missing ? 409 : 400,
+    };
   }
 
   const body = new URLSearchParams({ secret, response: responseToken });
   const remoteIp = request.headers.get("cf-connecting-ip");
   if (remoteIp) body.set("remoteip", remoteIp);
 
-  let response: Response;
-  try {
-    response = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body,
-      cache: "no-store",
-      signal: AbortSignal.timeout(5000),
-    });
-  } catch (error) {
+  let response: Response | undefined;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      response = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body,
+        cache: "no-store",
+        signal: AbortSignal.timeout(5000),
+      });
+    } catch (error) {
+      if (attempt === 0) continue;
+      return allowAfterTurnstileOutage(request, {
+        reason: error instanceof Error ? error.name : "UnknownError",
+      });
+    }
+    if (response.ok || response.status < 500 || attempt > 0) break;
+  }
+  if (!response?.ok) {
+    if (!response || response.status >= 500) {
+      return allowAfterTurnstileOutage(request, {
+        reason: response ? "provider-5xx" : "provider-unreachable",
+        ...(response ? { status: response.status } : {}),
+      });
+    }
     console.error("Cloudflare Turnstile verification request failed.", {
-      error: error instanceof Error ? error.name : "UnknownError",
+      route: new URL(request.url).pathname,
+      status: response?.status ?? null,
     });
-    throw new Error("Cloudflare Turnstile verification request failed.", { cause: error });
+    return {
+      valid: false,
+      retryable: false,
+      code: "captcha_provider_unavailable",
+      status: 503,
+    };
   }
-  if (!response.ok) {
-    console.error("Cloudflare Turnstile verification request failed.", { status: response.status });
-    throw new Error("Cloudflare Turnstile verification request failed.");
-  }
-  const result = (await response.json()) as {
+  let result: {
     success?: boolean;
     hostname?: string;
     "error-codes"?: unknown;
   };
+  try {
+    const payload: unknown = await response.json();
+    if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+      throw new Error("Turnstile verification response must be an object.");
+    }
+    result = payload as typeof result;
+  } catch (error) {
+    console.error("[turnstile] Verification response was not valid JSON.", {
+      route: new URL(request.url).pathname,
+      error: error instanceof Error ? error.name : "UnknownError",
+    });
+    return { valid: false, retryable: false, code: "captcha_provider_unavailable", status: 503 };
+  }
   const hostnames = new Set<string>();
   const addHostname = (value: string | null | undefined, isUrl = false) => {
     if (!value) return;
@@ -416,6 +591,16 @@ export async function verifyTurnstileResult(
   const validTestHostname = usingTestToken && hostname === "example.com";
   const hostnameMatches = hostnames.has(hostname) || validTestHostname;
   if (result.success !== true || !hostnameMatches) {
+    const code: TurnstileFailureCode = result.success === true && !hostnameMatches
+      ? "captcha_hostname_mismatch"
+      : errorCodes.includes("invalid-input-secret")
+        ? "captcha_invalid_secret"
+        : errorCodes.includes("missing-input-response")
+          ? "captcha_missing_token"
+          : errorCodes.includes("timeout-or-duplicate")
+            ? "captcha_timeout_or_duplicate"
+            : "captcha_invalid_token";
+    const retryable = code === "captcha_missing_token" || code === "captcha_timeout_or_duplicate";
     console.warn("[turnstile] Verification rejected.", {
       route: new URL(request.url).pathname,
       errorCodes,
@@ -425,11 +610,22 @@ export async function verifyTurnstileResult(
     });
     return {
       valid: false,
-      retryable: result.success !== true &&
-        errorCodes.some((code) => code === "timeout-or-duplicate" || code === "internal-error"),
+      retryable,
+      code,
+      status: retryable ? 409 : code === "captcha_invalid_secret" ? 503 : 400,
     };
   }
   return { valid: true };
+}
+
+export function turnstileFailureResponse(result: TurnstileResult) {
+  if (result.valid) return null;
+  return Response.json({
+    success: false,
+    message: "Something went wrong, please try again in a moment.",
+    code: result.code,
+    ...(result.retryable ? { retryable: true } : {}),
+  }, { status: result.status, headers: { "Cache-Control": "no-store" } });
 }
 
 export async function verifyTurnstile(
@@ -587,26 +783,31 @@ export async function consumeFormVerification(
   emailValue: string,
   captchaToken: string,
   verificationToken: string,
-  options: { allowTestToken?: boolean; allowProxyHostnames?: boolean; exposeRetryableCaptchaFailure?: boolean } = {},
+  options: {
+    allowTestToken?: boolean;
+    allowProxyHostnames?: boolean;
+    exposeRetryableCaptchaFailure?: boolean;
+    humanVerificationToken?: string;
+  } = {},
 ): Promise<VerificationResult> {
-  let captchaResult: TurnstileResult;
-  try {
-    captchaResult = await verifyTurnstileResult(captchaToken, request, options);
-  } catch {
-    return { ok: false, status: 503, message: "Verification is temporarily unavailable. Please try again." };
-  }
-  if (!captchaResult.valid) {
-    const retryable = Boolean(
-      options.exposeRetryableCaptchaFailure && captchaResult.retryable,
+  if (options.humanVerificationToken) {
+    const humanVerification = verifyHumanVerificationToken(
+      request,
+      emailValue,
+      options.humanVerificationToken,
     );
-    return {
-      ok: false,
-      status: retryable ? 409 : 400,
-      message: retryable
-        ? "This CAPTCHA token expired or was already used. Please complete a new check and submit again."
-        : "Please complete the CAPTCHA verification and try again.",
-      ...(retryable ? { retryable: true } : {}),
-    };
+    if (!humanVerification.ok) return humanVerification;
+  } else {
+    const captchaResult = await verifyTurnstileResult(captchaToken, request, options);
+    if (!captchaResult.valid) {
+      return {
+        ok: false,
+        status: captchaResult.status,
+        message: "Something went wrong, please try again in a moment.",
+        ...(captchaResult.retryable ? { retryable: true } : {}),
+        code: captchaResult.code,
+      };
+    }
   }
   return consumeEmailVerification(emailValue, verificationToken);
 }
@@ -615,6 +816,7 @@ export function verificationFailure(result: VerificationResult) {
   return result.ok ? null : Response.json({
     success: false,
     message: result.message,
+    ...(result.code ? { code: result.code } : {}),
     ...("retryable" in result && result.retryable ? { retryable: true } : {}),
   }, { status: result.status });
 }

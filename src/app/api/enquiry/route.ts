@@ -1,6 +1,6 @@
 import { Resend } from "resend";
 import {
-  consumeEmailVerification,
+  consumeFormVerification,
   isHoneypotFilled,
   publicFormRateLimit,
   verificationFailure,
@@ -170,7 +170,13 @@ export async function POST(request: Request) {
   }
 
   const verificationResponse = verificationFailure(
-    await consumeEmailVerification(fields.email, sanitize(raw.emailVerificationToken)),
+    await consumeFormVerification(
+      request,
+      fields.email,
+      sanitize(raw.captchaToken),
+      sanitize(raw.emailVerificationToken),
+      { humanVerificationToken: sanitize(raw.humanVerificationToken) },
+    ),
   );
   if (verificationResponse) return verificationResponse;
 

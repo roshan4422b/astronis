@@ -1,6 +1,6 @@
 import { TESTIMONIAL_AGREEMENT_VERSION } from "@/lib/testimonial-consent";
 import {
-  consumeEmailVerification,
+  consumeFormVerification,
   createVerifiedTestimonialEmailProof,
   isHoneypotFilled,
   publicFormRateLimit,
@@ -182,7 +182,13 @@ export async function POST(request: Request) {
     }
   }
   const verificationResponse = verificationFailure(
-    await consumeEmailVerification(get("email"), get("emailVerificationToken")),
+    await consumeFormVerification(
+      request,
+      get("email"),
+      get("captchaToken"),
+      get("emailVerificationToken"),
+      { humanVerificationToken: get("humanVerificationToken") },
+    ),
   );
   if (verificationResponse) return verificationResponse;
   const submissionId = crypto.randomUUID();

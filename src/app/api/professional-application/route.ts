@@ -127,6 +127,7 @@ export async function POST(request: Request) {
         allowTestToken: true,
         allowProxyHostnames: true,
         exposeRetryableCaptchaFailure: true,
+        humanVerificationToken: String(form.get("humanVerificationToken") || "").trim(),
       },
     ),
   );

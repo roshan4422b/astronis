@@ -1,9 +1,12 @@
 import {
   isHoneypotFilled,
+  issueHumanVerificationToken,
   isValidVerificationEmail,
   publicFormRateLimit,
+  turnstileFailureResponse,
   verificationFailure,
   verifyEmailOtp,
+  verifyHumanVerificationToken,
   verifyTurnstileResult,
 } from "@/lib/form-verification.server";
 import { isSameOriginRequest } from "@/lib/request-origin";
@@ -16,7 +19,13 @@ export async function POST(request: Request) {
   }
   const rateLimitResponse = await publicFormRateLimit(request, "verification-verify-otp");
   if (rateLimitResponse) return rateLimitResponse;
-  let body: { email?: unknown; code?: unknown; website?: unknown; captchaToken?: unknown };
+  let body: {
+    email?: unknown;
+    code?: unknown;
+    website?: unknown;
+    captchaToken?: unknown;
+    humanVerificationToken?: unknown;
+  };
   try {
     body = (await request.json()) as typeof body;
   } catch {
@@ -27,6 +36,7 @@ export async function POST(request: Request) {
     return Response.json({
       message: "Your email address is verified.",
       verificationToken: "honeypot",
+      humanVerificationToken: "honeypot",
     });
   }
   const email = String(body.email ?? "").trim().toLowerCase();
@@ -35,21 +45,27 @@ export async function POST(request: Request) {
     return Response.json({ message: "Please enter a valid email address and 6-digit code." }, { status: 400 });
   }
 
-  if (typeof body.captchaToken === "string" && body.captchaToken.trim()) {
+  let humanVerificationToken = typeof body.humanVerificationToken === "string"
+    ? body.humanVerificationToken
+    : "";
+  if (humanVerificationToken) {
+    const humanProof = verifyHumanVerificationToken(request, email, humanVerificationToken);
+    const humanProofFailure = verificationFailure(humanProof);
+    if (humanProofFailure) return humanProofFailure;
+  } else {
     const captchaResult = await verifyTurnstileResult(
-      body.captchaToken.trim(),
+      typeof body.captchaToken === "string" ? body.captchaToken : "",
       request,
       { allowTestToken: true, allowProxyHostnames: true },
     );
-    const captchaResponse = verificationFailure(
-      captchaResult.valid
-        ? { ok: true as const }
-        : { ok: false as const, status: captchaResult.retryable ? 409 : 400, message: "Please complete the CAPTCHA verification and try again.", retryable: captchaResult.retryable },
-    );
-    if (captchaResponse) return captchaResponse;
+    const captchaFailure = turnstileFailureResponse(captchaResult);
+    if (captchaFailure) return captchaFailure;
   }
 
   try {
+    if (!humanVerificationToken) {
+      humanVerificationToken = issueHumanVerificationToken(request, email);
+    }
     const result = await verifyEmailOtp(email, code);
     if (!result.ok) {
       const messages = {
@@ -60,7 +76,11 @@ export async function POST(request: Request) {
       };
       return Response.json({ message: messages[result.reason] }, { status: 400 });
     }
-    return Response.json({ message: "Your email address is verified.", verificationToken: result.proof });
+    return Response.json({
+      message: "Your email address is verified.",
+      verificationToken: result.proof,
+      humanVerificationToken,
+    });
   } catch {
     console.error("Email OTP verification failed.");
     return Response.json({ message: "Email verification is temporarily unavailable. Please try again." }, { status: 503 });
