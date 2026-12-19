@@ -88,6 +88,7 @@ export default function ProfessionalApplicationForm({
   const [website, setWebsite] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const submissionInFlight = useRef(false);
+  const submissionKey = useRef("");
   const [emailVerified, setEmailVerified] = useState(false);
   const [status, setStatus] = useState("");
   const [captchaTestMode, setCaptchaTestMode] = useState<boolean>();
@@ -475,6 +476,8 @@ export default function ProfessionalApplicationForm({
     data.set("website", form.querySelector<HTMLInputElement>('input[name="website"]')?.value || "");
     data.set("cv", file);
     if (profilePhoto) data.set("profilePhoto", profilePhoto);
+    if (!submissionKey.current) submissionKey.current = crypto.randomUUID();
+    data.set("submissionKey", submissionKey.current);
     submissionInFlight.current = true;
     setSubmitting(true); setStatus("");
     try {
@@ -483,7 +486,7 @@ export default function ProfessionalApplicationForm({
       data.set("humanVerificationToken", verification.humanVerificationToken);
       const response = await fetchWithCaptchaRetry(form, "/api/professional-application", { method: "POST", body: data });
       const result = await response.json() as { message?: string; applicationReference?: string };
-      if (!response.ok) {
+      if (response.status !== 201 || !result.applicationReference) {
         setStatus(result.message || "We couldn't submit your application. Please review it and try again.");
         return;
       }
@@ -508,7 +511,8 @@ export default function ProfessionalApplicationForm({
       if (cvInput.current) cvInput.current.value = "";
       if (photoInput.current) photoInput.current.value = "";
       stopCamera();
-      setSuccessReference(result.applicationReference || "");
+      setSuccessReference(result.applicationReference);
+      submissionKey.current = "";
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "We couldn't connect to the application service. Your information is still here; please try again.");
     } finally {
