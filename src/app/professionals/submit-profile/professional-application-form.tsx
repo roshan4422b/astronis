@@ -626,7 +626,6 @@ export default function ProfessionalApplicationForm({
 
         {status && <p className={styles.submitError} role="alert">{status}</p>}
         <div className={styles.controls}>{step > 0 && <button type="button" className={styles.backButton} onClick={() => { setStep((current) => current - 1); setErrors({}); setStatus(""); }}>Previous</button>}{step < applicationSteps.length - 1 ? <button type="button" className={styles.nextButton} onClick={continueToNext}>Continue <Icon name="arrow" /></button> : <button className={styles.nextButton} type="submit" disabled={submitting || !emailVerified}>{submitting ? "Submitting…" : "Submit Professional Application"}<Icon name="arrow" /></button>}</div>
-        <p className={styles.noDraft}>Applications are submitted securely for review. Draft saving is unavailable for this form.</p>
       </form>
     </div>
   </section>;

@@ -92,3 +92,11 @@
   .eventDate strong{font-size: max(var(--font-size-min), 24px)}
   .eventDetails strong{font-size: max(var(--font-size-min), 17px)}
 }
+
+:global(#main-content .global-presence-route-scope) .topicGrid a:is(:hover, :focus-visible) :is(span, svg),
+:global(#main-content .global-presence-route-scope) .subscribeInner > div :is(h2, p),
+:global(#main-content .global-presence-route-scope) .subscribeConsent,
+:global(#main-content .global-presence-route-scope) .subscribeConsent span,
+:global(#main-content .global-presence-route-scope) .subscribeConsent a {
+  color: #fff !important;
+}

@@ -522,12 +522,6 @@
   transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
 }
 
-.regionCard:hover {
-  transform: translateY(-5px);
-  border-color: rgba(13, 99, 217, 0.28);
-  box-shadow: 0 18px 36px rgba(9, 28, 64, 0.08);
-}
-
 .regionImage {
   position: relative;
   aspect-ratio: 1.35;
@@ -538,10 +532,6 @@
 .regionImage img {
   object-fit: cover;
   transition: transform 0.35s ease;
-}
-
-.regionCard:hover .regionImage img {
-  transform: scale(1.04);
 }
 
 .regionBody {
@@ -1387,7 +1377,6 @@
   .linkButtonLight:hover,
   .inlineLink:hover,
   .metricItem:hover,
-  .regionCard:hover,
   .industryCard:hover {
     transform: none;
   }
@@ -1407,18 +1396,15 @@
   justify-content: center;
 }
 
-.regionCard:hover,
 .regionCard:focus-visible {
   border-color: #0d63d9;
   background: linear-gradient(145deg, #0d63d9 0%, #0a3f8d 100%);
 }
 
-:global(#main-content .global-presence-route-scope) .page .regionCard:hover :is(h3, p, .cardLink),
 :global(#main-content .global-presence-route-scope) .page .regionCard:focus-visible :is(h3, p, .cardLink) {
   color: #fff !important;
 }
 
-:global(#main-content .global-presence-route-scope) .page .regionCard:hover .tagRow span,
 :global(#main-content .global-presence-route-scope) .page .regionCard:focus-visible .tagRow span {
   border-color: rgba(255, 255, 255, 0.45);
   background: rgba(255, 255, 255, 0.14);
@@ -1449,7 +1435,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .regionCard:hover,
   .industryCard:hover {
     background: #fff;
   }
