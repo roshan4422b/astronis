@@ -18,9 +18,9 @@ export async function POST(request: Request) {
   const rateLimitResponse = await publicFormRateLimit(request, "verification-send-enquiry-otp");
   if (rateLimitResponse) return rateLimitResponse;
 
-  let body: { email?: unknown; website?: unknown };
+  let body: { email?: unknown; website?: unknown; captchaToken?: unknown };
   try {
-    body = (await request.json()) as { email?: unknown };
+    body = (await request.json()) as typeof body;
   } catch {
     return Response.json({ message: "Please enter a valid email address." }, { status: 400 });
   }

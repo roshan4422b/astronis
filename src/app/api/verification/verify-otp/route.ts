@@ -2,7 +2,9 @@ import {
   isHoneypotFilled,
   isValidVerificationEmail,
   publicFormRateLimit,
+  verificationFailure,
   verifyEmailOtp,
+  verifyTurnstileResult,
 } from "@/lib/form-verification.server";
 import { isSameOriginRequest } from "@/lib/request-origin";
 
@@ -14,9 +16,9 @@ export async function POST(request: Request) {
   }
   const rateLimitResponse = await publicFormRateLimit(request, "verification-verify-otp");
   if (rateLimitResponse) return rateLimitResponse;
-  let body: { email?: unknown; code?: unknown; website?: unknown };
+  let body: { email?: unknown; code?: unknown; website?: unknown; captchaToken?: unknown };
   try {
-    body = (await request.json()) as { email?: unknown; code?: unknown };
+    body = (await request.json()) as typeof body;
   } catch {
     return Response.json({ message: "Please enter the 6-digit verification code." }, { status: 400 });
   }

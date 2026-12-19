@@ -60,12 +60,12 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
   const [enquiryAgreementAccepted, setEnquiryAgreementAccepted] = useState(false);
   const [enquiryAgreementError, setEnquiryAgreementError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [captchaToken, setCaptchaToken] = useState("");
   const [captchaReset, setCaptchaReset] = useState(0);
   const [message, setMessage] = useState("");
   const [paymentConfig, setPaymentConfig] = useState<PaymentConfig | null>(null);
   const [paymentFailure, setPaymentFailure] = useState("");
   const paymentInFlight = useRef(false);
+  const captchaRequester = useRef<(() => Promise<string>) | null>(null);
   const idempotencyKey = useRef<string | null>(null);
   if (idempotencyKey.current === null) idempotencyKey.current = crypto.randomUUID();
   const [month, setMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
@@ -268,7 +268,6 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
           {paymentFailure && <p className={styles.error} role="alert">{paymentFailure}</p>}
           <EmailOtpVerification
             emailAddress={details.email}
-            onCaptchaToken={setCaptchaToken}
             onCaptchaRequestReady={(requester) => { captchaRequester.current = requester; }}
             resetKey={captchaReset}
             captchaTestModeCheck
