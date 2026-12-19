@@ -1,9 +1,10 @@
 import { TESTIMONIAL_AGREEMENT_VERSION } from "@/lib/testimonial-consent";
 import {
-  consumeFormVerification,
+  consumeEmailVerification,
   createVerifiedTestimonialEmailProof,
   isHoneypotFilled,
   publicFormRateLimit,
+  verifyFormVerification,
   verificationFailure,
 } from "@/lib/form-verification.server";
 import {
@@ -181,16 +182,21 @@ export async function POST(request: Request) {
       );
     }
   }
-  const verificationResponse = verificationFailure(
-    await consumeFormVerification(
-      request,
-      get("email"),
-      get("captchaToken"),
-      get("emailVerificationToken"),
-      { humanVerificationToken: get("humanVerificationToken") },
-    ),
+  const verification = await verifyFormVerification(
+    request,
+    get("email"),
+    get("captchaToken"),
+    get("emailVerificationToken"),
+    { humanVerificationToken: get("humanVerificationToken") },
   );
-  if (verificationResponse) return verificationResponse;
+  const verificationResponse = verificationFailure(verification);
+  if (verificationResponse) {
+    console.warn("[testimonials] Submission verification failed.", {
+      code: verification.ok ? "verification_failed" : verification.code || "verification_failed",
+      status: verification.ok ? 500 : verification.status,
+    });
+    return verificationResponse;
+  }
   const submissionId = crypto.randomUUID();
   data.set("status", "pending-review");
   const consentAcceptedAt = new Date().toISOString();
@@ -209,10 +215,15 @@ export async function POST(request: Request) {
   let thumbnailPath = "";
   const cleanupUploadedMedia = async () => {
     if (!uploadedPaths.length) return;
-    const { error } = await serviceClient.storage.from(testimonialMediaBucket).remove(uploadedPaths);
-    if (error) {
+    try {
+      const { error } = await serviceClient.storage.from(testimonialMediaBucket).remove(uploadedPaths);
+      if (!error) return;
       console.error("[testimonials] Uploaded media cleanup failed.", {
         code: error.name || "unknown",
+      });
+    } catch (error) {
+      console.error("[testimonials] Uploaded media cleanup failed.", {
+        error: error instanceof Error ? error.name : "UnknownError",
       });
     }
   };
@@ -287,12 +298,25 @@ export async function POST(request: Request) {
     videoSource,
     mediaSubmitted: Boolean((video instanceof File && video.size) || (photo instanceof File && photo.size)),
   };
-  const { error: persistenceError } = await serviceClient.from("cms_content").insert({
-    collection: "testimonials",
-    slug: `submission-${submissionId}`,
-    status: "pending",
-    data: testimonial,
-  });
+  let persistenceError: { code?: string } | null = null;
+  try {
+    const result = await serviceClient.from("cms_content").insert({
+      collection: "testimonials",
+      slug: `submission-${submissionId}`,
+      status: "pending",
+      data: testimonial,
+    });
+    persistenceError = result.error;
+  } catch (error) {
+    await cleanupUploadedMedia();
+    console.error("[testimonials] CMS insert request failed.", {
+      error: error instanceof Error ? error.name : "UnknownError",
+    });
+    return Response.json(
+      { message: "We could not save your testimonial for review. Please try again later." },
+      { status: 503 },
+    );
+  }
   if (persistenceError) {
     await cleanupUploadedMedia();
     const code = persistenceError.code || "unknown";
@@ -305,6 +329,15 @@ export async function POST(request: Request) {
           ? "The CMS rejected this testimonial's fields. Please review the required fields and try again."
           : "We could not save your testimonial for review. Please try again later.";
     return Response.json({ message }, { status: 503 });
+  }
+  const proofConsumption = await consumeEmailVerification(
+    get("email"),
+    get("emailVerificationToken"),
+  );
+  if (!proofConsumption.ok) {
+    console.error("[testimonials] Testimonial was saved but email proof cleanup failed.", {
+      code: proofConsumption.code || "email_verification_cleanup_failed",
+    });
   }
   try {
     if (!webhook)

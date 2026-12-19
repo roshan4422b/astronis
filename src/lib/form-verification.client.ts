@@ -2,7 +2,10 @@ const GENERIC_VERIFICATION_ERROR = "Something went wrong, please try again in a 
 const RETRYABLE_CAPTCHA_CODES = new Set([
   "captcha_timeout_or_duplicate",
 ]);
-const REFRESHABLE_CAPTCHA_CODES = new Set(["captcha_missing_token"]);
+const REFRESHABLE_CAPTCHA_CODES = new Set([
+  "captcha_missing_token",
+  "captcha_invalid_token",
+]);
 const REFRESHABLE_HUMAN_PROOF_CODES = new Set(["human_proof_expired"]);
 
 type CaptchaRequestDetail = {

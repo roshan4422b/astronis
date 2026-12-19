@@ -5,7 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import Icon from "@/app/_components/icon";
 import EmailOtpVerification from "@/app/_components/email-otp-verification";
-import { fetchWithCaptchaRetry, getFormVerification } from "@/lib/form-verification.client";
+import { fetchWithCaptchaRetry, getEmailVerification } from "@/lib/form-verification.client";
 import CountryCodeSelector from "@/app/_components/country-code-selector";
 import {
   applicantDeclaration, applicationSteps, backgrounds, categories, countries, engagementOptions, experienceBands,
@@ -87,6 +87,7 @@ export default function ProfessionalApplicationForm({
   const [fileError, setFileError] = useState("");
   const [website, setWebsite] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const submissionInFlight = useRef(false);
   const [emailVerified, setEmailVerified] = useState(false);
   const [status, setStatus] = useState("");
   const [captchaTestMode, setCaptchaTestMode] = useState<boolean>();
@@ -423,6 +424,7 @@ export default function ProfessionalApplicationForm({
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submissionInFlight.current) return;
     const form = event.currentTarget;
     const nextErrors = validateAll();
     setErrors(nextErrors);
@@ -473,10 +475,10 @@ export default function ProfessionalApplicationForm({
     data.set("website", form.querySelector<HTMLInputElement>('input[name="website"]')?.value || "");
     data.set("cv", file);
     if (profilePhoto) data.set("profilePhoto", profilePhoto);
+    submissionInFlight.current = true;
     setSubmitting(true); setStatus("");
     try {
-      const verification = await getFormVerification(form);
-      data.set("captchaToken", verification.captchaToken);
+      const verification = getEmailVerification(form);
       data.set("emailVerificationToken", verification.emailVerificationToken);
       data.set("humanVerificationToken", verification.humanVerificationToken);
       const response = await fetchWithCaptchaRetry(form, "/api/professional-application", { method: "POST", body: data });
@@ -509,7 +511,10 @@ export default function ProfessionalApplicationForm({
       setSuccessReference(result.applicationReference || "");
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "We couldn't connect to the application service. Your information is still here; please try again.");
-    } finally { setSubmitting(false); }
+    } finally {
+      submissionInFlight.current = false;
+      setSubmitting(false);
+    }
   }
 
   const selectedHierarchy = hierarchyOptions.find((option) => option.value === answers.hierarchy);

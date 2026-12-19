@@ -844,6 +844,94 @@ export async function consumeEmailVerification(
   return { ok: true };
 }
 
+export async function verifyEmailVerification(
+  emailValue: string,
+  verificationToken: string,
+): Promise<VerificationResult> {
+  if (!verificationToken || verificationToken.length > 128) {
+    return {
+      ok: false,
+      status: 400,
+      message: "Please verify your email address before submitting.",
+      code: "email_verification_required",
+    };
+  }
+
+  try {
+    const verifiedEmail = await redisCommand<string>([
+      "GET",
+      `astronis:email-proof:${digestEmail(verificationToken)}`,
+    ]);
+    if (verifiedEmail !== normalizeEmail(emailValue)) {
+      return {
+        ok: false,
+        status: 400,
+        message: "Please verify this email address before submitting.",
+        code: "email_verification_invalid",
+      };
+    }
+  } catch (error) {
+    const code = emailOtpFailureCode(error);
+    return {
+      ok: false,
+      status: 503,
+      message: "Email verification is temporarily unavailable. Please try again.",
+      code,
+    };
+  }
+  return { ok: true };
+}
+
+async function verifyFormChallenge(
+  request: Request,
+  emailValue: string,
+  captchaToken: string,
+  options: {
+    allowTestToken?: boolean;
+    allowProxyHostnames?: boolean;
+    exposeRetryableCaptchaFailure?: boolean;
+    humanVerificationToken?: string;
+  },
+): Promise<VerificationResult> {
+  if (options.humanVerificationToken) {
+    const humanVerification = verifyHumanVerificationToken(
+      request,
+      emailValue,
+      options.humanVerificationToken,
+    );
+    if (!humanVerification.ok) return humanVerification;
+    return { ok: true };
+  }
+  const captchaResult = await verifyTurnstileResult(captchaToken, request, options);
+  if (!captchaResult.valid) {
+    return {
+      ok: false,
+      status: captchaResult.status,
+      message: "Something went wrong, please try again in a moment.",
+      ...(captchaResult.retryable ? { retryable: true } : {}),
+      code: captchaResult.code,
+    };
+  }
+  return { ok: true };
+}
+
+export async function verifyFormVerification(
+  request: Request,
+  emailValue: string,
+  captchaToken: string,
+  verificationToken: string,
+  options: {
+    allowTestToken?: boolean;
+    allowProxyHostnames?: boolean;
+    exposeRetryableCaptchaFailure?: boolean;
+    humanVerificationToken?: string;
+  } = {},
+): Promise<VerificationResult> {
+  const challenge = await verifyFormChallenge(request, emailValue, captchaToken, options);
+  if (!challenge.ok) return challenge;
+  return verifyEmailVerification(emailValue, verificationToken);
+}
+
 export async function consumeFormVerification(
   request: Request,
   emailValue: string,
@@ -856,25 +944,8 @@ export async function consumeFormVerification(
     humanVerificationToken?: string;
   } = {},
 ): Promise<VerificationResult> {
-  if (options.humanVerificationToken) {
-    const humanVerification = verifyHumanVerificationToken(
-      request,
-      emailValue,
-      options.humanVerificationToken,
-    );
-    if (!humanVerification.ok) return humanVerification;
-  } else {
-    const captchaResult = await verifyTurnstileResult(captchaToken, request, options);
-    if (!captchaResult.valid) {
-      return {
-        ok: false,
-        status: captchaResult.status,
-        message: "Something went wrong, please try again in a moment.",
-        ...(captchaResult.retryable ? { retryable: true } : {}),
-        code: captchaResult.code,
-      };
-    }
-  }
+  const challenge = await verifyFormChallenge(request, emailValue, captchaToken, options);
+  if (!challenge.ok) return challenge;
   return consumeEmailVerification(emailValue, verificationToken);
 }
 

@@ -6,7 +6,7 @@ import CountryCodePhoneField from "@/app/_components/country-code-phone-field";
 import { practices } from "@/content/site";
 import Icon from "../_components/icon";
 import EmailOtpVerification from "../_components/email-otp-verification";
-import { refreshFormHumanProof } from "@/lib/form-verification.client";
+import { getFormVerification, refreshFormHumanProof } from "@/lib/form-verification.client";
 import styles from "./testimonial-form.module.css";
 import {
   testimonialImageMaxBytes,
@@ -17,6 +17,14 @@ import {
   normalizeTestimonialImageType,
   normalizeTestimonialVideoType,
 } from "@/lib/testimonial-media";
+
+const REFRESHABLE_VERIFICATION_CODES = new Set([
+  "captcha_missing_token",
+  "captcha_timeout_or_duplicate",
+  "captcha_invalid_token",
+  "human_proof_expired",
+]);
+
 export default function TestimonialForm({
   initialFormat = "written",
 }: {
@@ -348,6 +356,11 @@ export default function TestimonialForm({
     setBusy(true);
     setUploadProgress(0);
     try {
+      const verification = await getFormVerification(form);
+      if (verification.captchaToken) data.set("captchaToken", verification.captchaToken);
+      else data.delete("captchaToken");
+      data.set("emailVerificationToken", verification.emailVerificationToken);
+      data.set("humanVerificationToken", verification.humanVerificationToken);
       const upload = () => new Promise<Response>((resolve, reject) => {
         const request = new XMLHttpRequest();
         request.open("POST", new URL("/api/testimonials", window.location.origin).toString());
@@ -360,10 +373,10 @@ export default function TestimonialForm({
       });
       let res = await upload();
       let result = await res.json() as { message?: string; retryable?: boolean; code?: string };
-      if (!res.ok && result.retryable && result.code?.startsWith("captcha_")) {
+      if (!res.ok && result.code && REFRESHABLE_VERIFICATION_CODES.has(result.code)) {
         const refreshed = await refreshFormHumanProof(form);
         if (refreshed) {
-          data.set("captchaToken", refreshed.captchaToken);
+          data.delete("captchaToken");
           data.set("humanVerificationToken", refreshed.humanVerificationToken);
           res = await upload();
           result = await res.json() as typeof result;
