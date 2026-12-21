@@ -1,0 +1,220 @@
+.page {
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  padding: 48px 20px;
+  background:
+    radial-gradient(ellipse at 12% 12%, rgba(22, 136, 255, 0.1), transparent 34rem),
+    #f4f7fc;
+  color: #071c4f;
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+.card {
+  width: min(100%, 560px);
+  padding: clamp(28px, 6vw, 52px);
+  border: 1px solid #dfe7f2;
+  border-top: 4px solid #0751db;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 24px 70px rgba(4, 22, 60, 0.12);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  color: #04163c;
+  font-size: 0.94rem;
+  font-weight: 700;
+  letter-spacing: 0.015em;
+}
+
+.brandMark {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 9px;
+  background: #04163c;
+  color: #fff;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.2rem;
+}
+
+.eyebrow {
+  margin: 38px 0 10px;
+  color: #0751db;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.17em;
+}
+
+.card h1 {
+  margin: 0;
+  color: #04163c;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(2rem, 6vw, 2.8rem);
+  font-weight: 500;
+  letter-spacing: -0.035em;
+  line-height: 1.12;
+}
+
+.intro {
+  margin: 14px 0 28px;
+  color: #53627a;
+  font-size: 1rem;
+  line-height: 1.65;
+}
+
+.options {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.legend {
+  margin-bottom: 12px;
+  color: #04163c;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.option {
+  position: relative;
+  display: flex;
+  min-height: 76px;
+  align-items: center;
+  gap: 14px;
+  padding: 15px 18px;
+  border: 1px solid #d8e1ef;
+  border-radius: 10px;
+  background: #fff;
+  cursor: pointer;
+  transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+}
+
+.option:hover {
+  border-color: #8caee9;
+}
+
+.optionSelected {
+  border-color: #0751db;
+  background: #f5f8ff;
+  box-shadow: 0 0 0 1px #0751db;
+}
+
+.option input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.radioMark {
+  display: grid;
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+  place-items: center;
+  border: 1.5px solid #8392aa;
+  border-radius: 50%;
+}
+
+.option input:checked + .radioMark {
+  border-color: #0751db;
+}
+
+.option input:checked + .radioMark::after {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #0751db;
+  content: "";
+}
+
+.option input:focus-visible + .radioMark {
+  outline: 3px solid rgba(22, 136, 255, 0.35);
+  outline-offset: 3px;
+}
+
+.optionCopy {
+  display: grid;
+  gap: 5px;
+}
+
+.optionCopy strong {
+  color: #04163c;
+  font-size: 1rem;
+}
+
+.optionCopy strong span {
+  padding-inline: 3px;
+  color: #8490a2;
+  font-weight: 400;
+}
+
+.optionCopy small {
+  color: #66748a;
+  font-size: 0.82rem;
+}
+
+.fee {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 26px;
+  padding: 20px 0;
+  border-top: 1px solid #e4e9f1;
+  border-bottom: 1px solid #e4e9f1;
+  color: #53627a;
+  font-size: 0.92rem;
+}
+
+.fee strong {
+  color: #04163c;
+  font-size: 1.55rem;
+  white-space: nowrap;
+}
+
+.fee small {
+  color: #53627a;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+}
+
+.note {
+  margin: 16px 0 0;
+  color: #758197;
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
+@media (max-width: 480px) {
+  .page {
+    padding: 24px 14px;
+  }
+
+  .card {
+    border-radius: 12px;
+  }
+
+  .eyebrow {
+    margin-top: 30px;
+  }
+
+  .option {
+    min-height: 70px;
+    padding-inline: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .option {
+    transition: none;
+  }
+}
