@@ -247,6 +247,28 @@
   line-height: 1.7;
 }
 
+.logoSection .sectionHeading,
+.darkSection .sectionHeading {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.logoSection .sectionHeading h2 {
+  white-space: nowrap;
+}
+
+.logoSection .sectionHeading p,
+.darkSection .sectionHeading p {
+  white-space: nowrap;
+}
+
+.logoSection .sectionHeading p,
+.darkSection .sectionHeading p {
+  max-width: none;
+  margin: 0;
+}
+
 .sectionLabel {
   display: block;
   margin-bottom: 16px;
@@ -357,6 +379,7 @@
   padding: 28px 20px;
   text-align: center;
   border-right: 1px solid #e2ebf8;
+  transition: background 0.25s ease;
 }
 
 .metric:last-child {
@@ -370,6 +393,7 @@
   font-size: max(var(--font-size-min), clamp(2rem, 2vw, 2.8rem));
   line-height: 1;
   letter-spacing: -0.05em;
+  transition: color 0.25s ease;
 }
 
 .metricLabel {
@@ -379,17 +403,11 @@
   font-size: max(var(--font-size-min), 0.74rem);
   letter-spacing: 0.08em;
   text-transform: uppercase;
+  transition: color 0.25s ease;
 }
 
 .logoSection {
   background: #fff;
-}
-
-.logoDisclaimer {
-  margin-top: 18px;
-  color: #5d7290;
-  font-size: max(var(--font-size-min), 0.73rem);
-  line-height: 1.6;
 }
 
 .logoGrid {
@@ -413,8 +431,9 @@
 
 .logoCard:hover {
   transform: translateY(-6px);
-  border-color: rgba(103, 149, 233, 0.8);
-  box-shadow: 0 18px 32px rgba(17, 54, 104, 0.08);
+  border-color: #0879ce;
+  background: linear-gradient(145deg, #0879ce, #044a91);
+  box-shadow: 0 18px 32px rgba(4, 74, 145, 0.3);
 }
 
 .logoCard img {
@@ -465,6 +484,7 @@
   border: 1px solid rgba(123, 150, 194, 0.3);
   border-radius: 18px;
   background: linear-gradient(180deg, rgba(17, 38, 71, 0.92), rgba(9, 24, 46, 0.98));
+  transition: transform 0.25s ease, border-color 0.25s ease, background 0.25s ease, box-shadow 0.25s ease;
 }
 
 .pillar::before {
@@ -475,6 +495,7 @@
   width: 54px;
   height: 2px;
   background: #d5ac68;
+  transition: width 0.25s ease;
 }
 
 .pillar h3 {
@@ -505,6 +526,7 @@
   border-radius: 16px;
   background: #fff;
   box-shadow: 0 10px 24px rgba(10, 35, 72, 0.04);
+  transition: transform 0.25s ease, border-color 0.25s ease, background 0.25s ease, box-shadow 0.25s ease;
 }
 
 .typeCard h3 {
@@ -519,6 +541,45 @@
   color: #596f8d;
   font-size: max(var(--font-size-min), 0.82rem);
   line-height: 1.7;
+  transition: color 0.25s ease;
+}
+
+.typeCard h3 {
+  transition: color 0.25s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .metric:hover {
+    background: linear-gradient(145deg, #0879ce, #044a91);
+  }
+
+  .metric:hover .metricValue,
+  .metric:hover .metricLabel {
+    color: #fff;
+  }
+
+  .pillar:hover {
+    transform: translateY(-5px);
+    border-color: #5e9fe0;
+    background: linear-gradient(160deg, #123b70, #09264a);
+    box-shadow: 0 16px 30px rgba(0, 0, 0, 0.22);
+  }
+
+  .pillar:hover::before {
+    width: 100%;
+  }
+
+  .typeCard:hover {
+    transform: translateY(-5px);
+    border-color: #0879ce;
+    background: linear-gradient(145deg, #0879ce, #044a91);
+    box-shadow: 0 16px 30px rgba(4, 74, 145, 0.2);
+  }
+
+  .typeCard:hover h3,
+  .typeCard:hover p {
+    color: #fff;
+  }
 }
 
 .industrySection {
@@ -933,6 +994,15 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
+  .logoSection .sectionHeading h2 {
+    white-space: normal;
+  }
+
+  .logoSection .sectionHeading p,
+  .darkSection .sectionHeading p {
+    white-space: normal;
+  }
+
   .pillarGrid,
   .typeGrid,
   .industryGrid,
@@ -1052,8 +1122,16 @@
   .secondaryButton,
   .linkButton,
   .inlineLink,
+  .metric,
+  .metricValue,
+  .metricLabel,
   .logoCard,
   .logoCard img,
+  .pillar,
+  .pillar::before,
+  .typeCard,
+  .typeCard h3,
+  .typeCard p,
   .industryCard,
   .industryThumb img,
   .articleCard {
