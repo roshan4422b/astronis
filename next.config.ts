@@ -9,7 +9,7 @@ const contentSecurityPolicy = [
   "media-src 'self' blob:",
   "font-src 'self' data: https:",
   "connect-src 'self' https://challenges.cloudflare.com https: data:",
-  "frame-src 'self' https://challenges.cloudflare.com https:",
+  "frame-src 'self' blob: https://challenges.cloudflare.com https:",
   "worker-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",

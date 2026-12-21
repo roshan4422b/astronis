@@ -165,4 +165,12 @@
 .backgroundOption { display:flex;align-items:flex-start;gap:.65rem;padding:.55rem .65rem;border-radius:7px;color:#26445f;font-weight:500;cursor:pointer; }
 .backgroundOption:hover { background:#f2f7fb; }
 .backgroundOption input { flex:none;width:18px;height:18px;margin:.1rem 0 0;accent-color:#1265a8; }
+.previewButton { display:inline-block;margin:.25rem 0 0 .45rem;padding:.25rem .55rem;border:1px solid #9eb4c6;border-radius:6px;background:#fff;color:#07558c;font:inherit;font-weight:600;cursor:pointer; }
+.previewButton:hover { border-color:#287db3;background:#eff7fc; }
+.reviewGroup > .attachmentPreview { display:grid;gap:.65rem;margin-top:1rem;padding:1rem;border:1px solid #dbe5ed;border-radius:10px;background:#f8fbfd; }
+.attachmentPreview h4 { margin:0;color:#23445f;font-size:1rem; }
+.attachmentPreview img { width:auto;height:auto;max-width:100%;max-height:560px;object-fit:contain;justify-self:start;border-radius:7px; }
+.attachmentPreview p { margin:0;color:#41586d; }
+.attachmentPreview a { color:#07558c;font-weight:700;text-decoration:underline; }
+.documentPreview { width:100%;height:min(72vh,720px);border:1px solid #c4d0dc;border-radius:7px;background:#fff; }
 .backgroundOption > span { line-height:1.35; }

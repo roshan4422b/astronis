@@ -74,12 +74,15 @@ export default function ProfessionalApplicationForm({
   const [file, setFile] = useState<File | null>(null);
   const [profilePhoto, setProfilePhoto] = useState<File | null>(null);
   const [photoPreviewUrl, setPhotoPreviewUrl] = useState("");
+  const [cvPreviewUrl, setCvPreviewUrl] = useState("");
+  const [attachmentPreview, setAttachmentPreview] = useState<"photo" | "cv" | null>(null);
   const [cameraActive, setCameraActive] = useState(false);
   const [photoError, setPhotoError] = useState("");
   const cameraVideo = useRef<HTMLVideoElement>(null);
   const cameraStream = useRef<MediaStream | null>(null);
   const cameraRequestId = useRef(0);
   const photoPreviewObjectUrl = useRef("");
+  const cvPreviewObjectUrl = useRef("");
   const cvInput = useRef<HTMLInputElement>(null);
   const formTop = useRef<HTMLDivElement>(null);
   const photoInput = useRef<HTMLInputElement>(null);
@@ -192,6 +195,7 @@ export default function ProfessionalApplicationForm({
     cameraStream.current?.getTracks().forEach((track) => track.stop());
     cameraStream.current = null;
     if (photoPreviewObjectUrl.current) URL.revokeObjectURL(photoPreviewObjectUrl.current);
+    if (cvPreviewObjectUrl.current) URL.revokeObjectURL(cvPreviewObjectUrl.current);
   }, []);
 
   useEffect(() => {
@@ -208,10 +212,32 @@ export default function ProfessionalApplicationForm({
   }
 
   function setSelectedPhoto(photo: File | null) {
+    closeAttachmentPreview();
     if (photoPreviewObjectUrl.current) URL.revokeObjectURL(photoPreviewObjectUrl.current);
     photoPreviewObjectUrl.current = photo ? URL.createObjectURL(photo) : "";
     setPhotoPreviewUrl(photoPreviewObjectUrl.current);
     setProfilePhoto(photo);
+  }
+
+  function closeAttachmentPreview() {
+    if (cvPreviewObjectUrl.current) URL.revokeObjectURL(cvPreviewObjectUrl.current);
+    cvPreviewObjectUrl.current = "";
+    setCvPreviewUrl("");
+    setAttachmentPreview(null);
+  }
+
+  function toggleAttachmentPreview(target: "photo" | "cv") {
+    if (attachmentPreview === target) {
+      closeAttachmentPreview();
+      return;
+    }
+
+    closeAttachmentPreview();
+    if (target === "cv" && file) {
+      cvPreviewObjectUrl.current = URL.createObjectURL(file);
+      setCvPreviewUrl(cvPreviewObjectUrl.current);
+    }
+    setAttachmentPreview(target);
   }
 
   function moveToStep(target: number) {
@@ -280,6 +306,7 @@ export default function ProfessionalApplicationForm({
       nextPhoto.size < 1 ||
       nextPhoto.size > 5 * 1024 * 1024
     ) {
+      closeAttachmentPreview();
       setPhotoError("Choose a JPG, PNG or WEBP image no larger than 5 MB.");
       event.target.value = "";
       return;
@@ -346,11 +373,14 @@ export default function ProfessionalApplicationForm({
     if (!nextFile) return;
     const extension = nextFile.name.split(".").pop()?.toLowerCase();
     if (!extension || !["pdf", "doc", "docx"].includes(extension)) {
+      closeAttachmentPreview();
       setFileError("Upload a PDF, DOC or DOCX file."); setFile(null); event.target.value = ""; return;
     }
     if (nextFile.size <= 0 || nextFile.size > maxFileBytes) {
+      closeAttachmentPreview();
       setFileError(`Choose a file no larger than ${Math.floor(maxFileBytes / (1024 * 1024))} MB.`); setFile(null); event.target.value = ""; return;
     }
+    closeAttachmentPreview();
     setFile(nextFile); setFileError(""); setErrors((current) => { const next = { ...current }; delete next.cv; return next; });
   }
 
@@ -494,8 +524,8 @@ export default function ProfessionalApplicationForm({
       setStep(0);
       setErrors({});
       setFile(null);
-      setProfilePhoto(null);
-      setPhotoPreviewUrl("");
+      setSelectedPhoto(null);
+      closeAttachmentPreview();
       setFileError("");
       setPhotoError("");
       setWebsite("");
@@ -613,8 +643,8 @@ export default function ProfessionalApplicationForm({
         </div>}
 
         {step === 3 && <div className={styles.fieldStack}>
-          <section className={styles.photoSection} aria-labelledby="profile-photo-title"><h3 id="profile-photo-title">Profile photo <span>Optional</span></h3><div className={styles.photoOptions}><div className={styles.photoCard}><h4>Take a live photo</h4>{cameraActive ? <><video ref={cameraVideo} autoPlay playsInline muted aria-label="Live camera preview" className={styles.cameraPreview} /><div className={styles.photoActions}><button type="button" onClick={capturePhoto}>Capture photo</button><button type="button" onClick={stopCamera}>Cancel</button></div></> : <button className={styles.photoChoice} type="button" onClick={startCamera}>Open camera</button>}</div><div className={styles.photoCard}><h4>Upload a photo</h4><input ref={photoInput} className={styles.visuallyHidden} type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" onChange={updatePhoto} aria-label="Upload profile photo" /><button className={styles.photoChoice} type="button" onClick={() => photoInput.current?.click()}>Browse photos</button></div></div>{profilePhoto && <div className={styles.photoPreview}><Image src={photoPreviewUrl} alt="Selected profile photo preview" width={68} height={68} unoptimized /><span>{profilePhoto.name}</span><button type="button" onClick={() => { setProfilePhoto(null); if (photoInput.current) photoInput.current.value = ""; }}>Remove photo</button></div>}{photoError && <p className={styles.errorText} role="alert">{photoError}</p>}</section>
-          <label className={styles.field}>CV / Resume <b>*</b><span className={styles.uploadHint}>PDF, DOC or DOCX · Maximum {Math.max(1, Math.floor(maxFileBytes / (1024 * 1024)))} MB</span><input ref={cvInput} className={styles.visuallyHidden} type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={updateUpload} aria-invalid={Boolean(fileError || errors.cv)} aria-describedby={fileError || errors.cv ? "cv-error" : undefined} />{file ? <span className={styles.fileStatus}><Icon name="file" />{file.name}<button type="button" onClick={() => { setFile(null); setFileError(""); if (cvInput.current) cvInput.current.value = ""; }}>Remove</button></span> : <span className={styles.dropZone}><Icon name="upload" /><span>Drop your CV here or <strong>Browse files</strong></span></span>}{(fileError || errors.cv) && <span className={styles.errorText} id="cv-error" role="alert">{fileError || errors.cv}</span>}</label>
+          <section className={styles.photoSection} aria-labelledby="profile-photo-title"><h3 id="profile-photo-title">Profile photo <span>Optional</span></h3><div className={styles.photoOptions}><div className={styles.photoCard}><h4>Take a live photo</h4>{cameraActive ? <><video ref={cameraVideo} autoPlay playsInline muted aria-label="Live camera preview" className={styles.cameraPreview} /><div className={styles.photoActions}><button type="button" onClick={capturePhoto}>Capture photo</button><button type="button" onClick={stopCamera}>Cancel</button></div></> : <button className={styles.photoChoice} type="button" onClick={startCamera}>Open camera</button>}</div><div className={styles.photoCard}><h4>Upload a photo</h4><input ref={photoInput} className={styles.visuallyHidden} type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" onChange={updatePhoto} aria-label="Upload profile photo" /><button className={styles.photoChoice} type="button" onClick={() => photoInput.current?.click()}>Browse photos</button></div></div>{profilePhoto && <div className={styles.photoPreview}><Image src={photoPreviewUrl} alt="Selected profile photo preview" width={68} height={68} unoptimized /><span>{profilePhoto.name}</span><button type="button" onClick={() => { setSelectedPhoto(null); if (photoInput.current) photoInput.current.value = ""; }}>Remove photo</button></div>}{photoError && <p className={styles.errorText} role="alert">{photoError}</p>}</section>
+          <label className={styles.field}>CV / Resume <b>*</b><span className={styles.uploadHint}>PDF, DOC or DOCX · Maximum {Math.max(1, Math.floor(maxFileBytes / (1024 * 1024)))} MB</span><input ref={cvInput} className={styles.visuallyHidden} type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={updateUpload} aria-invalid={Boolean(fileError || errors.cv)} aria-describedby={fileError || errors.cv ? "cv-error" : undefined} />{file ? <span className={styles.fileStatus}><Icon name="file" />{file.name}<button type="button" onClick={() => { closeAttachmentPreview(); setFile(null); setFileError(""); if (cvInput.current) cvInput.current.value = ""; }}>Remove</button></span> : <span className={styles.dropZone}><Icon name="upload" /><span>Drop your CV here or <strong>Browse files</strong></span></span>}{(fileError || errors.cv) && <span className={styles.errorText} id="cv-error" role="alert">{fileError || errors.cv}</span>}</label>
           <label className={styles.field}><span>Professional Profile URL <em>Optional</em></span><input type="url" inputMode="url" maxLength={500} placeholder="Add your LinkedIn profile URL here" value={answers.profileUrl} onChange={(event) => update("profileUrl", event.target.value)} {...label("profileUrl", "Enter a valid http or https URL.")} />{error("profileUrl")}</label>
         </div>}
 
@@ -623,7 +653,10 @@ export default function ProfessionalApplicationForm({
           <section className={styles.reviewGroup}><div><h3>Contact, background &amp; credentials</h3><button type="button" onClick={() => editStep(0)}>Edit</button></div><dl><dt>Full name</dt><dd>{answers.applicantName}</dd><dt>Email address</dt><dd>{answers.email}</dd><dt>Phone number</dt><dd>{answers.phone ? `${phoneDialCode} ${answers.phone}` : "Not provided"}</dd><dt>Country</dt><dd>{answers.contactCountry}</dd><dt>State / Province</dt><dd>{answers.contactState}</dd><dt>City</dt><dd>{contactCityValue}</dd><dt>Professional backgrounds</dt><dd>{listLabel(backgrounds, answers.backgroundCodes)}{answers.otherBackground ? ` — ${answers.otherBackground}` : ""}</dd>{registrationVisible && <><dt>Registration type</dt><dd>{answers.registrationType || "Not provided"}</dd><dt>Registration number</dt><dd>{answers.registrationNumber || "Not provided"}</dd><dt>Professional body</dt><dd>{answers.issuingBody || "Not provided"}</dd><dt>Jurisdiction</dt><dd>{answers.registrationJurisdiction || "Not provided"}</dd></>}</dl></section>
           <section className={styles.reviewGroup}><div><h3>Professional pathway</h3><button type="button" onClick={() => editStep(1)}>Edit</button></div><dl><dt>Category</dt><dd>{getOption(categories, answers.category)?.code} · {getOption(categories, answers.category)?.label}</dd><dt>Hierarchy</dt><dd>{selectedHierarchy?.code} · {selectedHierarchy?.label}</dd><dt>Applied position</dt><dd>{selectedPosition ? positionDisplayLabel(selectedPosition, marketCountry?.label) : ""}</dd>{marketCountry && <><dt>Market</dt><dd>{marketCountry.label}</dd></>}<dt>Specialisations</dt><dd>{listLabel(specializationOptions, answers.specialisations)}</dd></dl></section>
           <section className={styles.reviewGroup}><div><h3>Experience, location &amp; engagement</h3><button type="button" onClick={() => editStep(2)}>Edit</button></div><dl><dt>Experience</dt><dd>{selectedExperience?.code} · {selectedExperience?.label}{answers.exactYears ? ` · ${answers.exactYears} exact years` : ""}</dd><dt>Preferred location</dt><dd>{[preferredCountry?.label, answers.preferredRegion, answers.preferredState, answers.preferredCity].filter(Boolean).join(", ")}</dd>{currentCountry && <><dt>Current location</dt><dd>{[currentCountry.label, answers.currentCity].filter(Boolean).join(", ")}</dd></>}<dt>Engagement type</dt><dd>{selectedEngagement?.code} · {selectedEngagement?.label}</dd><dt>Current organisation</dt><dd>{answers.currentOrganisation || "Not provided"}</dd><dt>Current designation</dt><dd>{answers.currentDesignation || "Not provided"}</dd></dl></section>
-          <section className={styles.reviewGroup}><div><h3>CV &amp; profile</h3><button type="button" onClick={() => editStep(3)}>Edit</button></div><dl><dt>CV / Resume</dt><dd>{file?.name}</dd><dt>Profile URL</dt><dd>{answers.profileUrl || "Not provided"}</dd></dl></section>
+          <section className={styles.reviewGroup}><div><h3>CV &amp; profile</h3><button type="button" onClick={() => editStep(3)}>Edit</button></div><dl><dt>Profile photo</dt><dd>{profilePhoto ? <>{profilePhoto.name} <button type="button" className={styles.previewButton} onClick={() => toggleAttachmentPreview("photo")}>{attachmentPreview === "photo" ? "Hide preview" : "Preview photo"}</button></> : "Not provided"}</dd><dt>CV / Resume</dt><dd>{file && <>{file.name} <button type="button" className={styles.previewButton} onClick={() => toggleAttachmentPreview("cv")}>{attachmentPreview === "cv" ? "Hide preview" : "Preview document"}</button></>}</dd><dt>Profile URL</dt><dd>{answers.profileUrl || "Not provided"}</dd></dl>
+            {attachmentPreview === "photo" && profilePhoto && <div className={styles.attachmentPreview}><h4>Profile photo preview</h4><Image src={photoPreviewUrl} alt="Full preview of your selected profile photo" width={640} height={480} unoptimized /></div>}
+            {attachmentPreview === "cv" && file && cvPreviewUrl && <div className={styles.attachmentPreview}><h4>CV / Resume preview</h4>{file.name.toLowerCase().endsWith(".pdf") ? <iframe className={styles.documentPreview} src={cvPreviewUrl} title={`PDF preview: ${file.name}`} /> : <p>This {file.name.toLowerCase().endsWith(".docx") ? "DOCX" : "DOC"} file cannot be displayed in the browser. <a href={cvPreviewUrl} download={file.name}>Download the document</a> to review it.</p>}</div>}
+          </section>
           <p className={styles.declarationText}>{applicantDeclaration}</p>
           <label className={styles.consentCheck}><input type="checkbox" checked={answers.declarationAccepted} onChange={(event) => update("declarationAccepted", event.target.checked)} aria-invalid={Boolean(errors.declarationAccepted)} /> <span>I confirm the applicant declaration above. <b>*</b>{error("declarationAccepted")}</span></label>
           <label className={styles.consentCheck}><input type="checkbox" checked={answers.privacyConsentAccepted} onChange={(event) => update("privacyConsentAccepted", event.target.checked)} aria-invalid={Boolean(errors.privacyConsentAccepted)} /> <span>I have read the <Link href="/legal/privacy-policy" target="_blank" rel="noreferrer">Astronis Global Privacy Policy</Link> and consent to the handling of my application information for review. <b>*</b>{error("privacyConsentAccepted")}</span></label>
