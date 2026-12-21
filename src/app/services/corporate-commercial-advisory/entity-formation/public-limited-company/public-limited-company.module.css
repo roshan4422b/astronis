@@ -216,6 +216,10 @@
   font-size: max(var(--font-size-min), 13px);
 }
 
+.page[data-text-size="plus-two"] .hero a.primary {
+  color: #000;
+}
+
 .page[data-text-size="plus-two"] .requirementGrid p {
   font-size: max(var(--font-size-min), 14px);
   line-height: 1.7;

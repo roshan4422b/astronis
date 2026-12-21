@@ -2,8 +2,9 @@ import styles from "./currency-prototype-options.module.css";
 import { currencyPrototypeLinks } from "./currency-prototype-links";
 
 const currencyOptions = [
-  { label: "Pay in INR", amount: "₹5,000", href: "https://rzp.io/rzp/5Dxl1eTg" },
-  { label: "Pay in USD", amount: "$100", href: "https://rzp.io/rzp/Hq7u57i" }
+  { label: "Pay in INR", amount: "₹5,000", href:"https://rzp.io/rzp/5Dxl1eTg "},
+  { label: "Pay in USD", amount: "$100", href: "https://rzp.io/rzp/Hq7u57i" },
+];
 
 export default function CurrencyPrototypeOptions({
   className = "",
