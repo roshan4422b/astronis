@@ -51,11 +51,26 @@
   color: var(--white);
   font-family: inherit;
   text-align: left;
+  text-decoration: none;
 }
 
 .option:disabled {
   cursor: default;
   opacity: 1;
+}
+
+.option[href] {
+  cursor: pointer;
+}
+
+.option[href]:hover {
+  border-color: #0344bd;
+  background: #0344bd;
+}
+
+.option[href]:focus-visible {
+  outline: 3px solid #1688ff;
+  outline-offset: 3px;
 }
 
 .optionLabel {

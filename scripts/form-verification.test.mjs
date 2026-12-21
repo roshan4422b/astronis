@@ -686,6 +686,21 @@ test("keeps Schedule Meeting payment APIs separate while the Proceed button open
   assert.match(config, /https:\/\/checkout\.razorpay\.com/);
 });
 
+test("keeps prototype currency links configurable and buttons disabled until links are added", async () => {
+  const [options, links] = await Promise.all([
+    readFile(new URL("../src/app/_components/currency-prototype-options.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/app/_components/currency-prototype-links.ts", import.meta.url), "utf8"),
+  ]);
+  assert.match(links, /inr: ""/);
+  assert.match(links, /usd: ""/);
+  assert.match(options, /href: currencyPrototypeLinks\.inr/);
+  assert.match(options, /href: currencyPrototypeLinks\.usd/);
+  assert.match(options, /href=\{option\.href\}/);
+  assert.match(options, /target="_blank"\s+rel="noopener noreferrer"/);
+  assert.match(options, /type="button" disabled/);
+  assert.doesNotMatch(links, /rzp\.io/);
+});
+
 test("protects source-defined CMS testimonials and shared media from deletion", async () => {
   const [adminRoute, mediaHelper] = await Promise.all([
     readFile(new URL("../src/app/api/admin/data/route.ts", import.meta.url), "utf8"),
