@@ -371,10 +371,10 @@ export default async function GlobalPresencePage() {
                 From market assessment and entity selection to regulatory strategy, documentation and operational setup, we help international businesses establish a practical India entry path.
               </p>
               <ul>
-                <li>India entry strategy</li>
-                <li>Entity selection and structuring</li>
-                <li>FDI, FEMA and compliance mapping</li>
-                <li>Licensing, tax and operational planning</li>
+                <li><Icon name="check" /><span>India entry strategy</span></li>
+                <li><Icon name="check" /><span>Entity selection and structuring</span></li>
+                <li><Icon name="check" /><span>FDI, FEMA and compliance mapping</span></li>
+                <li><Icon name="check" /><span>Licensing, tax and operational planning</span></li>
               </ul>
               <Link href="/services/foreign-investment" className={`${styles.inlineLink} card-action-button`}>
                 Explore India Entry Advisory <Icon name="arrow" />
@@ -394,10 +394,10 @@ export default async function GlobalPresencePage() {
                 We assist Indian companies entering new markets with overseas structuring, commercial planning, transaction support and cross-border coordination across connected jurisdictions.
               </p>
               <ul>
-                <li>Overseas expansion planning</li>
-                <li>ODI and international structuring</li>
-                <li>Commercial contracts and coordination</li>
-                <li>Cross-border governance and compliance</li>
+                <li><Icon name="check" /><span>Overseas expansion planning</span></li>
+                <li><Icon name="check" /><span>ODI and international structuring</span></li>
+                <li><Icon name="check" /><span>Commercial contracts and coordination</span></li>
+                <li><Icon name="check" /><span>Cross-border governance and compliance</span></li>
               </ul>
               <Link href="/services/foreign-investment" className={`${styles.inlineLink} card-action-button`}>
                 Explore Cross-Border Advisory <Icon name="arrow" />

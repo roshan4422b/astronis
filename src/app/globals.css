@@ -5874,6 +5874,9 @@ main section[class*="faq"] [class*="faqLayout"] > div:first-child > a:focus-visi
 ) :is(h1, h2, h3, h4, h5, h6, p, li, small, span, time, strong, em, label, dt, dd, blockquote, figcaption, a, .breadcrumb, .eyebrow) {
   color: #fff !important;
 }
+.global-presence-route-scope [class*="sectionLabel"][class*="sectionLabel"][class*="sectionLabel"] {
+  color: #d4af37 !important;
+}
 #main-content .global-presence-route-scope [class*="__journeyStep"] :is(h1, h2, h3, h4, h5, h6, p, li, small, time, strong, em, label, dt, dd, blockquote, figcaption, a) {
   color: #fff !important;
 }

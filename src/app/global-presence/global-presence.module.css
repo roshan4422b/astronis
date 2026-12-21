@@ -54,7 +54,7 @@
 .eyebrow,
 .sectionLabel {
   display: inline-block;
-  color: #d7b87a;
+  color: #d4af37;
   font-size: max(var(--font-size-min), 0.7rem);
   font-weight: 700;
   letter-spacing: 0.15em;
@@ -773,7 +773,22 @@
 
 .featureContent ul {
   margin: 18px 0 22px;
-  padding-left: 18px;
+  padding: 0;
+  list-style: none;
+}
+
+.featureContent li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.featureContent li svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 4px;
+  color: #d7b87a;
 }
 
 .inlineLink {
@@ -945,17 +960,27 @@
 }
 
 .panelBadge {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 2;
   display: inline-flex;
   align-items: center;
-  padding: 7px 10px;
+  min-width: 120px;
+  min-height: 42px;
+  justify-content: center;
+  padding: 9px 16px;
   border: 1px solid rgba(138, 175, 223, 0.46);
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.06);
   color: #d7b87a;
-  font-size: max(var(--font-size-min), 0.66rem);
+  font-size: max(var(--font-size-min), 0.78rem);
   font-weight: 700;
   letter-spacing: 0.1em;
+  text-align: center;
   text-transform: uppercase;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
 }
 
 .panelGrid {
@@ -1185,7 +1210,6 @@
   background: rgba(255, 255, 255, 0.04);
 }
 
-.knowledgeSection .sectionLabel,
 .knowledgeSection .linkButtonLight,
 .knowledgeSection .categoryList a,
 .knowledgeSection .categoryList a span {
@@ -1226,7 +1250,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-items: start;
-  padding: 20px 0 6px;
+  padding: 20px 0 48px;
   text-align: center;
 }
 
@@ -1383,10 +1407,8 @@
 }
 
 .actions .secondaryButton,
-.darkSection .sectionLabel,
 .darkActionRow .primaryButton,
 .enquiryActions .primaryButton,
-.finalCta .sectionLabel,
 .finalActions .primaryButton,
 .finalActions .secondaryButton {
   color: #fff !important;
