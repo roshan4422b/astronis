@@ -4966,6 +4966,56 @@ textarea::placeholder {
   font-size: 14px !important;
 }
 @media (hover: hover) and (pointer: fine) {
+  #main-content .about-india-presence-scope [class*="strengths"] article:hover :is(h2, p),
+  #main-content .about-india-presence-scope [class*="commitmentGrid"] li:hover :is(h3, p) {
+    color: #fff !important;
+  }
+  #main-content .about-strategic-initiatives-scope [class*="pillars"] article:hover :is(h2, p) {
+    color: #fff !important;
+  }
+  #main-content .about-core-values-scope [class*="valueCard"]:hover :is(h3, p) {
+    color: #fff !important;
+  }
+  #main-content .about-difference-scope [class*="pillarGrid"] article:hover :is(h3, p),
+  #main-content .about-difference-scope [class*="reasonGrid"] article:hover :is(h3, p),
+  #main-content .about-why-choose-scope [class*="reasonGrid"] article:hover :is(h3, p),
+  #main-content .about-why-choose-scope [class*="exploreGrid"] > a:hover :is(h3, p) {
+    color: #fff !important;
+  }
+  #main-content .about-difference-scope [class*="traditional"] li:hover :is(strong, small) {
+    color: #fff !important;
+  }
+  #main-content .about-integrated-model-scope [class*="processGrid"] li:hover :is(h3, p) {
+    color: #fff !important;
+  }
+  #main-content .about-integrated-model-scope [class*="lifecycle"] li:hover,
+  #main-content .about-integrated-model-scope [class*="lifecycle"] li:hover :is(h3, p, span) {
+    color: #fff !important;
+  }
+  #main-content .about-leadership-scope [class*="disciplineGrid"] li:hover :is(h3, p),
+  #main-content .about-leadership-scope [class*="cultureValues"] li:hover :is(h3, p) {
+    color: #fff !important;
+  }
+  #main-content .about-our-story-scope [class*="_purposeGrid"] article:hover :is(h2, p) {
+    color: #fff !important;
+  }
+  #main-content .about-our-story-scope [class*="_values"] li:hover,
+  #main-content .about-our-story-scope [class*="_values"] li:hover span {
+    color: #fff !important;
+  }
+  #main-content .about-astronis-global-scope [class*="_advisory"] a:hover :is(h3, p),
+  #main-content .about-astronis-global-scope [class*="_valueList"] li:hover {
+    color: #fff !important;
+  }
+  #main-content .about-home-scope [class*="_clients"] li:hover,
+  #main-content .about-home-scope [class*="_methodology"] li:hover,
+  #main-content .about-home-scope [class*="_methodology"] li:hover :is(h3, p) {
+    color: #fff !important;
+  }
+  #main-content .about-vision-mission-scope [class*="principleGrid"] li:hover :is(h3, p),
+  #main-content .about-vision-mission-scope [class*="aims"] li:hover :is(h3, p) {
+    color: #fff !important;
+  }
   #main-content .about-international-network-scope [class*="_strengths"] article:hover :is(h2, p),
   #main-content .about-international-network-scope [class*="_advantageGrid"] article:hover :is(h3, p),
   #main-content .about-international-network-scope [class*="_explore"] > a:hover :is(span, h2, p, svg),
@@ -4988,13 +5038,16 @@ textarea::placeholder {
 #main-content .about-astronis-global-scope :is([class*="purpose"], [class*="difference"], [class*="cta"]) :is(h1, h2, h3, h4, h5, h6, p, li, dt, dd, blockquote, figcaption) {
   color: #fff !important;
 }
-#main-content .about-core-values-scope :is([class*="professional"], [class*="valueCard"]:first-child) :is(h1, h2, h3, h4, h5, h6, p, li, dt, dd, blockquote, figcaption) {
+#main-content .about-core-values-scope [class*="professional"] :is(h1, h2, h3, h4, h5, h6, p, li, dt, dd, blockquote, figcaption) {
   color: #fff !important;
 }
 #main-content .about-our-story-scope :is([class*="journey"], [class*="darkCollection"], [class*="impact"], [class*="compass"], [class*="office"]) :is(h1, h2, h3, h4, h5, h6, p, li, dt, dd, blockquote, figcaption) {
   color: #fff !important;
 }
-#main-content .about-vision-mission-scope :is([class*="strategyCopy"], [class*="strategyImage"], [class*="quote"], [class*="statementGrid"] article:nth-child(2)) :is(h1, h2, h3, h4, h5, h6, p, li, dt, dd, blockquote, figcaption),
+#main-content .about-our-story-scope [class*="beyondCard"] :is(h2, h3, p) {
+  color: #fff !important;
+}
+#main-content .about-vision-mission-scope :is([class*="strategyCopy"], [class*="strategyImage"], [class*="statementGrid"] article:nth-child(2)) :is(h1, h2, h3, h4, h5, h6, p, li, dt, dd, blockquote, figcaption),
 #main-content .about-difference-scope [class*="commitment"] :is(h1, h2, h3, h4, h5, h6, p, li, dt, dd, blockquote, figcaption),
 #main-content .about-why-choose-scope [class*="commitment"] :is(h1, h2, h3, h4, h5, h6, p, li, dt, dd, blockquote, figcaption),
 #main-content .about-methodology-scope [class*="differenceImage"] :is(h1, h2, h3, h4, h5, h6, p, li, dt, dd, blockquote, figcaption) {
@@ -5008,11 +5061,8 @@ textarea::placeholder {
 #main-content .about-difference-scope [class*="commitment"] :is(h1, h2, h3, h4, h5, h6, p, li, dt, dd, blockquote, figcaption) {
   color: #fff !important;
 }
-#main-content .about-astronis-global-scope [class*="advisory"] a:nth-child(2) p {
-  color: #d6e7f8 !important;
-}
-#main-content .about-difference-scope [class*="astronisModel"] p {
-  color: #0067bd !important;
+#main-content .about-difference-scope [class*="astronisModel"] :is(h2, p) {
+  color: #fff !important;
 }
 #main-content .about-india-presence-scope [class*="expansionQuote"] {
   color: #174472 !important;

@@ -135,9 +135,6 @@ export default function ClientsPage() {
               </div>
             ))}
           </div>
-          <p className={styles.logoDisclaimer}>
-            Logos and names are displayed for identification of selected client relationships and experience where appropriate. They do not imply endorsement, ongoing engagement or exclusivity.
-          </p>
         </div>
       </section>
 
