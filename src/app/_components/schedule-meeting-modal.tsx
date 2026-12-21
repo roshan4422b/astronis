@@ -13,7 +13,9 @@ import { fetchWithCaptchaRetry, getFormVerification } from "@/lib/form-verificat
 import CountryCodeSelector from "./country-code-selector";
 
 type Details = { name: string; phone: string; code: string; email: string; organisation: string; category: string; service: string; team: string; turnover: string; additionalRequirements: string };
-type PaymentConfig = { amount: number; currency: string; paymentPageUrl: string | null; configured: boolean; captchaTestMode: boolean };
+type PaymentCurrency = "INR" | "USD";
+type PaymentOption = { amount: number; currency: PaymentCurrency; configured: boolean };
+type PaymentConfig = { amount: number; currency: string; paymentPageUrl: string | null; configured: boolean; captchaTestMode: boolean; paymentOptions: Record<PaymentCurrency, PaymentOption> };
 
 const blank: Details = { name: "", phone: "", code: "+91", email: "", organisation: "", category: "", service: "", team: "", turnover: "", additionalRequirements: "" };
 const teams = ["Just me", "2–10", "11–50", "51–200", "201–500", "500+"];
@@ -58,6 +60,7 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
   const [mode, setMode] = useState("");
+  const [currency, setCurrency] = useState<PaymentCurrency>("INR");
   const [zone, setZone] = useState("Asia/Kolkata");
   const [consent, setConsent] = useState(false);
   const [enquiryAgreementAccepted, setEnquiryAgreementAccepted] = useState(false);
@@ -112,7 +115,12 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
         const config = result as PaymentConfig;
         if (!Number.isSafeInteger(config.amount) || config.amount <= 0 || !/^[A-Z]{3}$/.test(config.currency) ||
             (config.paymentPageUrl !== null && typeof config.paymentPageUrl !== "string") ||
-            typeof config.captchaTestMode !== "boolean") {
+            typeof config.captchaTestMode !== "boolean" ||
+            !config.paymentOptions || (["INR", "USD"] as const).every((optionCurrency) => {
+              const option = config.paymentOptions[optionCurrency];
+              return Number.isSafeInteger(option?.amount) && option.amount > 0 &&
+                option.currency === optionCurrency && typeof option.configured === "boolean";
+            })) {
           throw new Error("The consultation fee is temporarily unavailable.");
         }
         if (active) {
@@ -137,7 +145,6 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
     if (paymentInFlight.current) return;
     if (!enquiryAgreementAccepted) { setEnquiryAgreementError(enquiryAgreementMessage); return; }
     if (!consent) { setMessage("Please confirm that the information provided is accurate and agree to be contacted regarding this consultation."); return; }
-    const paymentPageUrl = "https://rzp.io/rzp/5Dxl1eTg";
     paymentInFlight.current = true;
     setEnquiryAgreementError("");
     setBusy(true); setMessage(""); setPaymentFailure("");
@@ -158,6 +165,7 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
           time,
           timezone: zone,
           mode,
+          currency,
           consent,
           enquiryAgreementAccepted: "yes",
           enquiryAgreementId: "enquiry-communication-consultation-consent",
@@ -172,9 +180,11 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
         duplicate?: boolean;
         message?: string;
         meetingReference?: string;
+        paymentPageUrl?: string;
       };
       if (!response.ok || result.success !== true) throw new Error(result.message || "We couldn't save your meeting request. Please retry.");
-      if (!result.meetingReference) {
+      const paymentPageUrl = result.paymentPageUrl;
+      if (!result.meetingReference || !paymentPageUrl) {
         setMessage(result.message || "Your meeting request has been received.");
         return;
       }
@@ -206,6 +216,7 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
       setDate("");
       setTime("");
       setMode("");
+      setCurrency("INR");
       setZone("Asia/Kolkata");
       setConsent(false);
       setEnquiryAgreementAccepted(false);
@@ -216,8 +227,9 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
       idempotencyKey.current = crypto.randomUUID();
     }, 250);
   };
-  const formattedFee = paymentConfig
-    ? formatCurrencyAmount(paymentConfig.amount, paymentConfig.currency)
+  const selectedPaymentOption = paymentConfig?.paymentOptions[currency];
+  const formattedFee = selectedPaymentOption
+    ? formatCurrencyAmount(selectedPaymentOption.amount, selectedPaymentOption.currency)
     : "";
   return createPortal(<div className={styles.backdrop} onMouseDown={(event) => { if (event.target === event.currentTarget) close(); }}>
     <section className={styles.dialog} role="dialog" aria-modal="true" aria-labelledby="meeting-title" tabIndex={-1} ref={dialog}>
@@ -259,7 +271,13 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
           <div className={styles.timePanel}><label>Preferred time ({zone}) <b>*</b><select value={time} onChange={(e) => setTime(e.target.value)}><option value="">Choose a time</option>{meetingTimes.map((t) => <option key={t}>{t}</option>)}</select></label><label>Timezone <b>*</b><select value={zone} onChange={(e) => setZone(e.target.value)}>{zones.map((z) => <option key={z}>{z}</option>)}</select></label><p className={styles.note}>Times are shown in the selected timezone. Available preferences run from 9:30 AM to 7:30 PM.</p><fieldset><legend>Preferred meeting mode <b>*</b></legend><div className={styles.modes}>{modes.map((item, i) => <button type="button" key={item} aria-pressed={mode === item} className={mode === item ? styles.modeSelected : ""} onClick={() => setMode(item)}><span>{["◉", "☎", "⌂"][i]}</span>{item}</button>)}</div>{mode === "In-Person Meeting" && <p className={styles.note}>Location details will be shared by our team when your meeting is confirmed.</p>}{mode === "Video Meeting" && <p className={styles.note}>A video link will be shared after your meeting is confirmed.</p>}</fieldset></div>
         </div>}
         {step === 3 && <div className={styles.review}>        <div><h3>Contact details <button type="button" onClick={() => editStep(1)}>Edit</button></h3><dl>{[["Name", details.name], ["Mobile", `${details.code} ${details.phone}`], ["Email", details.email], ["Organisation", details.organisation], ["Required Categories", details.category], ["Service", details.service], ["Team size", details.team], ["Annual turnover", details.turnover]].map(([a,b]) => <div key={a}><dt>{a}</dt><dd>{b}</dd></div>)}</dl></div><div><h3>Meeting preference <button type="button" onClick={() => editStep(2)}>Edit</button></h3><dl><div><dt>Date</dt><dd>{new Date(`${date}T12:00:00`).toLocaleDateString("en-IN", { dateStyle: "full" })}</dd></div><div><dt>Time</dt><dd>{time} · {zone}</dd></div><div><dt>Mode</dt><dd>{mode}</dd></div></dl></div><p className={styles.note}>Your preferred time will be confirmed by our team after payment.</p>
+          <fieldset className={styles.currencySelector}>
+            <legend>Payment currency</legend>
+            <label className={currency === "INR" ? styles.currencySelected : ""}><input type="radio" name="payment-currency" value="INR" checked={currency === "INR"} onChange={() => setCurrency("INR")} />India (₹ INR)</label>
+            <label className={currency === "USD" ? styles.currencySelected : ""}><input type="radio" name="payment-currency" value="USD" checked={currency === "USD"} onChange={() => setCurrency("USD")} />International ($ USD)</label>
+          </fieldset>
           <div className={styles.fee}><span>Consultation fee <small>Inclusive of applicable taxes</small></span><strong>{paymentConfig ? formattedFee : "Loading fee…"}</strong></div>
+          {paymentConfig && !selectedPaymentOption?.configured && <p className={styles.error} role="alert">This payment option is temporarily unavailable. Please select another currency or try again later.</p>}
           {paymentFailure && <p className={styles.error} role="alert">{paymentFailure}</p>}
           <EmailOtpVerification
             emailAddress={details.email}
@@ -276,7 +294,7 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
         <div className={styles.actions}>{step === 1 ? <><button className={styles.textButton} onClick={close}>Cancel</button><button className={styles.primary} disabled={!validDetails} onClick={() => { setStep(2); setMessage(""); }}>Continue to Date & Time <span>→</span></button></> : step === 2 ? <><button className={styles.textButton} onClick={() => editStep(1)}>← Back to Your Details</button><button className={styles.primary} disabled={!date || !time || !mode} onClick={() => { setStep(3); setMessage(""); }}>Continue to Review <span>→</span></button></> : <><button className={styles.textButton} onClick={() => editStep(2)}>← Back to Meeting</button><button
   type="button"
   className={styles.primary}
-  disabled={busy}
+  disabled={busy || !selectedPaymentOption?.configured}
   onClick={() => {
     void startPayment();
   }}

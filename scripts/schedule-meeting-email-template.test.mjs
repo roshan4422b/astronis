@@ -136,15 +136,18 @@ test("renders complete, responsive branded booking templates with escaped form v
   assert.match(companyHtml, /&lt;Test Customer&gt;/);
 });
 
-test("Proceed to Payment saves the meeting before opening the unchanged Razorpay link", async () => {
-  const modal = await readFile(
-    new URL("../src/app/_components/schedule-meeting-modal.tsx", import.meta.url),
-    "utf8",
-  );
-  assert.match(modal, /fetch\("\/api\/schedule-meeting"/);
+test("Proceed to Payment saves the selected currency before opening its server-provided Razorpay link", async () => {
+  const [modal, scheduleRoute] = await Promise.all([
+    readFile(new URL("../src/app/_components/schedule-meeting-modal.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/app/api/schedule-meeting/route.ts", import.meta.url), "utf8"),
+  ]);
+  assert.match(modal, /fetchWithCaptchaRetry\(dialog\.current!, "\/api\/schedule-meeting"/);
   assert.match(modal, /result\.success !== true/);
+  assert.match(modal, /currency,/);
   assert.match(modal, /window\.location\.assign\(paymentPageUrl\)/);
-  assert.match(modal, /https:\/\/rzp\.io\/rzp\/5Dxl1eTg/);
+  assert.doesNotMatch(modal, /https:\/\/rzp\.io/);
+  assert.match(scheduleRoute, /getPublicRazorpayConfig\(currency\)/);
+  assert.match(scheduleRoute, /paymentPageUrl: paymentConfig\.paymentPageUrl/);
 });
 
 test("sends both notifications once for a verified booking and excludes payment identifiers", async () => {

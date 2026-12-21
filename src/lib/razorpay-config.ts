@@ -6,6 +6,22 @@ type RazorpayConfigReadinessInput = {
   webhookSecret: string;
 };
 
+export type PaymentCurrency = "INR" | "USD";
+
+export function isPaymentCurrency(value: unknown): value is PaymentCurrency {
+  return value === "INR" || value === "USD";
+}
+
+export function parsePaymentCurrency(value: unknown): PaymentCurrency | null {
+  if (typeof value !== "string") return null;
+  const currency = value.trim().toUpperCase();
+  return isPaymentCurrency(currency) ? currency : null;
+}
+
+export function consultationFeeSubunits(currency: PaymentCurrency) {
+  return currency === "INR" ? 50_000 : 10_000;
+}
+
 export function getRazorpayPaymentPageUrl(
   value: string | undefined,
   environment: { nodeEnv?: string; vercelEnv?: string },
