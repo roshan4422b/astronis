@@ -8,7 +8,7 @@ import EmailOtpVerification from "@/app/_components/email-otp-verification";
 import { fetchWithCaptchaRetry, getFormVerification } from "@/lib/form-verification.client";
 import Link from "next/link";
 import { useMemo, useState, type FormEvent } from "react";
-import { professionals } from "../leadership";
+import { professionals as fallbackProfessionals, type ProfessionalRecord } from "../leadership";
 import styles from "./experts-by-jurisdiction.module.css";
 import { notifyFormSubmission } from "@/app/_components/form-submission-notice";
 
@@ -65,7 +65,8 @@ const industryOptions = ["Banking & Financial Services", "Technology & IT", "Hea
 const locationOptions = ["New Delhi", "Mumbai", "Bengaluru", "Singapore", "Dubai", "London", "New York"];
 const normalise = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
-export default function ExpertsByJurisdiction() {
+export default function ExpertsByJurisdiction({ initialProfessionals }: { initialProfessionals?: ProfessionalRecord[] }) {
+  const professionals = initialProfessionals?.length ? initialProfessionals : fallbackProfessionals;
   const [query, setQuery] = useState("");
   const [filters, setFilters] = useState({ jurisdiction: "", expertise: "", service: "", industry: "", location: "" });
   const [applied, setApplied] = useState({ query: "", jurisdiction: "", expertise: "", service: "", industry: "", location: "" });
