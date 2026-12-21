@@ -1116,7 +1116,7 @@
   color: #000;
 }
 
-:global([data-text-size="plus-two"]) :global(section[class*="hero"]) :global(a[class*="primary"]),
+.pageContent :global([data-text-size="plus-two"]) :global(section[class*="hero"]) :global(a[class*="primary"]),
 .pageContent :global(section[class*="final"]) a {
   color: #000;
 }
