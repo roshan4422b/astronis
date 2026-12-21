@@ -141,8 +141,7 @@ const directSubmissions = [
         email: "test@example.com",
         phone: "+919876543210",
         organisation: "Example Ltd",
-        category: "Corporate & Commercial",
-        service: "Private Limited Company Incorporation",
+        service: "Corporate & Commercial",
         team: "Just me",
         turnover: "Pre-revenue",
         date: nextWeekday(),
@@ -152,7 +151,6 @@ const directSubmissions = [
         consent: true,
         enquiryAgreementAccepted: "yes",
         enquiryAgreementId: "enquiry-communication-consultation-consent",
-        idempotencyKey: "1c5db4d4-84b0-4c59-b9ab-fdf7b74207d1",
       }),
     },
   ],
@@ -189,25 +187,25 @@ const directSubmissions = [
   ],
 ];
 
-const unverifiedSubmissions = [];
-
 for (const [label, path, options] of directSubmissions) {
   const response = await fetch(new URL(path, baseUrl), options);
   const result = await response.json();
-  const rejectionCode = typeof result.code === "string" ? result.code.toLowerCase() : "";
-  const rejectionMessage = typeof result.message === "string" ? result.message.toLowerCase() : "";
-  if (response.status === 503 && /not configured|configuration/.test(rejectionMessage)) {
-    unverifiedSubmissions.push(`${label} submission API (service configuration unavailable locally)`);
+  const rejectionMessage = result.message?.toLowerCase() || "";
+  if (label === "schedule meeting") {
+    if (response.status !== 410 || !rejectionMessage.includes("require verified online payment")) {
+      throw new Error(`Legacy schedule-meeting endpoint did not require payment (HTTP ${response.status}).`);
+    }
     continue;
   }
   const rejectedForVerification =
-    rejectionCode.startsWith("captcha_")
-    || rejectionMessage.includes("captcha")
+    rejectionMessage.includes("captcha")
     || rejectionMessage.includes("verify this email address")
     || rejectionMessage.includes("verify your email address");
-  const rateLimited = response.status === 429 || rejectionCode === "rate_limited";
-  if (response.ok || (!rejectedForVerification && !rateLimited)) {
-    throw new Error(`Direct ${label} submission was not rejected by verification or rate limiting (HTTP ${response.status}).`);
+  if (response.ok || !rejectedForVerification) {
+    throw new Error(`Direct ${label} submission did not reach the CAPTCHA or email verification rejection (HTTP ${response.status}).`);
+  }
+  if (label === "enquiry" && rejectionMessage.includes("captcha")) {
+    throw new Error("Direct enquiry submission should not require CAPTCHA verification.");
   }
 }
 
@@ -223,6 +221,5 @@ if (!honeypotResponse.ok || honeypotResult.success !== true) {
 
 console.log(`Passed: ${formPages.length} public form pages render verification controls.`);
 console.log("Passed: professional application page renders.");
-console.log(`Passed: ${directSubmissions.length - unverifiedSubmissions.length} direct submission API requests are rejected by verification or rate limiting.`);
+console.log(`Passed: ${directSubmissions.length} direct submission API requests are rejected without required verification or payment, and enquiry rejects are not CAPTCHA-related.`);
 console.log("Passed: filled enquiry honeypot receives a success response without being processed.");
-for (const submission of unverifiedSubmissions) console.log(`Unverified: ${submission}.`);
