@@ -4,7 +4,7 @@ import Image from "@/app/_components/asset-image";
 import Icon from "@/app/_components/icon";
 import Link from "next/link";
 import { useMemo, useState, type FormEvent } from "react";
-import { professionals } from "../leadership";
+import { professionals as fallbackProfessionals, type ProfessionalRecord } from "../leadership";
 import styles from "./insights-by-professional.module.css";
 
 const topics = ["Company Law", "FEMA & FDI", "Banking & NBFC", "GST", "Arbitration", "NCLT", "MSME", "Employment", "IPR", "RERA", "ESG", "Regulatory Updates"];
@@ -16,7 +16,7 @@ const professionalsList = [
   { name: "S.N. Pandey", role: "Advocate", expertise: "Banking & Financial Disputes, DRT/DRAT", count: 14 },
   { name: "B.G. Pandey", role: "Advocate", expertise: "Regulatory, Compliance, Public Law", count: 12 },
   { name: "Sangeeta Subbaraya", role: "Advocate", expertise: "Employment, HR, ESG & Governance", count: 11 },
-].map(person => ({ ...person, image: professionals.find(profile => profile.slug === person.slug)?.image }));
+].map(person => ({ ...person, image: fallbackProfessionals.find(profile => profile.slug === person.slug)?.image }));
 const professionalInsightCounts: Record<string, number> = {
   "krishna-kumar-mishra": 32,
   "priti-mishra": 18,
@@ -93,7 +93,8 @@ const parseDate = (value: string) => new Date(value.replace(/(\d{1,2}) (\w{3}) (
 const insightValue = (item: (typeof professionalInsights)[number], key: string) =>
   key === "professional" ? item.author : item[key as keyof (typeof professionalInsights)[number]] ?? "";
 
-export default function InsightsByProfessional() {
+export default function InsightsByProfessional({ initialProfessionals }: { initialProfessionals?: ProfessionalRecord[] }) {
+  const professionals = initialProfessionals?.length ? initialProfessionals : fallbackProfessionals;
   const [query, setQuery] = useState("");
   const [topFilters, setTopFilters] = useState({ professional: "", practice: "", industry: "", type: "", jurisdiction: "" });
   const [appliedFilters, setAppliedFilters] = useState<RefineState>(emptyRefinements);
@@ -167,7 +168,22 @@ export default function InsightsByProfessional() {
           <div className={styles.mainInsights}>
             <h2>Latest Insights by Our Professionals</h2>
             <div className={styles.categoryTabs} role="tablist" aria-label="Insight categories">{categories.map(category => <button type="button" role="tab" aria-selected={activeCategory === category} className={activeCategory === category ? styles.activeTab : ""} key={category} onClick={() => setActiveCategory(category)}>{category}</button>)}</div>
-            {filteredInsights.length ? <div className={styles.insightGrid}>{filteredInsights.map(item => { const person = professionalsList.find(profile => profile.name === item.author); return <article className={styles.insightCard} key={item.title}><Link className={styles.insightImage} href={item.href}><Image src={item.image} alt={item.title} fill sizes="(max-width: 720px) 100vw, 30vw" /></Link><div className={styles.insightBody}><span className={styles.contentLabel}>{item.category}</span><h3><Link href={item.href}>{item.title}</Link></h3><p>{item.description}</p><div className={styles.insightByline}>{person?.image ? <Image src={person.image} alt="" width={32} height={32} /> : <span aria-hidden="true">{item.author.split(" ").map(part => part[0]).join("").replace(/\./g, "").slice(0, 2)}</span>}<strong>{item.author}</strong><time>{item.date}</time></div><Link className={`${styles.readLink} card-action-button`} href={item.href}>Read Insight <Icon name="arrow" /></Link></div></article>; })}</div> : <p className={styles.emptyState} role="status">No matching insights found.</p>}
+            {filteredInsights.length ? <div className={styles.insightGrid}>{filteredInsights.map(item => {
+              const person = professionals.find(profile => profile.name === item.author);
+              return <article className={styles.insightCard} key={item.title}>
+                <Link className={styles.insightImage} href={item.href}><Image src={item.image} alt={item.title} fill sizes="(max-width: 720px) 100vw, 30vw" /></Link>
+                <div className={styles.insightBody}>
+                  <span className={styles.contentLabel}>{item.category}</span>
+                  <h3><Link href={item.href}>{item.title}</Link></h3>
+                  <p>{item.description}</p>
+                  <div className={styles.insightByline}>
+                    {person?.image ? <Image src={person.image} alt="" width={32} height={32} /> : <span aria-hidden="true">{item.author.split(" ").map(part => part[0]).join("").replace(/\./g, "").slice(0, 2)}</span>}
+                    <strong>{item.author}</strong><time>{item.date}</time>
+                  </div>
+                  <Link className={`${styles.readLink} card-action-button`} href={item.href}>Read Insight <Icon name="arrow" /></Link>
+                </div>
+              </article>;
+            })}</div> : <p className={styles.emptyState} role="status">No matching insights found.</p>}
           </div>
           <aside className={styles.sidebar}>
             <form className={styles.refinePanel} onSubmit={submitRefinements}><h3>Refine Your Search</h3>{(["professional", "practice", "industry", "jurisdiction", "type"] as const).map((key, index) => <label key={key}><span className={styles.srOnly}>{["Professional", "Practice Area / Expertise", "Industry", "Jurisdiction", "Content Type"][index]}</span><select value={refinements[key]} onChange={event => setRefinements({ ...refinements, [key]: event.target.value })}><option value="">{["Professional", "Practice Area / Expertise", "Industry", "Jurisdiction", "Content Type"][index]}</option>{refineOptions[key].map(option => <option key={option}>{option}</option>)}</select></label>)}<div className={styles.dateFields}><label><span className={styles.srOnly}>From Date</span><input type="date" aria-label="From Date" value={refinements.from} onChange={event => setRefinements({ ...refinements, from: event.target.value })} /></label><label><span className={styles.srOnly}>To Date</span><input type="date" aria-label="To Date" value={refinements.to} onChange={event => setRefinements({ ...refinements, to: event.target.value })} /></label></div><button className={styles.applyButton} type="submit">Apply Filters <Icon name="arrow" /></button></form>

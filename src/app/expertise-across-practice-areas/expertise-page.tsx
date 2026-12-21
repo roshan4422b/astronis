@@ -6,7 +6,7 @@ import EnquiryAgreementCheckbox, { enquiryAgreementMessage } from "@/app/_compon
 import EmailOtpVerification from "@/app/_components/email-otp-verification";
 import { getEmailVerification } from "@/lib/form-verification.client";
 import Link from "next/link";
-import { professionals } from "@/app/professionals/leadership";
+import { professionals as fallbackProfessionals, type ProfessionalRecord } from "@/app/professionals/leadership";
 import Icon from "@/app/_components/icon";
 import { useState, type FormEvent } from "react";
 import styles from "./expertise-page.module.css";
@@ -66,7 +66,8 @@ function SectionHeading({ eyebrow, title, text }: { eyebrow?: string; title: str
   return <div className={styles.sectionHeading}><div>{eyebrow && <span className={styles.eyebrow}>{eyebrow}</span>}<h2>{title}</h2></div>{text && <p>{text}</p>}</div>;
 }
 
-export default function ExpertisePage() {
+export default function ExpertisePage({ initialProfessionals }: { initialProfessionals?: ProfessionalRecord[] }) {
+  const professionals = initialProfessionals?.length ? initialProfessionals : fallbackProfessionals;
   const [search, setSearch] = useState("");
   const [expertise, setExpertise] = useState("");
   const [service, setService] = useState("");

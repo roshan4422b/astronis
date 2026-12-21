@@ -8,7 +8,7 @@ import { getEmailVerification } from "@/lib/form-verification.client";
 import Icon from "@/app/_components/icon";
 import Link from "next/link";
 import { useMemo, useState, type FormEvent } from "react";
-import { professionals } from "../leadership";
+import { professionals as fallbackProfessionals, type ProfessionalRecord } from "../leadership";
 import styles from "./experts-by-service.module.css";
 import { notifyFormSubmission } from "@/app/_components/form-submission-notice";
 
@@ -90,7 +90,8 @@ function ServiceCardTitle({ title }: { title: string }) {
   return <span>{title.split("\n").map((line, index) => <span key={line}>{line}{index === 0 && <br />}</span>)}</span>;
 }
 
-export default function ExpertsByService() {
+export default function ExpertsByService({ initialProfessionals }: { initialProfessionals?: ProfessionalRecord[] }) {
+  const professionals = initialProfessionals?.length ? initialProfessionals : fallbackProfessionals;
   const [query, setQuery] = useState("");
   const [filters, setFilters] = useState({ service: "", expertise: "", industry: "", jurisdiction: "", location: "" });
   const [applied, setApplied] = useState({ query: "", service: "", expertise: "", industry: "", jurisdiction: "", location: "" });

@@ -6,6 +6,7 @@ import Icon from "@/app/_components/icon";
 import IndiaQuickNav from "./india-quick-nav";
 import styles from "./page.module.css";
 import { getPublishedContent, getUnpublishedSourceContentSlugs } from "@/lib/supabase/server";
+import { getPublicProfessionals } from "@/lib/cms/professionals";
 
 export const metadata: Metadata = {
   title: "India Legal, Regulatory & Business Advisory",
@@ -162,6 +163,7 @@ const faqs = [
 ] as const;
 
 export default async function IndiaPage() {
+  const liveProfessionals = await getPublicProfessionals();
   const [publishedJurisdictions, suppressedSlugs] = await Promise.all([
     getPublishedContent("global-presence"),
     getUnpublishedSourceContentSlugs("global-presence"),
@@ -394,7 +396,7 @@ export default async function IndiaPage() {
             </Link>
           </div>
           <div className={styles.professionalGrid}>
-            {professionals.map((person) => (
+            {liveProfessionals.slice(0, 3).map((person) => (
               <article className={styles.professionalCard} key={person.name}>
                 <div className={styles.professionalPhoto}>
                   {person.image ? (
@@ -406,8 +408,8 @@ export default async function IndiaPage() {
                 <div className={styles.professionalInfo}>
                   <strong>{person.name}</strong>
                   <span>{person.role}</span>
-                  <small>{person.focus}</small>
-                  <Link className="profile-card-action" href={person.href}>View Profile <Icon name="arrow" /></Link>
+                  <small>{person.expertise}</small>
+                  <Link className="profile-card-action" href={`/professionals/${person.slug}`}>View Profile <Icon name="arrow" /></Link>
                 </div>
               </article>
             ))}

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import InsightsByProfessional from "./page-content";
+import { getPublicProfessionals } from "@/lib/cms/professionals";
 
 export const metadata: Metadata = {
   title: { absolute: "Insights by Professional | ASTRONIS Global" },
@@ -7,6 +8,6 @@ export const metadata: Metadata = {
     "Explore legal, regulatory, corporate and business insights from ASTRONIS professionals.",
 };
 
-export default function InsightsByProfessionalPage() {
-  return <InsightsByProfessional />;
+export default async function InsightsByProfessionalPage() {
+  return <InsightsByProfessional initialProfessionals={await getPublicProfessionals()} />;
 }

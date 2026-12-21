@@ -1,12 +1,13 @@
 import Link from "next/link";
 import Image from "../../_components/asset-image";
 import Icon from "../../_components/icon";
-import { professionals } from "../../professionals/leadership";
+import { getPublicProfessionals } from "@/lib/cms/professionals";
 import type { ServicePractice } from "@/data/service-detail-types";
 import { ServiceButton } from "./service-hero";
 import styles from "./service-template.module.css";
 
-export default function ServiceExperts({ practice }: { practice: ServicePractice }) {
+export default async function ServiceExperts({ practice }: { practice: ServicePractice }) {
+  const professionals = await getPublicProfessionals();
   const experts = (practice.expertSlugs || []).flatMap(slug => {
     const person = professionals.find(item => item.slug === slug);
     return person ? [person] : [];

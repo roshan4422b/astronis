@@ -1,24 +1,11 @@
 import Image from "@/app/_components/asset-image";
 import { Heading, TextLink } from "../_components/ui";
-import Leadership, { getProfessionalLocation, professionals as sourceProfessionals } from "../professionals/leadership";
+import Leadership from "../professionals/leadership";
 import styles from "./professionals.module.css";
-import { getPublishedContent, getUnpublishedSourceContentSlugs } from "@/lib/supabase/server";
+import { getPublicProfessionals } from "@/lib/cms/professionals";
 
 export default async function Professionals() {
-  const [cmsProfessionals, suppressedSlugs] = await Promise.all([
-    getPublishedContent("professionals"),
-    getUnpublishedSourceContentSlugs("professionals"),
-  ]);
-  const sourceLocations = new Map(sourceProfessionals.map((person) => [person.slug, person.location]));
-  const people = cmsProfessionals.map((item) => ({
-    slug: item.slug,
-    name: String(item.data.title || ""),
-    role: String(item.data.designation || ""),
-    location: getProfessionalLocation(item.data.state, item.data.country, sourceLocations.get(item.slug)),
-    expertise: String(item.data.expertise || ""),
-    description: String(item.data.description || item.data.content || ""),
-    image: typeof item.data.featuredImage === "string" ? item.data.featuredImage : "",
-  })).filter((item) => item.name);
+  const people = await getPublicProfessionals();
   return (
     <section className="section professionals-section">
       <div className="professional-banner">
@@ -39,7 +26,7 @@ export default async function Professionals() {
       </div>
       <div className="container">
         <div className={styles.professionalDirectory}>
-          <Leadership limit={3} cmsProfessionals={people} suppressedSlugs={[...suppressedSlugs]} />
+          <Leadership limit={3} people={people} />
         </div>
         <div className="center">
           <TextLink href="/professionals">View All Professionals</TextLink>
