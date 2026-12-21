@@ -1,8 +1,9 @@
 .page .hero::after{background:linear-gradient(90deg,#061d3ff0 0%,#08294dc3 40%,#0b355456 72%,#071f3bc0 100%)}
 .page .hero>img{object-position:center 48%}
 .page .hero h1{max-width:760px}
-.page .capabilities article{background:linear-gradient(145deg,#f8fbff,#edf4fc)}
-.page .capabilities article:hover{background:#e8f2ff}
+.page .capabilities article{background:linear-gradient(145deg,#f8fbff,#edf4fc);transition:background .25s,color .25s,transform .25s,box-shadow .25s}
+.page .capabilities article:hover{background:#0b5dbb;border-color:#0b5dbb;color:#fff;transform:translateY(-4px);box-shadow:0 12px 24px #0b5dbb38}
+.page .capabilities article:hover :is(h3,p,svg){color:#fff!important}
 .page .regulatory{background:linear-gradient(100deg,#071f42,#155785)}
 .challengeGrid{grid-template-columns:repeat(4,minmax(0,1fr))}
 .stories{padding-top:58px}.stories .sectionHeading>a{display:inline-flex;align-items:center;gap:10px;color:#104579;font-size: max(var(--font-size-min), 13px);font-weight:700}.stories .sectionHeading>a:hover{color:#af741b}.stories .sectionHeading>a svg{width:17px}
