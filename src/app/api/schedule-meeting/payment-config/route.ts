@@ -14,14 +14,8 @@ export async function GET() {
     if (!config.configured) {
       console.warn("[schedule-meeting] Razorpay readiness checks failed", getRazorpayConfigReadinessDiagnostics());
     }
-    const inr = getPublicRazorpayConfig("INR");
-    const usd = getPublicRazorpayConfig("USD");
     return Response.json({
       ...config,
-      paymentOptions: {
-        INR: { amount: inr.amount, currency: inr.currency, configured: Boolean(inr.paymentPageUrl) },
-        USD: { amount: usd.amount, currency: usd.currency, configured: Boolean(usd.paymentPageUrl) },
-      },
       captchaTestMode: isTurnstileTestMode(),
     }, {
       headers: { "Cache-Control": "no-store" },

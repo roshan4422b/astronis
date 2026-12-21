@@ -1,12 +1,7 @@
 import "server-only";
 
 import { createHmac, timingSafeEqual } from "node:crypto";
-import {
-  consultationFeeSubunits,
-  getRazorpayConfigReadiness,
-  getRazorpayPaymentPageUrl,
-  type PaymentCurrency,
-} from "@/lib/razorpay-config";
+import { getRazorpayConfigReadiness, getRazorpayPaymentPageUrl } from "@/lib/razorpay-config";
 
 export type RazorpayConfig = {
   keyId: string;
@@ -39,8 +34,8 @@ export class RazorpayConfigurationError extends Error {
 
 const CONSULTATION_FEE_SUBUNITS = 50_000;
 
-function configuredAmount(currency: string) {
-  return currency === "USD" ? consultationFeeSubunits("USD") : CONSULTATION_FEE_SUBUNITS;
+function configuredAmount() {
+  return CONSULTATION_FEE_SUBUNITS;
 }
 
 function configuredCurrency() {
@@ -54,13 +49,10 @@ function configuredCurrency() {
   return currency;
 }
 
-export function getPublicRazorpayConfig(selectedCurrency?: PaymentCurrency) {
+export function getPublicRazorpayConfig() {
   const readinessInput = getRazorpayConfigReadinessInput();
   const readiness = getRazorpayConfigReadiness(readinessInput);
-  const currency = selectedCurrency || configuredCurrency();
-  const rawPaymentPageUrl = currency === "USD"
-    ? process.env.RAZORPAY_PAYMENT_PAGE_URL_USD
-    : process.env.RAZORPAY_PAYMENT_PAGE_URL;
+  const rawPaymentPageUrl = process.env.RAZORPAY_PAYMENT_PAGE_URL;
   const paymentPageUrl = getRazorpayPaymentPageUrl(rawPaymentPageUrl, {
     nodeEnv: process.env.NODE_ENV,
     vercelEnv: process.env.VERCEL_ENV,
@@ -69,10 +61,10 @@ export function getPublicRazorpayConfig(selectedCurrency?: PaymentCurrency) {
     console.warn("[schedule-meeting] Razorpay hosted payment URL was rejected", {
       configured: true,
       validForEnvironment: false,
-      currency,
     });
   }
-  const amount = configuredAmount(currency);
+  const amount = configuredAmount();
+  const currency = configuredCurrency();
 
   return {
     amount,
@@ -101,8 +93,8 @@ function getRazorpayConfigReadinessInput() {
   };
 }
 
-export function getRazorpayConfig(currency?: PaymentCurrency): RazorpayConfig {
-  const publicConfig = getPublicRazorpayConfig(currency);
+export function getRazorpayConfig(): RazorpayConfig {
+  const publicConfig = getPublicRazorpayConfig();
   const keySecret = process.env.RAZORPAY_KEY_SECRET?.trim() || "";
   const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET?.trim() || "";
   if (!publicConfig.configured || !publicConfig.keyId) throw new RazorpayConfigurationError();

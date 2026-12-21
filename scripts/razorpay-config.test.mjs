@@ -1,27 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  consultationFeeSubunits,
   getRazorpayConfigReadiness,
   getRazorpayPaymentPageUrl,
-  isPaymentCurrency,
   isRazorpayConfigReady,
-  parsePaymentCurrency,
 } from "../src/lib/razorpay-config.ts";
 
 const credentials = {
   keySecret: "mock-api-secret",
   webhookSecret: "mock-webhook-secret",
 };
-
-test("supports the configured INR and USD consultation fees without conversion", () => {
-  assert.equal(consultationFeeSubunits("INR"), 50_000);
-  assert.equal(consultationFeeSubunits("USD"), 10_000);
-  assert.equal(parsePaymentCurrency(" usd "), "USD");
-  assert.equal(parsePaymentCurrency("EUR"), null);
-  assert.equal(isPaymentCurrency("INR"), true);
-  assert.equal(isPaymentCurrency("EUR"), false);
-});
 
 test("accepts HTTPS Razorpay Payment Page URLs in production", () => {
   const paymentPageUrls = [

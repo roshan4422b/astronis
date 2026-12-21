@@ -640,14 +640,12 @@ test("uses labelled Cloudflare test-mode CAPTCHA placeholders for Schedule Meeti
   assert.match(modal, /captchaTestModeCheck\s+captchaTestMode=\{paymentConfig\?\.captchaTestMode\}/);
 });
 
-test("validates Schedule Meeting proofs server-side before its currency-specific hosted payment redirect", async () => {
-  const [orderRoute, verifyRoute, webhookRoute, hostedPaymentRoute, scheduleRoute, paymentConfigRoute, modal, config, razorpayServer, razorpayConfigPolicy, envExample] = await Promise.all([
+test("validates Schedule Meeting proofs server-side before its direct hosted payment redirect", async () => {
+  const [orderRoute, verifyRoute, webhookRoute, hostedPaymentRoute, modal, config, razorpayServer, razorpayConfigPolicy, envExample] = await Promise.all([
     readFile(new URL("../src/app/api/schedule-meeting/order/route.ts", import.meta.url), "utf8"),
     readFile(new URL("../src/app/api/schedule-meeting/verify/route.ts", import.meta.url), "utf8"),
     readFile(new URL("../src/app/api/schedule-meeting/webhook/route.ts", import.meta.url), "utf8"),
     readFile(new URL("../src/app/api/schedule-meeting/hosted-payment/route.ts", import.meta.url), "utf8"),
-    readFile(new URL("../src/app/api/schedule-meeting/route.ts", import.meta.url), "utf8"),
-    readFile(new URL("../src/app/api/schedule-meeting/payment-config/route.ts", import.meta.url), "utf8"),
     readFile(new URL("../src/app/_components/schedule-meeting-modal.tsx", import.meta.url), "utf8"),
     readFile(new URL("../next.config.ts", import.meta.url), "utf8"),
     readFile(new URL("../src/lib/razorpay.server.ts", import.meta.url), "utf8"),
@@ -658,24 +656,15 @@ test("validates Schedule Meeting proofs server-side before its currency-specific
   assert.match(hostedPaymentRoute, /raw\.consent !== true/);
   assert.match(hostedPaymentRoute, /raw\.enquiryAgreementAccepted !== "yes"/);
   assert.match(hostedPaymentRoute, /paymentPageUrl: config\.paymentPageUrl/);
-  assert.match(hostedPaymentRoute, /getPublicRazorpayConfig\(currency\)/);
   assert.doesNotMatch(hostedPaymentRoute, /createRazorpayOrder|createSupabaseServiceClient|cms_meeting_bookings/);
   assert.match(modal, /fetchWithCaptchaRetry\(dialog\.current!, "\/api\/schedule-meeting"/);
   assert.doesNotMatch(modal, /api\/schedule-meeting\/order|api\/schedule-meeting\/verify|loadRazorpayCheckout|window\.Razorpay/);
   assert.match(modal, /getFormVerification\(dialog\.current!\)/);
   assert.match(modal, /captchaPerRequest/);
-  assert.match(modal, /India \(₹ INR\)/);
-  assert.match(modal, /International \(\$ USD\)/);
-  assert.match(modal, /currency,/);
   assert.match(modal, /window\.location\.assign\(paymentPageUrl\)/);
   assert.match(modal, /result\.success !== true/);
-  assert.match(scheduleRoute, /getPublicRazorpayConfig\(currency\)/);
-  assert.match(scheduleRoute, /paymentPageUrl: paymentConfig\.paymentPageUrl/);
-  assert.match(scheduleRoute, /consultationFee: formatConsultationFee\(paymentConfig\.amount, currency\)/);
-  assert.match(paymentConfigRoute, /paymentOptions:/);
   assert.doesNotMatch(modal, /if \(!config\.configured \|\| !config\.paymentPageUrl\) setMessage/);
   assert.match(orderRoute, /createRazorpayOrder\(config/);
-  assert.match(orderRoute, /booking\.currency !== paymentConfig\.currency/);
   assert.match(verifyRoute, /verifyRazorpayCheckoutSignature\(/);
   assert.match(verifyRoute, /payment\.status === "captured" && order\.status === "paid"/);
   assert.match(verifyRoute, /booking_status: "confirmed"/);
@@ -687,13 +676,11 @@ test("validates Schedule Meeting proofs server-side before its currency-specific
   assert.match(razorpayConfigPolicy, /normalizedMode !== "live" \|\| livePaymentsOptedIn/);
   assert.match(razorpayServer, /keyId: readiness\.configured \? readinessInput\.keyId \|\| null : null/);
   assert.match(razorpayServer, /CONSULTATION_FEE_SUBUNITS = 50_000/);
-  assert.match(razorpayServer, /RAZORPAY_PAYMENT_PAGE_URL_USD/);
   assert.doesNotMatch(razorpayServer, /RAZORPAY_CONSULTATION_FEE_SUBUNITS/);
   assert.match(razorpayServer, /RAZORPAY_PAYMENT_PAGE_URL/);
   assert.match(razorpayServer, /configured: readiness\.configured \|\| Boolean\(paymentPageUrl\)/);
   assert.doesNotMatch(envExample, /RAZORPAY_CONSULTATION_FEE_SUBUNITS/);
-  assert.match(envExample, /RAZORPAY_PAYMENT_PAGE_URL=https:\/\/rzp\.io\/rzp\/5Dxl1eTg/);
-  assert.match(envExample, /RAZORPAY_PAYMENT_PAGE_URL_USD=https:\/\/rzp\.io\/rzp\/Hq7u57i/);
+  assert.match(envExample, /RAZORPAY_PAYMENT_PAGE_URL=/);
   assert.match(modal, /Proceed to Payment/);
   assert.match(config, /https:\/\/checkout\.razorpay\.com/);
 });

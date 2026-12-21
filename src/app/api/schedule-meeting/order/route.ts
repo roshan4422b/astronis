@@ -14,7 +14,6 @@ import {
   getRazorpayConfig,
   RazorpayConfigurationError,
 } from "@/lib/razorpay.server";
-import { parsePaymentCurrency } from "@/lib/razorpay-config";
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
 import { getSupabaseQueryErrorDiagnostics } from "@/lib/supabase/query-diagnostics";
 import {
@@ -96,8 +95,7 @@ export async function POST(request: Request) {
 
   const data = parseScheduleMeetingData(raw, scheduleMeetingCategories);
   const idempotencyKey = String(raw.idempotencyKey || "").trim();
-  const currency = parsePaymentCurrency(raw.currency ?? "INR");
-  if (!data || !validIdempotencyKey(idempotencyKey) || !currency) return error("Please review the meeting details and try again.");
+  if (!data || !validIdempotencyKey(idempotencyKey)) return error("Please review the meeting details and try again.");
   if (raw.consent !== true || raw.enquiryAgreementAccepted !== "yes" ||
       raw.enquiryAgreementId !== "enquiry-communication-consultation-consent") {
     return error("Please accept the consultation consent before continuing.");
@@ -105,7 +103,7 @@ export async function POST(request: Request) {
 
   let paymentConfig;
   try {
-    paymentConfig = getPublicRazorpayConfig(currency);
+    paymentConfig = getPublicRazorpayConfig();
   } catch (reason) {
     if (reason instanceof RazorpayConfigurationError) {
       return error("Online payment is not available yet. Please try again later.", 503);
@@ -120,8 +118,7 @@ export async function POST(request: Request) {
   const initialLookup = await findBooking(supabase, idempotencyKey, "initial-idempotency-lookup");
   if (initialLookup.failed) return error("We couldn't load your booking. Please try again.", 503);
   let booking = initialLookup.booking;
-  if (booking && (!sameMeetingSubmission(booking, data) ||
-      booking.amount !== paymentConfig.amount || booking.currency !== paymentConfig.currency)) {
+  if (booking && !sameMeetingSubmission(booking, data)) {
     return error("This booking reference is already associated with different details.", 409);
   }
 
@@ -241,7 +238,7 @@ export async function POST(request: Request) {
 
   let config;
   try {
-    config = getRazorpayConfig(currency);
+    config = getRazorpayConfig();
   } catch (reason) {
     if (reason instanceof RazorpayConfigurationError) {
       return error("Online payment is not available for this booking. Please try again later.", 503);
