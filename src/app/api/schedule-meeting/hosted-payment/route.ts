@@ -8,6 +8,7 @@ import {
 import { isSameOriginRequest } from "@/lib/request-origin";
 import { readRequestText } from "@/lib/request-body.server";
 import { getPublicRazorpayConfig, RazorpayConfigurationError } from "@/lib/razorpay.server";
+import { parsePaymentCurrency } from "@/lib/razorpay-config";
 import { parseScheduleMeetingData } from "@/lib/schedule-meeting-payment.server";
 
 export const runtime = "nodejs";
@@ -36,7 +37,8 @@ export async function POST(request: Request) {
   }
 
   const data = parseScheduleMeetingData(raw, scheduleMeetingCategories);
-  if (!data) return error("Please review the meeting details and try again.");
+  const currency = parsePaymentCurrency(raw.currency ?? "INR");
+  if (!data || !currency) return error("Please review the meeting details and try again.");
   if (raw.consent !== true || raw.enquiryAgreementAccepted !== "yes" ||
       raw.enquiryAgreementId !== "enquiry-communication-consultation-consent") {
     return error("Please accept the consultation consent before continuing.");
@@ -44,7 +46,7 @@ export async function POST(request: Request) {
 
   let config;
   try {
-    config = getPublicRazorpayConfig();
+    config = getPublicRazorpayConfig(currency);
   } catch (reason) {
     if (reason instanceof RazorpayConfigurationError) {
       return error("The hosted payment page is not available yet. Please try again later.", 503);
@@ -74,5 +76,7 @@ export async function POST(request: Request) {
   return Response.json({
     success: true,
     paymentPageUrl: config.paymentPageUrl,
+    amount: config.amount,
+    currency: config.currency,
   }, { headers: { "Cache-Control": "no-store" } });
 }
