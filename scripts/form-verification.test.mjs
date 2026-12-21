@@ -640,7 +640,7 @@ test("uses labelled Cloudflare test-mode CAPTCHA placeholders for Schedule Meeti
   assert.match(modal, /captchaTestModeCheck\s+captchaTestMode=\{paymentConfig\?\.captchaTestMode\}/);
 });
 
-test("keeps Schedule Meeting payment APIs separate while the Proceed button opens the prototype", async () => {
+test("keeps Schedule Meeting payment APIs separate while the Proceed button opens the prototype popup", async () => {
   const [orderRoute, verifyRoute, webhookRoute, hostedPaymentRoute, modal, config, razorpayServer, razorpayConfigPolicy, envExample] = await Promise.all([
     readFile(new URL("../src/app/api/schedule-meeting/order/route.ts", import.meta.url), "utf8"),
     readFile(new URL("../src/app/api/schedule-meeting/verify/route.ts", import.meta.url), "utf8"),
@@ -659,7 +659,11 @@ test("keeps Schedule Meeting payment APIs separate while the Proceed button open
   assert.doesNotMatch(hostedPaymentRoute, /createRazorpayOrder|createSupabaseServiceClient|cms_meeting_bookings/);
   assert.doesNotMatch(modal, /api\/schedule-meeting\/order|api\/schedule-meeting\/verify|loadRazorpayCheckout|window\.Razorpay/);
   assert.match(modal, /captchaPerRequest/);
-  assert.match(modal, /<Link href="\/currency-prototype" className=\{styles\.primary\}>Proceed to Payment<\/Link>/);
+  assert.match(modal, /currencyPreviewOpen && createPortal/);
+  assert.match(modal, /setCurrencyPreviewOpen\(true\)/);
+  assert.match(modal, /CurrencyPrototypeOptions className=\{styles\.currencyPreviewCard\} titleId="currency-preview-title"/);
+  assert.match(modal, /aria-label="Close currency options"/);
+  assert.doesNotMatch(modal, /<Link href="\/currency-prototype"/);
   assert.doesNotMatch(modal, /fetchWithCaptchaRetry|getFormVerification|startPayment|window\.location\.assign/);
   assert.match(orderRoute, /createRazorpayOrder\(config/);
   assert.match(verifyRoute, /verifyRazorpayCheckoutSignature\(/);

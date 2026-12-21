@@ -136,12 +136,15 @@ test("renders complete, responsive branded booking templates with escaped form v
   assert.match(companyHtml, /&lt;Test Customer&gt;/);
 });
 
-test("Proceed to Payment opens the standalone currency prototype without submitting the form", async () => {
+test("Proceed to Payment opens the currency prototype popup without submitting the form", async () => {
   const modal = await readFile(
     new URL("../src/app/_components/schedule-meeting-modal.tsx", import.meta.url),
     "utf8",
   );
-  assert.match(modal, /<Link href="\/currency-prototype" className=\{styles\.primary\}>Proceed to Payment<\/Link>/);
+  assert.match(modal, /currencyPreviewOpen && createPortal/);
+  assert.match(modal, /setCurrencyPreviewOpen\(true\)/);
+  assert.match(modal, /CurrencyPrototypeOptions className=\{styles\.currencyPreviewCard\} titleId="currency-preview-title"/);
+  assert.match(modal, /aria-label="Close currency options"/);
   assert.doesNotMatch(modal, /fetchWithCaptchaRetry|getFormVerification|startPayment|https:\/\/rzp\.io/);
 });
 

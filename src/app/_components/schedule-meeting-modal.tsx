@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -11,6 +10,7 @@ import styles from "./schedule-meeting-modal.module.css";
 import EnquiryAgreementCheckbox, { enquiryAgreementMessage } from "./enquiry-agreement-checkbox";
 import EmailOtpVerification from "./email-otp-verification";
 import CountryCodeSelector from "./country-code-selector";
+import CurrencyPrototypeOptions from "./currency-prototype-options";
 
 type Details = { name: string; phone: string; code: string; email: string; organisation: string; category: string; service: string; team: string; turnover: string; additionalRequirements: string };
 type PaymentConfig = { amount: number; currency: string; paymentPageUrl: string | null; configured: boolean; captchaTestMode: boolean };
@@ -64,15 +64,33 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
   const [captchaReset, setCaptchaReset] = useState(0);
   const [message, setMessage] = useState("");
   const [paymentConfig, setPaymentConfig] = useState<PaymentConfig | null>(null);
+  const [currencyPreviewOpen, setCurrencyPreviewOpen] = useState(false);
   const [month, setMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
   const dialog = useRef<HTMLDivElement>(null);
+  const currencyPreviewDialog = useRef<HTMLElement>(null);
+  const proceedToPaymentButton = useRef<HTMLButtonElement>(null);
+  const currencyPreviewOpenRef = useRef(false);
   const previousFocus = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
-    const launch = () => { setStep(1); setMessage(""); };
+    const launch = () => {
+      currencyPreviewOpenRef.current = false;
+      setCurrencyPreviewOpen(false);
+      setStep(1);
+      setMessage("");
+    };
     window.addEventListener("astronis:open-scheduler", launch);
     return () => window.removeEventListener("astronis:open-scheduler", launch);
   }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    if (currencyPreviewOpen) {
+      currencyPreviewDialog.current?.querySelector<HTMLElement>("button:not(:disabled)")?.focus();
+    } else {
+      proceedToPaymentButton.current?.focus();
+    }
+  }, [currencyPreviewOpen, open]);
 
   useEffect(() => {
     if (!open) return;
@@ -81,12 +99,21 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
     document.body.style.overflow = "hidden";
     dialog.current?.focus();
     const keyboard = (event: KeyboardEvent) => {
-      if (event.key === "Escape") { onClose(); return; }
-      if (event.key !== "Tab" || !dialog.current) return;
-      const focusable = Array.from(dialog.current.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), select:not(:disabled), a[href]'));
+      if (event.key === "Escape") {
+        if (currencyPreviewOpenRef.current) {
+          currencyPreviewOpenRef.current = false;
+          setCurrencyPreviewOpen(false);
+        } else {
+          onClose();
+        }
+        return;
+      }
+      const focusScope = currencyPreviewOpenRef.current ? currencyPreviewDialog.current : dialog.current;
+      if (event.key !== "Tab" || !focusScope) return;
+      const focusable = Array.from(focusScope.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), select:not(:disabled), a[href]'));
       if (!focusable.length) return;
       const first = focusable[0]; const last = focusable[focusable.length - 1];
-      if (event.shiftKey && (document.activeElement === first || document.activeElement === dialog.current)) { event.preventDefault(); last.focus(); }
+      if (event.shiftKey && (document.activeElement === first || document.activeElement === focusScope)) { event.preventDefault(); last.focus(); }
       else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
     };
     document.addEventListener("keydown", keyboard);
@@ -133,6 +160,8 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
     setMessage("");
   };
   const close = () => {
+    currencyPreviewOpenRef.current = false;
+    setCurrencyPreviewOpen(false);
     onClose();
     window.setTimeout(() => {
       setStep(1);
@@ -150,8 +179,9 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
   const formattedFee = paymentConfig
     ? formatCurrencyAmount(paymentConfig.amount, paymentConfig.currency)
     : "";
-  return createPortal(<div className={styles.backdrop} onMouseDown={(event) => { if (event.target === event.currentTarget) close(); }}>
-    <section className={styles.dialog} role="dialog" aria-modal="true" aria-labelledby="meeting-title" tabIndex={-1} ref={dialog}>
+  return createPortal(<>
+    <div className={styles.backdrop} onMouseDown={(event) => { if (event.target === event.currentTarget) close(); }}>
+    <section className={styles.dialog} role="dialog" aria-modal={!currencyPreviewOpen} aria-hidden={currencyPreviewOpen || undefined} aria-labelledby="meeting-title" tabIndex={-1} ref={dialog}>
       <button className={styles.close} type="button" onClick={close} aria-label="Close scheduling form">×</button>
       <>
         <div className={styles.heading}><p className={styles.eyebrow}>ASTRONIS GLOBAL · CONSULTATION</p><h2 id="meeting-title">Schedule a Consultation</h2><p>Connect with our experts to discuss your business, legal, regulatory, and advisory requirements.</p></div>
@@ -212,10 +242,55 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
             <button className={styles.primary} disabled={!date || !time || !mode} onClick={() => { setStep(3); setMessage(""); }}>Continue to Review <span>→</span></button>
           </> : <>
             <button className={styles.textButton} onClick={() => editStep(2)}>← Back to Meeting</button>
-            <Link href="/currency-prototype" className={styles.primary}>Proceed to Payment</Link>
+            <button
+              ref={proceedToPaymentButton}
+              type="button"
+              className={styles.primary}
+              onClick={() => {
+                currencyPreviewOpenRef.current = true;
+                setCurrencyPreviewOpen(true);
+              }}
+            >
+              Proceed to Payment
+            </button>
           </>}
         </div>
       </>
     </section>
-  </div>, document.body);
+    </div>
+    {currencyPreviewOpen && createPortal(
+      <div
+        className={styles.currencyPreviewBackdrop}
+        onMouseDown={(event) => {
+          if (event.target === event.currentTarget) {
+            currencyPreviewOpenRef.current = false;
+            setCurrencyPreviewOpen(false);
+          }
+        }}
+      >
+        <section
+          ref={currencyPreviewDialog}
+          className={styles.currencyPreviewDialog}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="currency-preview-title"
+          tabIndex={-1}
+        >
+          <button
+            className={styles.currencyPreviewClose}
+            type="button"
+            aria-label="Close currency options"
+            onClick={() => {
+              currencyPreviewOpenRef.current = false;
+              setCurrencyPreviewOpen(false);
+            }}
+          >
+            ×
+          </button>
+          <CurrencyPrototypeOptions className={styles.currencyPreviewCard} titleId="currency-preview-title" />
+        </section>
+      </div>,
+      document.body,
+    )}
+  </>, document.body);
 }
