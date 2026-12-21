@@ -663,6 +663,7 @@ test("keeps Schedule Meeting payment APIs separate while the Proceed button open
   assert.match(modal, /setCurrencyPreviewOpen\(true\)/);
   assert.match(modal, /CurrencyPrototypeOptions className=\{styles\.currencyPreviewCard\} titleId="currency-preview-title"/);
   assert.match(modal, /aria-label="Close currency options"/);
+  assert.doesNotMatch(modal, /Your preferred time will be confirmed by our team after payment|Consultation fee/);
   assert.doesNotMatch(modal, /<Link href="\/currency-prototype"/);
   assert.doesNotMatch(modal, /fetchWithCaptchaRetry|getFormVerification|startPayment|window\.location\.assign/);
   assert.match(orderRoute, /createRazorpayOrder\(config/);
@@ -687,14 +688,12 @@ test("keeps Schedule Meeting payment APIs separate while the Proceed button open
 });
 
 test("keeps configured HTTPS links limited to the visual prototype buttons", async () => {
-  const [options, links] = await Promise.all([
-    readFile(new URL("../src/app/_components/currency-prototype-options.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../src/app/_components/currency-prototype-links.ts", import.meta.url), "utf8"),
-  ]);
-  assert.match(links, /inr: "https:\/\/rzp\.io\/rzp\/5Dxl1eTg"/);
-  assert.match(links, /usd: "https:\/\/rzp\.io\/rzp\/Hq7u57i"/);
-  assert.match(options, /href: currencyPrototypeLinks\.inr/);
-  assert.match(options, /href: currencyPrototypeLinks\.usd/);
+  const options = await readFile(
+    new URL("../src/app/_components/currency-prototype-options.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.match(options, /href: "https:\/\/rzp\.io\/rzp\/5Dxl1eTg"/);
+  assert.match(options, /href: "https:\/\/rzp\.io\/rzp\/Hq7u57i"/);
   assert.match(options, /href=\{option\.href\}/);
   assert.match(options, /target="_blank"\s+rel="noopener noreferrer"/);
   assert.match(options, /type="button" disabled/);
