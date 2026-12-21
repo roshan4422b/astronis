@@ -5,3 +5,13 @@
 @media(max-width:420px){.focusPanel,.pillars,.solutions,.relatedGrid{grid-template-columns:1fr}.pillars article{text-align:left}.applications article>div:last-child{min-height:90px}}
 .governance :is(h2,h3,p,li),.focusPanel :is(p,li){color:#fff!important}
 @media(prefers-reduced-motion:reduce){.page *{transition:none!important;scroll-behavior:auto!important}.page a:hover,.page article:hover{transform:none!important}}
+
+.focusPanel>div:hover{border-color:#67a8f0;background:#0b5dbb;box-shadow:0 8px 18px #0b5dbb38}
+.focusPanel>div:hover>span{background:#fff;color:#0b5dbb}
+.pillars article{transition:background .25s,color .25s,transform .25s,box-shadow .25s,border-color .25s}
+.pillars article:hover{background:#0b5dbb;border-color:#0b5dbb;box-shadow:0 12px 25px #0b5dbb38}
+.pillars article:hover :is(svg,h3,p){color:#fff!important}
+.pillars article:hover .pillarNumber{color:#dceeff}
+.pillars article:hover .pillarIcon{background:#fff;color:#0b5dbb}
+.governanceSteps>div:hover{background:#0b5dbb;border-color:#67a8f0;box-shadow:0 10px 24px #0b5dbb38}
+.governanceSteps>div:hover :is(span,strong,p){color:#fff!important}

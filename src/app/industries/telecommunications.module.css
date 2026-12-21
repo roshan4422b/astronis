@@ -1,4 +1,12 @@
 .page h1 { font-size: max(var(--font-size-min), clamp(38px, 4.1vw, 59px)); }
 .page .relatedGrid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.solutionsHeading.solutionsHeading { align-items: flex-start; flex-direction: column; gap: 10px; }
+.solutionsHeading > div { width: 100%; max-width: none; }
+.solutionsHeading > p { max-width: none; margin: 0; text-align: left; }
+.page :global([class*="benefits"]) article { transition: background-color .25s, color .25s, border-color .25s, box-shadow .25s, transform .25s; }
+@media (hover: hover) and (pointer: fine) {
+  .page :global([class*="benefits"]) article:hover { background: #0b5dbb; border-color: #0b5dbb; color: #fff; transform: translateY(-3px); box-shadow: 0 8px 20px #0b5dbb38; }
+  .page :global([class*="benefits"]) article:hover :is(svg, h3, p) { color: #fff !important; }
+}
 @media (max-width: 1000px) { .page .relatedGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 600px) { .page h1 { font-size: max(var(--font-size-min), clamp(28px, 7.5vw, 42px)); } .page .relatedGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

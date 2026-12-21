@@ -46,6 +46,9 @@
 .sectionHeading { display: flex; align-items: flex-end; justify-content: space-between; gap: 35px; margin-bottom: 30px; }
 .sectionHeading > div { max-width: 740px; }
 .sectionHeading > p { max-width: 350px; }
+.challengesHeading, .approachHeading { align-items: flex-start; flex-direction: column; gap: 12px; }
+.challengesHeading > div, .approachHeading > div { width: 100%; max-width: none; }
+.challengesHeading > p, .approachHeading > p { max-width: none; margin: 0; text-align: left; }
 .textLink { display: inline-flex; align-items: center; gap: 16px; min-height: 44px; font-size: max(var(--font-size-min), 12px); font-weight: 600; color: #104579; }
 .textLink:hover { color: #af741b; }
 .challengeGrid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; align-items: start; }
@@ -200,12 +203,13 @@
   .heroAside li:hover .priorityIcon { background: #efc477; color: #082d57; transform: translateX(3px); }
   .sectors li:hover { background: #0c3c6a; color: white; border-color: #0c3c6a; transform: translateY(-3px); box-shadow: 0 9px 20px #082d571a; }
   .sectors li:hover svg { color: #f1cb89; }
-  .benefits article:hover { background: #e8f2fc; transform: translateY(-3px); box-shadow: 0 8px 20px #082d5710; }
+  .benefits article:hover { background: #0b5dbb; border-color: #0b5dbb; color: #fff; transform: translateY(-3px); box-shadow: 0 8px 20px #0b5dbb38; }
+  .benefits article:hover :is(h3, p, svg) { color: #fff !important; }
   .challengeCard:hover { border-color: #b58945; box-shadow: 0 15px 30px #082d5718; transform: translateY(-4px); }
   .challengeCard:hover img { transform: scale(1.04); }
   .solutionCard:hover { background: #082d57; color: white; border-color: #c3a268; box-shadow: 0 12px 25px #082d5720; transform: translateY(-3px); }
   .solutionCard:hover :is(h3, svg) { color: white; }
-  .solutionCard:hover p { color: #e2ecf8; }
+  .solutionCard:hover p { color: #e2ecf8 !important; }
   .insightCard:hover { border-color: #779dc4; box-shadow: 0 12px 28px #082d571a; transform: translateY(-3px); }
   .insightCard:hover img { transform: scale(1.035); }
   .expertCard:hover { border-color: #ad7d2f; background: #fff9ef; transform: translateY(-3px); box-shadow: 0 12px 25px #082d5718; }

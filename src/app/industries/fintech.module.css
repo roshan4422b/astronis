@@ -15,6 +15,12 @@
 @media(max-width:600px){.overview .focusGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:27px 0 24px}.overview .focusGrid>div{min-height:125px;padding:15px 8px}.overview .focusGrid>div:hover{transform:none}.overview>p{font-size: max(var(--font-size-min), 14px)}.focusIcon{width:42px;height:42px}.overview .focusGrid svg{width:24px;height:24px}}
 @media(max-width:360px){.overview .focusGrid{grid-template-columns:1fr}.overview .focusGrid>div{min-height:95px}}
 
+.overview h2{font-size:clamp(28px,2.2vw,36px);white-space:nowrap}
+.overview .lead{max-width:900px}
+.overview .focusGrid>div:hover{background:#0b5dbb;border-color:#0b5dbb;color:#fff;box-shadow:0 13px 26px #0b5dbb38}
+.overview .focusGrid>div:hover .focusIcon{background:#fff;color:#0b5dbb}
+@media(max-width:1000px){.overview h2{white-space:normal}}
+
 /* One connected, dark editorial band distinguishes the four advisory pillars. */
 .overview .pillars{gap:0;overflow:hidden;border:1px solid #193d69;border-radius:10px;background:radial-gradient(circle at 85% 0%,#174878 0%,transparent 35%),linear-gradient(115deg,#061d3c,#0a315b);box-shadow:0 20px 42px #09284627;text-align:left}
 .overview .pillars article{position:relative;display:block;min-height:230px;padding:26px 24px 28px;border:0;border-right:1px solid #92b7d52d;border-radius:0;background:transparent;text-align:left;box-shadow:none;transition:background .25s,transform .25s}

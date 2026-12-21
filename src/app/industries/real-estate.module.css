@@ -8,6 +8,7 @@
 .solution h3 { font-size: max(var(--font-size-min), 19px); line-height: 1.35; }
 .solution:hover { background: #f6f9fc; transform: translateY(-3px); box-shadow: 0 7px 20px #082d570a; }
 .regulatory { padding-block: 58px; background: #062746; color: white; }
+.regulatory.regulatory :is(h2, h3, p, li) { color: #fff !important; }
 .regulatoryGrid { display: grid; grid-template-columns: 1.1fr 1fr; align-items: center; gap: 80px; }
 .regulatory h2 { max-width: 530px; }
 .regulatory p { color: #d4e0eb; margin: 20px 0; }
@@ -54,12 +55,20 @@
 .feature:focus-within { border-color: #b68b47; box-shadow: 0 15px 32px #082d571a; }
 .statsGrid > div { transition: background-color .3s; }
 .lifecycle > div { transition: background-color .3s; }
+.benefits article { transition: background-color .25s, color .25s, border-color .25s, box-shadow .25s, transform .25s; }
+.solutionsHeading.solutionsHeading { align-items: flex-start; flex-direction: column; gap: 12px; }
+.solutionsHeading > div { width: 100%; max-width: none; }
+.solutionsHeading h2 { white-space: nowrap; }
+.solutionsHeading > p { max-width: none; margin: 0; text-align: left; white-space: nowrap; }
 @media (hover: hover) and (pointer: fine) {
-  .solution:hover { background: #082d57; color: white; border-bottom-color: #edc982; transform: translateY(-5px); box-shadow: 0 12px 28px #082d5720; }
-  .solution:hover > svg:first-child { color: #f0c882; }
+  .benefits article:hover { background: #0b5dbb; color: white; border-color: #0b5dbb; transform: translateY(-3px); box-shadow: 0 8px 20px #0b5dbb38; }
+  .benefits article:hover :is(h3, p, svg) { color: #fff !important; }
+  .solution:hover { background: #0b5dbb; color: white; border-color: #0b5dbb; border-bottom-color: #8fc4ff; transform: translateY(-5px); box-shadow: 0 12px 28px #0b5dbb38; }
+  .solution:hover > svg:first-child { color: #fff; }
   .solution:hover > svg:last-child { transform: translateX(3px); }
   .feature:hover { border-color: #b68b47; box-shadow: 0 15px 32px #082d571a; }
-  .statsGrid > div:hover { background: #dfedf9; }
+  .statsGrid > div:hover { background: #0b5dbb; color: #fff; border-radius: 8px; box-shadow: 0 8px 20px #0b5dbb38; }
+  .statsGrid > div:hover :is(svg, strong, span) { color: #fff; }
   .lifecycle > div:hover { background: #ffffff08; }
 }
 @media (max-width: 1000px) { .solutions { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -72,4 +81,7 @@
 @media (prefers-reduced-motion: reduce) {
   .solution, .solution svg, .feature, .statsGrid > div, .lifecycle > div { transition: none; }
   .solution:hover, .solution:hover > svg:last-child { transform: none; }
+}
+@media (max-width: 760px) {
+  .solutionsHeading h2, .solutionsHeading > p { white-space: normal; }
 }
