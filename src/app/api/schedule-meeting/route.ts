@@ -8,8 +8,6 @@ import {
 import { sendMailtrapTransactionalEmail } from "@/lib/form-verification.server";
 import { isSameOriginRequest } from "@/lib/request-origin";
 import { readRequestText } from "@/lib/request-body.server";
-import { getPublicRazorpayConfig, RazorpayConfigurationError } from "@/lib/razorpay.server";
-import { parsePaymentCurrency } from "@/lib/razorpay-config";
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
 import { parseScheduleMeetingData } from "@/lib/schedule-meeting-payment.server";
 import { companyMeetingEmailTemplate, visitorMeetingEmailTemplate } from "@/lib/schedule-meeting-email.templates";
@@ -18,12 +16,6 @@ export const runtime = "nodejs";
 
 const error = (message: string, status = 400) => Response.json({ success: false, message }, { status });
 const validIdempotencyKey = (value: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
-
-function formatConsultationFee(amount: number, currency: string) {
-  const formatter = new Intl.NumberFormat("en-IN", { style: "currency", currency });
-  const fractionDigits = formatter.resolvedOptions().maximumFractionDigits ?? 2;
-  return formatter.format(amount / (10 ** fractionDigits));
-}
 
 export async function POST(request: Request) {
   if (!isSameOriginRequest(request)) return error("Request could not be processed.", 403);
@@ -48,24 +40,10 @@ export async function POST(request: Request) {
 
   const data = parseScheduleMeetingData(raw, scheduleMeetingCategories);
   const idempotencyKey = String(raw.idempotencyKey || "").trim();
-  const currency = parsePaymentCurrency(raw.currency ?? "INR");
-  if (!data || !validIdempotencyKey(idempotencyKey) || !currency) return error("Please review the meeting details and try again.");
+  if (!data || !validIdempotencyKey(idempotencyKey)) return error("Please review the meeting details and try again.");
   if (raw.consent !== true || raw.enquiryAgreementAccepted !== "yes" ||
       raw.enquiryAgreementId !== "enquiry-communication-consultation-consent") {
     return error("Please accept the consultation consent before continuing.");
-  }
-
-  let paymentConfig;
-  try {
-    paymentConfig = getPublicRazorpayConfig(currency);
-  } catch (reason) {
-    if (reason instanceof RazorpayConfigurationError) {
-      return error("The selected payment option is not available yet. Please try again later.", 503);
-    }
-    throw reason;
-  }
-  if (!paymentConfig.paymentPageUrl) {
-    return error("The selected payment option is not available yet. Please try again later.", 503);
   }
 
   const supabase = createSupabaseServiceClient();
@@ -96,8 +74,7 @@ export async function POST(request: Request) {
       "timezone" in storedData && storedData.timezone === data.timezone &&
       "meetingMode" in storedData && storedData.meetingMode === data.mode &&
       "additionalRequirements" in storedData &&
-      storedData.additionalRequirements === data.additionalRequirements &&
-      ("currency" in storedData ? storedData.currency === currency : currency === "INR");
+      storedData.additionalRequirements === data.additionalRequirements;
     if (!matchesSubmission) return error("This booking reference is already associated with different details.", 409);
     const meetingReference = storedData && typeof storedData === "object" &&
         "meetingReference" in storedData && typeof storedData.meetingReference === "string"
@@ -107,7 +84,6 @@ export async function POST(request: Request) {
       success: true,
       duplicate: true,
       meetingReference,
-      paymentPageUrl: paymentConfig.paymentPageUrl,
       message: "Your meeting request has already been received.",
     });
   }
@@ -148,9 +124,6 @@ export async function POST(request: Request) {
     timezone: data.timezone,
     meetingMode: data.mode,
     additionalRequirements: data.additionalRequirements,
-    currency,
-    consultationAmount: paymentConfig.amount,
-    consultationFee: formatConsultationFee(paymentConfig.amount, currency),
     appointmentStatus: "Request received - appointment pending confirmation",
   };
 
@@ -186,7 +159,7 @@ export async function POST(request: Request) {
     meetingMode: data.mode,
     timezone: data.timezone,
     fee: "To be confirmed",
-    currency,
+    currency: "INR",
     bookingReference: meetingReference,
     bookingStatus: "Request received - appointment pending confirmation",
     additionalRequirements: data.additionalRequirements,
@@ -231,9 +204,6 @@ export async function POST(request: Request) {
     success: true,
     duplicate: false,
     meetingReference,
-    paymentPageUrl: paymentConfig.paymentPageUrl,
-    amount: paymentConfig.amount,
-    currency,
     message: "Thank you! Your meeting request has been received. Our team will contact you to confirm availability.",
   });
 }
