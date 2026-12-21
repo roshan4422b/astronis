@@ -136,15 +136,13 @@ test("renders complete, responsive branded booking templates with escaped form v
   assert.match(companyHtml, /&lt;Test Customer&gt;/);
 });
 
-test("Proceed to Payment saves the meeting before opening the unchanged Razorpay link", async () => {
+test("Proceed to Payment opens the standalone currency prototype without submitting the form", async () => {
   const modal = await readFile(
     new URL("../src/app/_components/schedule-meeting-modal.tsx", import.meta.url),
     "utf8",
   );
-  assert.match(modal, /fetch\("\/api\/schedule-meeting"/);
-  assert.match(modal, /result\.success !== true/);
-  assert.match(modal, /window\.location\.assign\(paymentPageUrl\)/);
-  assert.match(modal, /https:\/\/rzp\.io\/rzp\/5Dxl1eTg/);
+  assert.match(modal, /<Link href="\/currency-prototype" className=\{styles\.primary\}>Proceed to Payment<\/Link>/);
+  assert.doesNotMatch(modal, /fetchWithCaptchaRetry|getFormVerification|startPayment|https:\/\/rzp\.io/);
 });
 
 test("sends both notifications once for a verified booking and excludes payment identifiers", async () => {
