@@ -10,12 +10,23 @@ import { isSameOriginRequest } from "@/lib/request-origin";
 import { readRequestText } from "@/lib/request-body.server";
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
 import { parseScheduleMeetingData } from "@/lib/schedule-meeting-payment.server";
-import { companyMeetingEmailTemplate, visitorMeetingEmailTemplate } from "@/lib/schedule-meeting-email.templates";
+import {
+  companyMeetingEmailTemplate,
+  meetingEmailFieldRows,
+  visitorMeetingEmailTemplate,
+} from "@/lib/schedule-meeting-email.templates";
 
 export const runtime = "nodejs";
 
 const error = (message: string, status = 400) => Response.json({ success: false, message }, { status });
 const validIdempotencyKey = (value: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+
+function emailFailureDiagnostic(reason: unknown) {
+  if (reason instanceof Error && reason.message.startsWith("Required server configuration is missing:")) {
+    return reason.message;
+  }
+  return reason instanceof Error ? reason.name : "UnknownError";
+}
 
 export async function POST(request: Request) {
   if (!isSameOriginRequest(request)) return error("Request could not be processed.", 403);
@@ -158,52 +169,43 @@ export async function POST(request: Request) {
     meetingTime: data.time,
     meetingMode: data.mode,
     timezone: data.timezone,
-    fee: "To be confirmed",
-    currency: "INR",
+    fee: "",
+    currency: "",
     bookingReference: meetingReference,
     bookingStatus: "Request received - appointment pending confirmation",
     additionalRequirements: data.additionalRequirements,
     dayOfWeek,
   };
-  const textDetails = [
-    `Meeting reference: ${meetingReference}`,
-    "Appointment status: Request received - appointment pending confirmation",
-    `Full name: ${data.name}`,
-    `Mobile number: ${data.phone}`,
-    `Email address: ${data.email}`,
-    `Organisation: ${data.organisation}`,
-    `Required category: ${data.category}`,
-    `Selected service: ${data.service}`,
-    `Selected team: ${data.team}`,
-    `Company turnover: ${data.turnover}`,
-    `Preferred date: ${data.date}`,
-    `Day of the week: ${dayOfWeek}`,
-    `Preferred time: ${data.time}`,
-    `Timezone: ${data.timezone}`,
-    `Meeting mode: ${data.mode}`,
-    `Additional information: ${data.additionalRequirements || "Not provided"}`,
-  ];
+  const textDetails = meetingEmailFieldRows(details).map(([label, value]) => `${label}: ${value}`);
+  let customerEmailSent = false;
   try {
     await sendMailtrapTransactionalEmail(data.email, "Schedule Meeting Request – Astronis Global",
       [`Hello ${data.name},`, "", "Thank you for contacting Astronis Global. We have received your meeting request. Our team will confirm availability separately.", "", ...textDetails].join("\n"),
       [], visitorMeetingEmailTemplate(details));
+    customerEmailSent = true;
   } catch (emailError) {
-    console.error("[schedule-meeting] User email delivery failed.", { error: emailError instanceof Error ? emailError.name : "UnknownError" });
+    console.error("[schedule-meeting] User email delivery failed.", { error: emailFailureDiagnostic(emailError) });
   }
-  try {
-    for (const recipient of ["astronisglobal@gmail.com", "advisory@astronisglobal.com"]) {
+  let ownerEmailsSent = true;
+  for (const recipient of ["astronisglobal@gmail.com", "advisory@astronisglobal.com"]) {
+    try {
       await sendMailtrapTransactionalEmail(recipient, "New Schedule Meeting Request Received – Astronis Global",
         ["A new Schedule Meeting request has been received.", "", ...textDetails].join("\n"),
         [], companyMeetingEmailTemplate(details), data.email);
+    } catch (emailError) {
+      ownerEmailsSent = false;
+      console.error("[schedule-meeting] Owner email delivery failed.", {
+        recipient: recipient === "astronisglobal@gmail.com" ? "primary" : "advisory",
+        error: emailFailureDiagnostic(emailError),
+      });
     }
-  } catch (emailError) {
-    console.error("[schedule-meeting] Owner email delivery failed.", { error: emailError instanceof Error ? emailError.name : "UnknownError" });
   }
 
   return Response.json({
     success: true,
     duplicate: false,
     meetingReference,
+    emailsSent: customerEmailSent && ownerEmailsSent,
     message: "Thank you! Your meeting request has been received. Our team will contact you to confirm availability.",
   });
 }

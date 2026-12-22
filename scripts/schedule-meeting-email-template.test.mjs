@@ -176,16 +176,26 @@ test("shows Not provided for empty optional booking fields in both templates", (
   }
 });
 
-test("Proceed to Payment opens the currency prototype popup without submitting the form", async () => {
-  const modal = await readFile(
-    new URL("../src/app/_components/schedule-meeting-modal.tsx", import.meta.url),
-    "utf8",
+test("submits the verified meeting request before opening the payment options", async () => {
+  const [modal, route] = await Promise.all([
+    readFile(new URL("../src/app/_components/schedule-meeting-modal.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/app/api/schedule-meeting/route.ts", import.meta.url), "utf8"),
+  ]);
+  assert.match(modal, /fetchWithCaptchaRetry\(verificationScope, "\/api\/schedule-meeting"/);
+  assert.match(modal, /getEmailVerification\(verificationScope\)/);
+  assert.ok(
+    modal.indexOf('fetchWithCaptchaRetry(verificationScope, "/api/schedule-meeting"') <
+      modal.indexOf("setCurrencyPreviewOpen(true)"),
+    "save and notify before showing the existing currency/payment options",
   );
+  assert.doesNotMatch(modal, /\/api\/schedule-meeting\/order|\/api\/schedule-meeting\/verify/);
   assert.match(modal, /currencyPreviewOpen && createPortal/);
-  assert.match(modal, /setCurrencyPreviewOpen\(true\)/);
   assert.match(modal, /CurrencyPrototypeOptions className=\{styles\.currencyPreviewCard\} titleId="currency-preview-title"/);
   assert.match(modal, /aria-label="Close currency options"/);
-  assert.doesNotMatch(modal, /fetchWithCaptchaRetry|getFormVerification|startPayment|https:\/\/rzp\.io/);
+  assert.match(route, /meetingEmailFieldRows\(details\)/);
+  assert.match(route, /sendMailtrapTransactionalEmail\(data\.email/);
+  assert.match(route, /for \(const recipient of \["astronisglobal@gmail\.com", "advisory@astronisglobal\.com"\]\)/);
+  assert.match(route, /emailsSent: customerEmailSent && ownerEmailsSent/);
 });
 
 test("sends both notifications once for a verified booking and excludes payment identifiers", async () => {
