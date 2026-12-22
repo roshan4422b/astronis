@@ -11,6 +11,7 @@ import EnquiryAgreementCheckbox, { enquiryAgreementMessage } from "./enquiry-agr
 import EmailOtpVerification from "./email-otp-verification";
 import CountryCodeSelector from "./country-code-selector";
 import CurrencyPrototypeOptions from "./currency-prototype-options";
+import { fetchWithCaptchaRetry, getEmailVerification } from "@/lib/form-verification.client";
 
 type Details = { name: string; phone: string; code: string; email: string; organisation: string; category: string; service: string; team: string; turnover: string; additionalRequirements: string };
 type PaymentConfig = { amount: number; currency: string; paymentPageUrl: string | null; configured: boolean; captchaTestMode: boolean };
@@ -42,6 +43,19 @@ function paymentErrorMessage(error: unknown, fallback: string) {
     : message;
 }
 
+function meetingSubmissionErrorMessage(error: unknown) {
+  if (error instanceof DOMException && error.name === "TimeoutError") {
+    return "Your meeting request is taking longer than expected. Please retry.";
+  }
+  if (error instanceof TypeError) {
+    return "We couldn't submit your meeting request. Check your connection and retry.";
+  }
+  const message = error instanceof Error ? error.message : "We couldn't submit your meeting request. Please retry.";
+  return /captcha|security verification/i.test(message)
+    ? "Something went wrong, please try again in a moment."
+    : message;
+}
+
 export default function ScheduleMeetingModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const mounted = useSyncExternalStore(
     () => () => {},
@@ -58,6 +72,7 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
   const [enquiryAgreementError, setEnquiryAgreementError] = useState("");
   const [captchaReset, setCaptchaReset] = useState(0);
   const [message, setMessage] = useState("");
+  const [submittingRequest, setSubmittingRequest] = useState(false);
   const [paymentConfig, setPaymentConfig] = useState<PaymentConfig | null>(null);
   const [currencyPreviewOpen, setCurrencyPreviewOpen] = useState(false);
   const [month, setMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
@@ -66,6 +81,9 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
   const proceedToPaymentButton = useRef<HTMLButtonElement>(null);
   const currencyPreviewOpenRef = useRef(false);
   const previousFocus = useRef<HTMLElement | null>(null);
+  const submissionKey = useRef("");
+  const submissionFingerprint = useRef("");
+  const submissionInFlight = useRef(false);
 
   useEffect(() => {
     const launch = () => {
@@ -73,6 +91,10 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
       setCurrencyPreviewOpen(false);
       setStep(1);
       setMessage("");
+      submissionKey.current = "";
+      submissionFingerprint.current = "";
+      submissionInFlight.current = false;
+      setSubmittingRequest(false);
     };
     window.addEventListener("astronis:open-scheduler", launch);
     return () => window.removeEventListener("astronis:open-scheduler", launch);
@@ -169,7 +191,78 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
       setEnquiryAgreementError("");
       setCaptchaReset((current) => current + 1);
       setMessage("");
+      submissionKey.current = "";
+      submissionFingerprint.current = "";
+      submissionInFlight.current = false;
+      setSubmittingRequest(false);
     }, 250);
+  };
+  const submitRequestAndOpenPaymentOptions = async () => {
+    if (submissionInFlight.current) return;
+    if (!enquiryAgreementAccepted) {
+      setEnquiryAgreementError(enquiryAgreementMessage);
+      return;
+    }
+    const verificationScope = dialog.current;
+    if (!verificationScope) return;
+
+    const booking = {
+      name: details.name,
+      phone: `${details.code}${details.phone.replace(/\D/g, "")}`,
+      email: details.email,
+      organisation: details.organisation,
+      category: details.category,
+      service: details.service,
+      team: details.team,
+      turnover: details.turnover,
+      date,
+      time,
+      timezone: zone,
+      mode,
+      additionalRequirements: details.additionalRequirements,
+    };
+    const fingerprint = JSON.stringify(booking);
+    if (submissionFingerprint.current !== fingerprint) {
+      submissionFingerprint.current = fingerprint;
+      submissionKey.current = crypto.randomUUID();
+    }
+
+    submissionInFlight.current = true;
+    setSubmittingRequest(true);
+    setMessage("");
+    try {
+      const verification = getEmailVerification(verificationScope);
+      const response = await fetchWithCaptchaRetry(verificationScope, "/api/schedule-meeting", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: AbortSignal.timeout(20_000),
+        body: JSON.stringify({
+          ...booking,
+          idempotencyKey: submissionKey.current,
+          consent: true,
+          enquiryAgreementAccepted: "yes",
+          enquiryAgreementId: "enquiry-communication-consultation-consent",
+          captchaToken: verificationScope.querySelector<HTMLInputElement>('input[name="captchaToken"]')?.value || "",
+          humanVerificationToken: verification.humanVerificationToken,
+          emailVerificationToken: verification.emailVerificationToken,
+          website: verificationScope.querySelector<HTMLInputElement>('input[name="website"]')?.value || "",
+        }),
+      });
+      const result = await response.json() as { success?: boolean; message?: string; emailsSent?: boolean };
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || "We couldn't submit your meeting request. Please retry.");
+      }
+      setMessage(result.emailsSent === false
+        ? "Your meeting request was saved, but one or more confirmation emails could not be sent. Please contact advisory@astronisglobal.com if needed."
+        : "");
+      currencyPreviewOpenRef.current = true;
+      setCurrencyPreviewOpen(true);
+    } catch (error) {
+      setMessage(meetingSubmissionErrorMessage(error));
+    } finally {
+      submissionInFlight.current = false;
+      setSubmittingRequest(false);
+    }
   };
   return createPortal(<>
     <div className={styles.backdrop} onMouseDown={(event) => { if (event.target === event.currentTarget) close(); }}>
@@ -237,12 +330,10 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
               ref={proceedToPaymentButton}
               type="button"
               className={styles.primary}
-              onClick={() => {
-                currencyPreviewOpenRef.current = true;
-                setCurrencyPreviewOpen(true);
-              }}
+              disabled={submittingRequest}
+              onClick={submitRequestAndOpenPaymentOptions}
             >
-              Proceed to Payment
+              {submittingRequest ? "Submitting Request..." : "Proceed to Payment"}
             </button>
           </>}
         </div>
@@ -278,6 +369,7 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
           >
             ×
           </button>
+          {message && <p className={styles.error} role="alert">{message}</p>}
           <CurrencyPrototypeOptions className={styles.currencyPreviewCard} titleId="currency-preview-title" />
         </section>
       </div>,

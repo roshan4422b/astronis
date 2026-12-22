@@ -192,8 +192,8 @@ for (const [label, path, options] of directSubmissions) {
   const result = await response.json();
   const rejectionMessage = result.message?.toLowerCase() || "";
   if (label === "schedule meeting") {
-    if (response.status !== 410 || !rejectionMessage.includes("require verified online payment")) {
-      throw new Error(`Legacy schedule-meeting endpoint did not require payment (HTTP ${response.status}).`);
+    if (response.status !== 400 || !rejectionMessage.includes("review the meeting details")) {
+      throw new Error(`Incomplete schedule-meeting request was not rejected (HTTP ${response.status}).`);
     }
     continue;
   }
@@ -221,5 +221,5 @@ if (!honeypotResponse.ok || honeypotResult.success !== true) {
 
 console.log(`Passed: ${formPages.length} public form pages render verification controls.`);
 console.log("Passed: professional application page renders.");
-console.log(`Passed: ${directSubmissions.length} direct submission API requests are rejected without required verification or payment, and enquiry rejects are not CAPTCHA-related.`);
+console.log(`Passed: ${directSubmissions.length} direct submission API requests are rejected without required verification; incomplete meeting requests are rejected and enquiry rejects are not CAPTCHA-related.`);
 console.log("Passed: filled enquiry honeypot receives a success response without being processed.");
