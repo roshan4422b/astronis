@@ -136,16 +136,16 @@ test("renders complete, responsive branded booking templates with escaped form v
   assert.match(companyHtml, /&lt;Test Customer&gt;/);
 });
 
-test("Proceed to Payment opens the currency prototype popup without submitting the form", async () => {
+test("Proceed to Payment starts the server-backed checkout", async () => {
   const modal = await readFile(
     new URL("../src/app/_components/schedule-meeting-modal.tsx", import.meta.url),
     "utf8",
   );
-  assert.match(modal, /currencyPreviewOpen && createPortal/);
-  assert.match(modal, /setCurrencyPreviewOpen\(true\)/);
-  assert.match(modal, /CurrencyPrototypeOptions className=\{styles\.currencyPreviewCard\} titleId="currency-preview-title"/);
-  assert.match(modal, /aria-label="Close currency options"/);
-  assert.doesNotMatch(modal, /fetchWithCaptchaRetry|getFormVerification|startPayment|https:\/\/rzp\.io/);
+  assert.match(modal, /const startPayment = async \(\) =>/);
+  assert.match(modal, /\/api\/schedule-meeting\/order/);
+  assert.match(modal, /\/api\/schedule-meeting\/verify/);
+  assert.match(modal, /emailVerified/);
+  assert.doesNotMatch(modal, /CurrencyPrototypeOptions|https:\/\/rzp\.io/);
 });
 
 test("sends both notifications once for a verified booking and excludes payment identifiers", async () => {
