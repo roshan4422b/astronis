@@ -65,6 +65,26 @@ function revalidateContent(collection: string, slug: string, sourcePath?: string
     revalidatePath("/professionals/experts-by-service");
     revalidatePath("/professionals/experts-by-jurisdiction");
     revalidatePath("/professionals/insights-by-professional");
+    for (const path of [
+      "/industries/real-estate-and-construction",
+      "/industries/telecommunications",
+      "/industries/education",
+      "/industries/manufacturing",
+      "/industries/automotive-and-mobility",
+      "/industries/infrastructure",
+      "/industries/mining-metals-and-natural-resources",
+      "/industries/hospitality",
+      "/technology-and-digital-solutions/digital-business-solutions",
+      "/technology-and-digital-solutions/regtech-and-compliance-technology",
+      "/technology-and-digital-solutions/legal-technology",
+      "/technology-and-digital-solutions/data-ai-and-automation",
+      "/technology-and-digital-solutions/cloud-and-collaboration",
+      "/technology-and-digital-solutions/client-enterprise-portals",
+      "/technology-and-digital-solutions/cybersecurity-data-protection/cybersecurity-readiness",
+      "/technology-and-digital-solutions/technology-insights",
+    ]) {
+      revalidatePath(path);
+    }
   }
   if (["services", "industries", "professionals", "global-presence", "technology", "insights"].includes(collection)) {
     const listings: Record<string, string> = {

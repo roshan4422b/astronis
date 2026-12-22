@@ -4,7 +4,7 @@ import Icon from "../_components/icon";
 import HeroPriorities from "./hero-priorities";
 import EnquiryForm from "../contact/enquiry-form";
 import { industries } from "@/content/site";
-import { professionals } from "../professionals/leadership";
+import { getFeaturedPublicProfessionals } from "@/lib/cms/professionals";
 import styles from "./manufacturing.module.css";
 import estate from "./real-estate.module.css";
 import infrastructure from "./infrastructure.module.css";
@@ -49,7 +49,8 @@ function Heading({ eyebrow, title, id }: { eyebrow: string; title: string; id: s
   return <div><span className={styles.eyebrow}>{eyebrow}</span><h2 id={id}>{title}</h2></div>;
 }
 
-export default function Infrastructure() {
+export default async function Infrastructure() {
+  const professionals = await getFeaturedPublicProfessionals();
   return <div className={`${styles.page} ${estate.page} ${infrastructure.page}`}>
     <section className={`${styles.hero} ${estate.hero}`} aria-labelledby="infrastructure-title">
       <Image src="/nergy, Power & Renewables .png" alt="Renewable energy and sustainable infrastructure" fill preload sizes="100vw" />

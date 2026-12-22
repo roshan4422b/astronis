@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Image from "../../_components/asset-image";
 import Icon from "../../_components/icon";
-import { professionals } from "../../professionals/leadership";
+import { getFeaturedPublicProfessionals } from "@/lib/cms/professionals";
 import { regtechSolutions } from "@/content/regtech-solutions";
 import Enquiry from "../enquiry";
 import sharedStyles from "../digital-business-solutions/digital-business.module.css";
@@ -29,7 +29,8 @@ function TextLink({ href, children }: { href: string; children: React.ReactNode 
   return <Link className={styles.textLink} href={href}>{children}<Icon name="arrow" /></Link>;
 }
 
-export default function RegtechPage() {
+export default async function RegtechPage() {
+  const professionals = await getFeaturedPublicProfessionals();
   return <div className={`technology-digital-page ${styles.page}`}>
     <section className={styles.hero} aria-labelledby="regtech-title">
       <Image src="/FinTech & Digital Finance .png" alt="Digital finance and connected regulatory technology" fill preload sizes="100vw" />

@@ -4,7 +4,7 @@ import Icon from "../_components/icon";
 import HeroPriorities from "./hero-priorities";
 import EnquiryForm from "../contact/enquiry-form";
 import { industries } from "@/content/site";
-import { professionals } from "../professionals/leadership";
+import { getFeaturedPublicProfessionals } from "@/lib/cms/professionals";
 import styles from "./manufacturing.module.css";
 import estate from "./real-estate.module.css";
 import telecom from "./telecommunications.module.css";
@@ -49,7 +49,8 @@ function Heading({ eyebrow, title, id }: { eyebrow: string; title: string; id: s
   return <div><span className={styles.eyebrow}>{eyebrow}</span><h2 id={id}>{title}</h2></div>;
 }
 
-export default function Telecommunications() {
+export default async function Telecommunications() {
+  const professionals = await getFeaturedPublicProfessionals();
   return <div className={`${styles.page} ${estate.page} ${telecom.page}`}>
     <section className={`${styles.hero} ${estate.hero}`} aria-labelledby="telecom-title">
       <Image src="/Telecommunications & Digital Infrastructure .png" alt="Telecommunications networks and digital infrastructure" fill preload sizes="100vw" />

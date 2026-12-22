@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "@/app/_components/asset-image";
 import Icon from "@/app/_components/icon";
 import TechnologyEnquiryForm from "@/components/forms/TechnologyEnquiryForm";
+import type { ProfessionalRecord } from "@/app/professionals/leadership";
 import styles from "./technology-insights.module.css";
 
 type InsightItem = {
@@ -223,30 +224,6 @@ const services = [
   ["Cloud & Digital Infrastructure", "/Technology&Digital/Banner- Cloud & Digital Infrastructure .png", "/technology-and-digital-solutions/cloud-and-collaboration"],
 ] as const;
 
-const professionals = [
-  {
-    name: "Krishna Kumar Mishra",
-    role: "Founder Partner",
-    expertise: "Technology, Regulatory & Digital Advisory",
-    image: "/Professionals/krishna_kumar_mishra_full.png",
-    href: "/professionals/krishna-kumar-mishra",
-  },
-  {
-    name: "Priti Mishra",
-    role: "Partner",
-    expertise: "Digital Strategy & Compliance",
-    image: "/Professionals/pritimishra_full.png",
-    href: "/professionals/priti-mishra",
-  },
-  {
-    name: "Krishna Nand Mishra",
-    role: "Professional Team",
-    expertise: "Legal, regulatory & business advisory",
-    image: "/Professionals/Krishna_nand.jpeg",
-    href: "/professionals/krishna-nand-mishra",
-  },
-] as const;
-
 const trending = [
   "AI and the Future of Legal Services in India",
   "Draft DPDP Rules – Key Compliance Takeaways",
@@ -274,7 +251,7 @@ function ImageCard({
   </Link>;
 }
 
-export default function TechnologyInsights() {
+export default function TechnologyInsights({ professionals }: { professionals: ProfessionalRecord[] }) {
   const [query, setQuery] = useState("");
   const [activeSearch, setActiveSearch] = useState("");
   const [filterValues, setFilterValues] = useState<FilterValues>(emptyFilters);
@@ -410,10 +387,13 @@ export default function TechnologyInsights() {
       <section className={styles.bottomGrid}>
         <div className={styles.professionalsSection}>
           <div className={styles.headingLine}><div><span className={styles.expertiseEyebrow}>Connected Expertise</span><h2 className={styles.sectionTitle}>Insights by Professionals</h2></div><ArrowLink href="/professionals">View All Professionals</ArrowLink></div>
-          <div className={styles.professionalCards}>{professionals.map((professional, index) => <article className={`${styles.professionalCard} ${index === 2 ? styles.teamProfessional : ""}`} key={professional.name}>
-            <Link href={professional.href} className={styles.professionalImage}><Image src={professional.image} alt={professional.name} fill sizes="(max-width: 720px) 80vw, 22vw" /></Link>
-            <div className={styles.professionalCopy}><h3>{professional.name}</h3><p>{professional.role}</p><p>{professional.expertise}</p><ArrowLink href={professional.href}>{index === 2 ? "Meet the team" : "View Insights"}</ArrowLink></div>
-          </article>)}</div>
+          <div className={styles.professionalCards}>{professionals.map((professional, index) => {
+            const href = `/professionals/${professional.slug}`;
+            return <article className={`${styles.professionalCard} ${index === 2 ? styles.teamProfessional : ""}`} key={professional.slug}>
+              <Link href={href} className={styles.professionalImage}><Image src={professional.image} alt={professional.name} fill sizes="(max-width: 720px) 80vw, 22vw" /></Link>
+              <div className={styles.professionalCopy}><h3>{professional.name}</h3><p>{professional.role}</p><p>{professional.expertise}</p><ArrowLink href={href}>{index === 2 ? "Meet the team" : "View Insights"}</ArrowLink></div>
+            </article>;
+          })}</div>
         </div>
 
         <section className={styles.trendingSection}>
