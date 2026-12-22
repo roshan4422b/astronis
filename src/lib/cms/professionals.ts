@@ -68,3 +68,15 @@ export async function getPublicProfessionals(): Promise<ProfessionalRecord[]> {
       .map((person) => ({ ...person })),
   ];
 }
+
+export async function getFeaturedPublicProfessionals(limit = 2): Promise<ProfessionalRecord[]> {
+  const publishedProfessionals = await getPublicProfessionals();
+  const publishedBySlug = new Map(publishedProfessionals.map((person) => [person.slug, person]));
+
+  return professionals
+    .slice(0, limit)
+    .flatMap((person) => {
+      const published = publishedBySlug.get(person.slug);
+      return published ? [published] : [];
+    });
+}

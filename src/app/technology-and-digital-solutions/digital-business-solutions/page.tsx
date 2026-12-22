@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Image from "../../_components/asset-image";
 import Icon from "../../_components/icon";
-import { professionals } from "../../professionals/leadership";
+import { getFeaturedPublicProfessionals } from "@/lib/cms/professionals";
 import { digitalBusinessInsights, digitalSolutions } from "@/content/digital-solutions";
 import Enquiry from "../enquiry";
 import styles from "./digital-business.module.css";
@@ -27,7 +27,8 @@ function TextLink({ href, children }: { href: string; children: React.ReactNode 
   return <Link className={styles.textLink} href={href}>{children}<Icon name="arrow" /></Link>;
 }
 
-export default function DigitalBusinessPage() {
+export default async function DigitalBusinessPage() {
+  const professionals = await getFeaturedPublicProfessionals();
   return <div className={`technology-digital-page ${styles.page}`}>
     <section className={styles.hero} aria-labelledby="digital-title">
       <Image src="/professional-collaboration-hero.png" alt="Business professionals collaborating in a modern office" fill preload sizes="100vw" />

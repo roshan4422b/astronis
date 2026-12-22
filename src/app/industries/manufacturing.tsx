@@ -5,7 +5,7 @@ import HeroPriorities from "./hero-priorities";
 import EnquiryForm from "../contact/enquiry-form";
 import { industries } from "@/content/site";
 import { corporateArticles } from "@/content/corporate-articles";
-import { professionals } from "../professionals/leadership";
+import { getFeaturedPublicProfessionals } from "@/lib/cms/professionals";
 import styles from "./manufacturing.module.css";
 
 const navigation = [["overview", "Overview"], ["challenges", "Key Issues"], ["solutions", "Our Solutions"], ["approach", "Our Approach"], ["insights", "Insights"], ["experts", "Meet Our Experts"], ["faq", "FAQs"]];
@@ -48,7 +48,8 @@ function Heading({ eyebrow, title, id }: { eyebrow: string; title: string; id: s
   return <div><span className={styles.eyebrow}>{eyebrow}</span><h2 id={id}>{title}</h2></div>;
 }
 
-export default function Manufacturing() {
+export default async function Manufacturing() {
+  const professionals = await getFeaturedPublicProfessionals();
   return <div className={styles.page}>
     <section className={styles.hero} aria-labelledby="manufacturing-title">
       <Image src="/Manufacturing & Industrial .png" alt="Modern manufacturing facility with industrial machinery and automated production equipment" fill preload sizes="100vw" />

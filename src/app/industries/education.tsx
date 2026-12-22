@@ -4,7 +4,7 @@ import Icon from "../_components/icon";
 import HeroPriorities from "./hero-priorities";
 import EnquiryForm from "../contact/enquiry-form";
 import { industries } from "@/content/site";
-import { professionals } from "../professionals/leadership";
+import { getFeaturedPublicProfessionals } from "@/lib/cms/professionals";
 import styles from "./manufacturing.module.css";
 import estate from "./real-estate.module.css";
 
@@ -48,7 +48,8 @@ function Heading({ eyebrow, title, id }: { eyebrow: string; title: string; id: s
   return <div><span className={styles.eyebrow}>{eyebrow}</span><h2 id={id}>{title}</h2></div>;
 }
 
-export default function Education() {
+export default async function Education() {
+  const professionals = await getFeaturedPublicProfessionals();
   return <div className={`${styles.page} ${estate.page}`}>
     <section className={`${styles.hero} ${estate.hero}`} aria-labelledby="education-title">
       <Image src="/Education & EdTech .png" alt="Education campus and learning facilities" fill preload sizes="100vw" />

@@ -3,7 +3,7 @@ import Link from "next/link";
 import AssetImage from "@/app/_components/asset-image";
 import Icon from "@/app/_components/icon";
 import TechnologyEnquiryForm from "@/components/forms/TechnologyEnquiryForm";
-import { professionals } from "@/app/professionals/leadership";
+import { getFeaturedPublicProfessionals } from "@/lib/cms/professionals";
 import { digitalBusinessPath, cybersecurityReadinessPath } from "@/content/digital-solutions";
 import { dataAiPath } from "@/content/data-ai-solutions";
 import { regtechPath } from "@/content/regtech-solutions";
@@ -101,7 +101,8 @@ function ClientTextLink({ href, children }: { href: string; children: React.Reac
   return <Link className={clientStyles.textLink} href={href}>{children}<Icon name="arrow" /></Link>;
 }
 
-export default function CybersecurityReadinessPage() {
+export default async function CybersecurityReadinessPage() {
+  const professionals = await getFeaturedPublicProfessionals();
   return <div className={`technology-digital-page ${styles.page}`}>
     <section className={styles.hero} aria-labelledby="cybersecurity-title">
       <AssetImage src="/Technology, IT & ITES .png" alt="Enterprise cybersecurity dashboard and connected technology environment" fill preload sizes="100vw" />

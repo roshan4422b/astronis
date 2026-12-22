@@ -3,7 +3,7 @@ import Link from "next/link";
 import AssetImage from "@/app/_components/asset-image";
 import Icon from "@/app/_components/icon";
 import TechnologyEnquiryForm from "@/components/forms/TechnologyEnquiryForm";
-import { professionals } from "@/app/professionals/leadership";
+import { getFeaturedPublicProfessionals } from "@/lib/cms/professionals";
 import { cloudCollaborationInsights, cloudCollaborationPath, digitalBusinessPath } from "@/content/digital-solutions";
 import { dataAiPath } from "@/content/data-ai-solutions";
 import { regtechPath } from "@/content/regtech-solutions";
@@ -102,7 +102,8 @@ function ClientTextLink({ href, children }: { href: string; children: React.Reac
   return <Link className={clientStyles.textLink} href={href}>{children}<Icon name="arrow" /></Link>;
 }
 
-export default function CloudCollaborationPage() {
+export default async function CloudCollaborationPage() {
+  const professionals = await getFeaturedPublicProfessionals();
   return <div className={`technology-digital-page ${styles.page}`}>
     <section className={styles.hero} aria-labelledby="cloud-title">
       <AssetImage src="/Technology&Digital/Banner- Cloud & Digital Infrastructure .png" alt="Cloud infrastructure supporting a connected enterprise workplace" fill preload sizes="100vw" />

@@ -4,7 +4,7 @@ import Icon from "../_components/icon";
 import HeroPriorities from "./hero-priorities";
 import EnquiryForm from "../contact/enquiry-form";
 import { industries } from "@/content/site";
-import { professionals } from "../professionals/leadership";
+import { getFeaturedPublicProfessionals } from "@/lib/cms/professionals";
 import styles from "./manufacturing.module.css";
 import estate from "./real-estate.module.css";
 import hospitality from "./hospitality.module.css";
@@ -49,7 +49,8 @@ function Heading({ eyebrow, title, id }: { eyebrow: string; title: string; id: s
   return <div><span className={styles.eyebrow}>{eyebrow}</span><h2 id={id}>{title}</h2></div>;
 }
 
-export default function Hospitality() {
+export default async function Hospitality() {
+  const professionals = await getFeaturedPublicProfessionals();
   return <div className={`${styles.page} ${estate.page} ${hospitality.page}`}>
     <section className={`${styles.hero} ${estate.hero}`} aria-labelledby="hospitality-title">
       <Image src="/Hospitality, Travel & Tourism .png" alt="Hospitality destination with resort and leisure facilities" fill preload sizes="100vw" />

@@ -3,7 +3,7 @@ import Link from "next/link";
 import AssetImage from "@/app/_components/asset-image";
 import Icon from "@/app/_components/icon";
 import TechnologyEnquiryForm from "@/components/forms/TechnologyEnquiryForm";
-import { professionals } from "@/app/professionals/leadership";
+import { getFeaturedPublicProfessionals } from "@/lib/cms/professionals";
 import { clientEnterprisePortalsPath, digitalBusinessInsights, digitalBusinessPath } from "@/content/digital-solutions";
 import { dataAiPath } from "@/content/data-ai-solutions";
 import { legalTechnologyPath } from "@/content/legal-technology";
@@ -116,7 +116,8 @@ function ArrowLink({ href, children }: { href: string; children: React.ReactNode
   return <Link className={styles.textLink} href={href}>{children}<Icon name="arrow" /></Link>;
 }
 
-export default function ClientEnterprisePortalsPage() {
+export default async function ClientEnterprisePortalsPage() {
+  const professionals = await getFeaturedPublicProfessionals();
   return (
     <div className={`technology-digital-page ${styles.page}`}>
       <section className={styles.hero} aria-labelledby="portals-title">
