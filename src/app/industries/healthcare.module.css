@@ -4,13 +4,16 @@
 .hero::after { background: linear-gradient(90deg, #031d3bf5 0%, #032448df 32%, #052b5550 68%, #032448c9 100%); }
 .hero h1 { font-size: max(var(--font-size-min), clamp(47px, 5.3vw, 74px)); }
 .heroCopy { max-width: 635px; }
-.overviewGrid { grid-template-columns: minmax(0, 1.15fr) minmax(330px, .85fr); align-items: start; }
-.overviewGrid > .sectors { padding: 26px; }
+.overviewGrid { grid-template-columns: minmax(0, 1.05fr) minmax(470px, .95fr); align-items: start; }
+.overviewGrid > .sectors { padding: 22px; }
 .sectors h3 { font-size: max(var(--font-size-min), 24px); }
-.sectors ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
-.sectors li { min-height: 87px; padding: 13px; font-size: max(var(--font-size-min), 12px); }
+.sectors ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.sectors li { min-height: 72px; flex-direction: row; align-items: center; gap: 12px; padding: 12px 14px; font-size: max(var(--font-size-min), 12px); }
+.sectors li svg { width: 25px; height: 25px; flex: none; }
 .benefits { margin-top: 24px; }
 .benefits article { background: linear-gradient(145deg, #f7fbff, #eaf3fc); }
+.solutionsHeading h2 { white-space: nowrap; }
+@media(max-width:900px){.solutionsHeading h2{white-space:normal}}
 .challengeGrid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .challengeGrid .challengeCard,
 .challengeGrid .challengeCard:nth-last-child(-n+2) { grid-column: auto; }
@@ -21,7 +24,8 @@
 .relatedGrid > a { min-width: 0; }
 .contactImage { aspect-ratio: 1.7; }
 @media (hover: hover) and (pointer: fine) {
-  .benefits article:hover { background: #dcecf9; }
+  .benefits article:hover { background: #0b5dbb; border-color: #0b5dbb; color: #fff; transform: translateY(-3px); box-shadow: 0 8px 20px #0b5dbb38; }
+  .benefits article:hover :is(h3,p,svg) { color: #fff !important; }
   .challengeCard:hover { border-color: #5da3c7; box-shadow: 0 15px 30px #0a496025; }
   .relatedGrid > a:hover { background: #e7f4f8; }
 }

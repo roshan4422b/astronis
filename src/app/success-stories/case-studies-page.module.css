@@ -398,6 +398,12 @@
   line-height: 1.25;
 }
 
+.featuredBody .badge {
+  padding: 0;
+  background: transparent;
+  color: #0751a9;
+}
+
 .featuredBody h3 {
   margin-top: 4px;
   color: #102651;
@@ -413,17 +419,35 @@
 .readLink {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  justify-content: center;
+  gap: 8px;
   margin-top: auto;
-  padding-top: 6px;
-  color: var(--blue) !important;
+  min-height: 34px;
+  padding: 8px 12px;
+  border: 1px solid var(--blue);
+  border-radius: 3px;
+  background: var(--blue);
+  color: #fff !important;
   font-size: max(var(--font-size-min), 9px);
   font-weight: 700;
+  transition: transform 0.2s, background-color 0.2s, box-shadow 0.2s;
+}
+
+.readLink:hover,
+.readLink:focus-visible {
+  transform: translateY(-1px);
+  background: #0647b5;
+  box-shadow: 0 5px 12px #0751db40;
 }
 
 .readLink svg {
   width: 12px;
   height: 12px;
+}
+
+.readLink span {
+  color: #fff !important;
+  line-height: 1.2;
 }
 
 .emptyState {
@@ -449,6 +473,7 @@
 }
 
 .impactItem {
+  position: relative;
   display: flex;
   min-width: 0;
   align-items: center;
@@ -456,6 +481,19 @@
   gap: 8px;
   padding: 8px 9px;
   border-right: 1px solid #e1eaf4;
+  transition: background-color 0.2s, box-shadow 0.2s;
+}
+
+.impactItem:hover {
+  z-index: 1;
+  background: #1056d5;
+  box-shadow: 0 8px 18px #1056d566;
+}
+
+.impactItem:hover > svg,
+.impactItem:hover strong,
+.impactItem:hover small {
+  color: #fff;
 }
 
 .impactItem:last-child {
@@ -516,13 +554,8 @@
   background: linear-gradient(90deg, #fff 86%, #ffffffed);
 }
 
-.storyCopy .badge {
-  background: #0751db;
-  font-size: max(var(--font-size-min), 7px);
-}
-
 .storyCopy h3 {
-  margin-top: 4px;
+  margin-top: 0;
   color: #102651;
   font: 600 12px/1.16 Georgia, "Times New Roman", serif;
 }
@@ -531,13 +564,6 @@
   margin-top: 3px;
   color: #68758a;
   font: 9px/1.32 Georgia, "Times New Roman", serif;
-}
-
-.storyCopy > strong {
-  margin-top: auto;
-  padding-top: 4px;
-  color: #174579;
-  font: 700 8px/1.2 Georgia, "Times New Roman", serif;
 }
 
 .industryGrid {
@@ -591,11 +617,18 @@
   border: 1px solid var(--line);
   border-radius: 4px;
   background: #fff;
+  transition: transform 0.2s, border-color 0.2s, background-color 0.2s, box-shadow 0.2s;
 }
 
-.resourceCard:hover {
-  border-color: #b4c9e2;
-  box-shadow: 0 3px 10px #09234d10;
+.resourceCard:is(:hover, :focus-visible) {
+  transform: translateY(-4px);
+  border-color: #1056d5;
+  background: #1056d5;
+  box-shadow: 0 8px 18px #1056d566;
+}
+
+.resourceCard:is(:hover, :focus-visible) :is(strong, small, em, svg) {
+  color: #fff;
 }
 
 .resourceCard > svg {
@@ -1275,9 +1308,15 @@
   .featuredImage img,
   .testimonialTrack,
   .primaryButton,
-  .secondaryButton {
+  .secondaryButton,
+  .impactItem,
+  .resourceCard {
     scroll-behavior: auto;
     transition: none;
+  }
+
+  .resourceCard:is(:hover, :focus-visible) {
+    transform: none;
   }
 }
 
@@ -1336,12 +1375,8 @@
   background: #fff;
 }
 
-.storyCopy .badge {
-  font-size: max(var(--font-size-min), 10px);
-}
-
 .storyCopy h3 {
-  margin-top: 7px;
+  margin-top: 0;
   font-size: max(var(--font-size-min), 18px);
 }
 
@@ -1349,11 +1384,6 @@
   margin-top: 6px;
   font-size: max(var(--font-size-min), 14px);
   line-height: 1.45;
-}
-
-.storyCopy > strong {
-  margin-top: 8px;
-  font-size: max(var(--font-size-min), 14px);
 }
 
 .industryGrid {
@@ -1660,10 +1690,6 @@
   padding: 10px;
 }
 
-.storyCopy .badge {
-  font-size: max(var(--font-size-min), 9px);
-}
-
 .storyCopy h3 {
   font-size: max(var(--font-size-min), 16px);
 }
@@ -1671,10 +1697,6 @@
 .storyCopy p {
   font-size: max(var(--font-size-min), 14px);
   line-height: 1.4;
-}
-
-.storyCopy > strong {
-  font-size: max(var(--font-size-min), 12px);
 }
 
 .industryCard {
@@ -2095,12 +2117,8 @@
   background: #fff;
 }
 
-.storyCopy .badge {
-  font-size: max(var(--font-size-min), 12px);
-}
-
 .storyCopy h3 {
-  margin-top: 7px;
+  margin-top: 0;
   font-size: max(var(--font-size-min), 18px);
 }
 
@@ -2108,11 +2126,6 @@
   margin-top: 6px;
   font-size: max(var(--font-size-min), 14px);
   line-height: 1.45;
-}
-
-.storyCopy > strong {
-  margin-top: 8px;
-  font-size: max(var(--font-size-min), 14px);
 }
 
 .industryGrid {
@@ -2204,6 +2217,10 @@
 .subscribeInner form > p {
   font-size: max(var(--font-size-min), 14px);
   line-height: 1.4;
+}
+
+.subscribeInner form :global([class*="__heading"]) {
+  color: #173451 !important;
 }
 
 @media (max-width: 700px) {

@@ -137,10 +137,10 @@
   letter-spacing: 0.15em;
 }
 
-/* Belief / quote section */
+/* Belief section */
 .belief {
   display: grid;
-  grid-template-columns: 1.2fr 0.65fr 1.3fr;
+  grid-template-columns: 1fr 1.15fr;
   gap: 26px;
   align-items: stretch;
   padding-block: 38px;
@@ -148,34 +148,6 @@
 
 .belief > div:first-child {
   align-self: center;
-}
-
-.quote {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  margin: 0;
-  padding: 26px 24px;
-  border: 1px solid #dce8f6;
-  border-radius: 15px;
-  background: linear-gradient(140deg, #f4f9ff, #eaf3fd);
-  box-shadow: 0 10px 24px -20px #10396560;
-}
-
-.quote > span:first-child {
-  color: #77b8ed;
-  font: 54px/0.8 Georgia, serif;
-}
-
-.quote p {
-  margin-top: 10px;
-  color: #123c70;
-  font: italic 22px/1.35 Georgia, serif;
-}
-
-.quote .rule {
-  margin-bottom: 0;
 }
 
 .beliefImage {
@@ -236,57 +208,45 @@
   margin-bottom: 28px;
 }
 
-.sectionHeading > p {
-  color: #5d7794;
-  font: italic 18px/1.4 Georgia, serif;
-  text-align: right;
-}
-
 .valueGrid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 20px;
+  gap: 12px;
 }
 
 .valueCard {
   position: relative;
   overflow: hidden;
-  padding: 26px;
+  padding: 18px;
   border: 1px solid #d9e5f2;
   border-radius: 17px;
   background: linear-gradient(145deg, #fff 45%, #eff6fd);
   box-shadow: 0 12px 28px -22px #16457760;
-  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
-}
-
-.valueCard:first-child {
-  color: #fff;
-  background: radial-gradient(ellipse at 100% 0, #285f95, transparent 70%), #092b50;
-  border-color: #315c82;
+  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
 }
 
 .cardTop {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 23px;
+  margin-bottom: 14px;
 }
 
 .iconBadge {
   display: grid;
   place-items: center;
-  width: 54px;
-  height: 54px;
+  width: 44px;
+  height: 44px;
   border: 1px solid #cfe4f8;
   border-radius: 14px;
   background: linear-gradient(145deg, #f6fbff, #e0effe);
   color: #0878cd;
-  transition: background 0.25s, color 0.25s, transform 0.25s;
+  transition: background 0.25s, color 0.25s, border-color 0.25s, transform 0.25s;
 }
 
 .iconBadge svg {
-  width: 29px;
-  height: 29px;
+  width: 23px;
+  height: 23px;
 }
 
 .cardNumber {
@@ -294,23 +254,13 @@
   font: 30px/1 Georgia, serif;
 }
 
-.valueCard:first-child .iconBadge {
-  background: #ffffff0b;
-  border-color: #ffffff26;
-  color: #afe0ff;
-}
-
-.valueCard:first-child .cardNumber {
-  color: #74a0c5;
-}
-
 .valueCard h3 {
-  margin-bottom: 11px;
-  font: 400 25px/1.2 Georgia, serif;
+  margin-bottom: 6px;
+  font: 400 20px/1.2 Georgia, serif;
 }
 
 .valueCard .tagline {
-  min-height: 44px;
+  min-height: 32px;
   color: #244f7c;
   font-size: max(var(--font-size-min), 13px);
   font-weight: 600;
@@ -318,27 +268,18 @@
 }
 
 .valueCard .valueDescription {
-  margin-top: 13px;
-  padding-top: 13px;
+  margin-top: 8px;
+  padding-top: 8px;
   border-top: 1px solid #dfe9f3;
   font-size: max(var(--font-size-min), 12px);
   line-height: 1.7;
 }
 
-.valueCard:first-child .tagline {
-  color: #e3f3ff;
-}
-
-.valueCard:first-child .valueDescription {
-  border-color: #ffffff20;
-  color: #c3d7ec;
-}
-
 .cardLine {
   position: absolute;
-  right: 26px;
+  right: 18px;
   bottom: 0;
-  left: 26px;
+  left: 18px;
   height: 3px;
   background: linear-gradient(90deg, #0d75ce, #65cbff);
   transform: scaleX(0.2);
@@ -403,7 +344,7 @@
   border: 1px solid #83b7e32e;
   border-radius: 12px;
   background: linear-gradient(135deg, #ffffff09, #ffffff02);
-  transition: border-color 0.25s, background 0.25s;
+  transition: transform 0.25s, border-color 0.25s, background 0.25s, box-shadow 0.25s;
 }
 
 .principleIcon {
@@ -476,7 +417,6 @@
   border-radius: 14px;
   background: linear-gradient(145deg, #fff, #f3f8fe);
   box-shadow: 0 12px 25px -18px #143a6b70;
-  transition: transform 0.25s, box-shadow 0.25s, border-color 0.25s;
 }
 
 .impactImage {
@@ -487,7 +427,6 @@
 
 .impactImage img {
   object-fit: cover;
-  transition: transform 0.5s;
 }
 
 .impactCard:nth-child(2) img {
@@ -564,16 +503,17 @@
 
 /* Hover states */
 @media (hover: hover) and (pointer: fine) {
-  .valueCard:hover,
-  .impactCard:hover {
+  .valueCard:hover {
     transform: translateY(-6px);
-    border-color: #7db8e7;
-    box-shadow: 0 23px 35px -20px #113d7160;
+    border-color: #0b51d9;
+    background: #0b51d9;
+    box-shadow: 0 23px 35px -20px #0b51d966;
   }
 
   .valueCard:hover .iconBadge {
-    background: #096ec0;
-    color: #fff;
+    background: #fff;
+    border-color: #fff;
+    color: #0b51d9;
     transform: translateY(-2px);
   }
 
@@ -581,13 +521,16 @@
     transform: scaleX(1);
   }
 
-  .impactCard:hover img {
-    transform: scale(1.055);
+  .principles li:hover {
+    transform: translateY(-3px);
+    border-color: #8bc5ff;
+    background: #0b51d9;
+    box-shadow: 0 12px 24px #001c3d66;
   }
 
-  .principles li:hover {
-    border-color: #7fc8ff80;
-    background: #ffffff0c;
+  .principles li:hover .principleIcon {
+    color: #0b51d9;
+    background: #fff;
   }
 
   .action:hover {
@@ -606,20 +549,15 @@
 /* Responsive */
 @media (max-width: 1100px) {
   .belief {
-    grid-template-columns: 1.2fr 0.8fr;
-  }
-
-  .beliefImage {
-    grid-column: 1 / -1;
-    min-height: 240px;
+    grid-template-columns: 1fr 1fr;
   }
 
   .valueCard {
-    padding: 22px;
+    padding: 18px;
   }
 
   .valueCard h3 {
-    font-size: max(var(--font-size-min), 22px);
+    font-size: max(var(--font-size-min), 20px);
   }
 
   .professionalGrid {
@@ -695,27 +633,18 @@
     padding-block: 28px;
   }
 
-  .quote {
-    padding: 24px;
-  }
-
   .sectionHeading {
     flex-direction: column;
     align-items: flex-start;
     gap: 13px;
   }
 
-  .sectionHeading > p {
-    font-size: max(var(--font-size-min), 16px);
-    text-align: left;
-  }
-
   .valueGrid {
-    gap: 13px;
+    gap: 10px;
   }
 
   .valueCard {
-    padding: 20px 16px;
+    padding: 15px 13px;
   }
 
   .cardNumber {
@@ -734,12 +663,12 @@
   }
 
   .valueCard h3 {
-    font-size: max(var(--font-size-min), 21px);
+    font-size: max(var(--font-size-min), 19px);
     overflow-wrap: anywhere;
   }
 
   .valueCard .tagline {
-    min-height: 59px;
+    min-height: 38px;
     font-size: max(var(--font-size-min), 12px);
   }
 
@@ -791,9 +720,8 @@
   }
 
   .valueCard:hover,
-  .impactCard:hover,
   .valueCard:hover .iconBadge,
-  .impactCard:hover img,
+  .principles li:hover,
   .action:hover svg {
     transform: none;
   }

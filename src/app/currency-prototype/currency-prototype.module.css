@@ -1,0 +1,7 @@
+.page {
+  display: grid;
+  min-height: 520px;
+  place-items: center;
+  padding: clamp(32px, 7vw, 80px) 20px;
+  background: var(--pale);
+}

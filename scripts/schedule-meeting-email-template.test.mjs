@@ -3,6 +3,7 @@ import test from "node:test";
 import { readFile } from "node:fs/promises";
 import {
   companyMeetingEmailTemplate,
+  meetingEmailFieldRows,
   visitorMeetingEmailTemplate,
 } from "../src/lib/schedule-meeting-email.templates.ts";
 import { deliverMeetingConfirmationEmails } from "../src/lib/schedule-meeting-confirmation.workflow.ts";
@@ -42,6 +43,7 @@ const booking = {
   preferred_date: details.meetingDate,
   preferred_time: details.meetingTime,
   meeting_mode: details.meetingMode,
+  additional_requirements: details.additionalRequirements,
   timezone: details.timezone,
   booking_status: "confirmed",
   payment_status: "paid",
@@ -121,7 +123,9 @@ test("renders complete, responsive branded booking templates with escaped form v
       "10:00 AM",
       "Asia/Kolkata",
       "Video Meeting",
-      "₹500 (INR)",
+      "₹500",
+      "Selected currency",
+      "INR",
       "Needs an accessible meeting room",
       "advisory@astronisglobal.com",
       "+91 9311664455",
@@ -134,17 +138,64 @@ test("renders complete, responsive branded booking templates with escaped form v
   assert.match(companyHtml, /New Meeting Booking Notification/);
   assert.match(visitorHtml, /Meeting Booking Confirmation/);
   assert.match(companyHtml, /&lt;Test Customer&gt;/);
+
+  assert.deepEqual(meetingEmailFieldRows(details).map(([label]) => label), [
+    "Booking reference",
+    "Booking status",
+    "Full name",
+    "Email address",
+    "Mobile number",
+    "Company name",
+    "Required category",
+    "Selected service",
+    "Number of team members",
+    "Annual turnover",
+    "Scheduled meeting date",
+    "Day of the week",
+    "Scheduled meeting time",
+    "Time zone",
+    "Meeting mode",
+    "Additional meeting requirements",
+    "Consultation fee",
+    "Selected currency",
+  ]);
 });
 
-test("Proceed to Payment saves the meeting before opening the unchanged Razorpay link", async () => {
-  const modal = await readFile(
-    new URL("../src/app/_components/schedule-meeting-modal.tsx", import.meta.url),
-    "utf8",
+test("shows Not provided for empty optional booking fields in both templates", () => {
+  const incompleteDetails = {
+    ...details,
+    additionalRequirements: " ",
+    dayOfWeek: undefined,
+  };
+  for (const html of [
+    companyMeetingEmailTemplate(incompleteDetails),
+    visitorMeetingEmailTemplate(incompleteDetails),
+  ]) {
+    assert.match(html, /Additional meeting requirements<\/th><td[^>]*>Not provided/);
+    assert.match(html, /Day of the week<\/th><td[^>]*>Not provided/);
+  }
+});
+
+test("submits the verified meeting request before opening the payment options", async () => {
+  const [modal, route] = await Promise.all([
+    readFile(new URL("../src/app/_components/schedule-meeting-modal.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/app/api/schedule-meeting/route.ts", import.meta.url), "utf8"),
+  ]);
+  assert.match(modal, /fetchWithCaptchaRetry\(verificationScope, "\/api\/schedule-meeting"/);
+  assert.match(modal, /getEmailVerification\(verificationScope\)/);
+  assert.ok(
+    modal.indexOf('fetchWithCaptchaRetry(verificationScope, "/api/schedule-meeting"') <
+      modal.indexOf("setCurrencyPreviewOpen(true)"),
+    "save and notify before showing the existing currency/payment options",
   );
-  assert.match(modal, /fetch\("\/api\/schedule-meeting"/);
-  assert.match(modal, /result\.success !== true/);
-  assert.match(modal, /window\.location\.assign\(paymentPageUrl\)/);
-  assert.match(modal, /https:\/\/rzp\.io\/rzp\/5Dxl1eTg/);
+  assert.doesNotMatch(modal, /\/api\/schedule-meeting\/order|\/api\/schedule-meeting\/verify/);
+  assert.match(modal, /currencyPreviewOpen && createPortal/);
+  assert.match(modal, /CurrencyPrototypeOptions className=\{styles\.currencyPreviewCard\} titleId="currency-preview-title"/);
+  assert.match(modal, /aria-label="Close currency options"/);
+  assert.match(route, /meetingEmailFieldRows\(details\)/);
+  assert.match(route, /sendMailtrapTransactionalEmail\(data\.email/);
+  assert.match(route, /for \(const recipient of \["astronisglobal@gmail\.com", "advisory@astronisglobal\.com"\]\)/);
+  assert.match(route, /emailsSent: customerEmailSent && ownerEmailsSent/);
 });
 
 test("sends both notifications once for a verified booking and excludes payment identifiers", async () => {
@@ -162,7 +213,31 @@ test("sends both notifications once for a verified booking and excludes payment 
   assert.equal(sent[1].subject, "Schedule Meeting Request – Astronis Global");
   for (const message of sent) {
     assert.match(message.html, /Confirmed \(payment verified\)/);
-    assert.match(message.text, /Consultation fee: ₹500\.00 \(INR\)/);
+    assert.match(message.text, /Consultation fee: ₹500\.00/);
+    assert.match(message.text, /Selected currency: INR/);
+    assert.match(message.text, /Additional meeting requirements: Needs an accessible meeting room/);
+    for (const [label] of meetingEmailFieldRows({
+      customerName: record.name,
+      customerEmail: record.email,
+      phone: record.phone,
+      companyName: record.organisation,
+      category: record.required_category,
+      service: record.service,
+      teamSize: record.team,
+      annualTurnover: record.turnover,
+      meetingDate: record.preferred_date,
+      meetingTime: record.preferred_time,
+      meetingMode: record.meeting_mode,
+      timezone: record.timezone,
+      fee: "₹500.00",
+      currency: record.currency,
+      bookingReference: record.booking_reference,
+      bookingStatus: "Confirmed (payment verified)",
+      additionalRequirements: record.additional_requirements,
+      dayOfWeek: "Friday",
+    })) {
+      assert.match(message.text, new RegExp(`${label}:`));
+    }
     assert.match(message.text, /https:\/\/www\.astronisglobal\.com\//);
     assert.doesNotMatch(message.text + message.html, /pay_mock_verified|captchaToken|\bOTP\b/i);
   }

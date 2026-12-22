@@ -55,6 +55,7 @@ export const financialRegulatoryAdvisoryPages: EntityFormationPageData[] = [
     overviewPanelTitle: "Start with the activity and regulatory perimeter.",
     overviewPanelDescription:
       "Map the business model and responsible entities before selecting an approval route or building a compliance plan.",
+    hideIntroImage: true,
     image: "/images/services/banking-nbfc-and-financial-services-advisory.webp",
     imageAlt: "Financial services professionals reviewing a regulatory advisory plan",
     basicPrice: "Scope-based",
@@ -222,6 +223,7 @@ export const financialRegulatoryAdvisoryPages: EntityFormationPageData[] = [
     overviewPanelTitle: "Make compliance part of the product design.",
     overviewPanelDescription:
       "Review customer journeys, partner responsibilities, data flows and technology controls as one operating model.",
+    hideIntroImage: true,
     image: "/FinTech & Digital Finance .png",
     imageAlt: "Digital finance and technology-enabled financial services",
     basicPrice: "Scope-based",

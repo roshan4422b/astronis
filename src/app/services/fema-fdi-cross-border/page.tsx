@@ -86,7 +86,7 @@ export default function FemaFdiCrossBorderPage() {
         ))}
       </section>
 
-      <section className={styles.bottomCta} id="enquiry">
+      <section className={`${styles.bottomCta} ${styles.bottomCtaCentered}`} id="enquiry">
         <div className="container">
           <div className={styles.bottomCtaInner}>
             <div className={styles.bottomCtaCopy}>

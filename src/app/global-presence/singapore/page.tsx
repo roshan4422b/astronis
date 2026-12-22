@@ -153,15 +153,6 @@ const articles = [
   },
 ] as const;
 
-const otherMarkets = [
-  ["India", "/images/market-india.jpg", "/global-presence/india"],
-  ["UAE", "/images/uae-dubai-skyline.jpg", "/global-presence/uae"],
-  ["UK", "/images/market-uk.jpg", "/global-presence/uk"],
-  ["USA", "/images/market-usa.jpg", "/global-presence/usa"],
-  ["EU", "/images/market-eu.jpg", "/global-presence/european-union"],
-  ["Middle East", "/images/uae-dubai-skyline.jpg", "/global-presence/middle-east"],
-] as const;
-
 const faqs = [
   [
     "How can an Indian company set up a business in Singapore?",
@@ -390,9 +381,8 @@ export default async function SingaporePage() {
             <h2 id="journey-title">Our advisory journey.</h2>
           </div>
           <ol className={indiaStyles.journeySteps}>
-            {journey.map(([title, description], index) => (
+            {journey.map(([title, description]) => (
               <li key={title}>
-                <span className={indiaStyles.journeyNumber}>{String(index + 1).padStart(2, "0")}</span>
                 <strong>{title}</strong>
                 <small>{description}</small>
               </li>
@@ -406,6 +396,7 @@ export default async function SingaporePage() {
           <div className={indiaStyles.professionalIntro}>
             <span className={indiaStyles.eyebrow}>Professionals Supporting Singapore</span>
             <h2 id="professionals-title">Experienced professionals. Global perspective.</h2>
+            <p>Our regional team combines local insight and cross-border experience to guide businesses across Singapore and the Asia-Pacific region.</p>
             <Link className={indiaStyles.textLink} href="/professionals">
               View All Professionals <Icon name="arrow" />
             </Link>
@@ -445,7 +436,7 @@ export default async function SingaporePage() {
         </div>
       </section>
 
-      <section className={`${indiaStyles.discovery} ${indiaStyles.wideStack}`} aria-label="Singapore insights, markets and FAQs">
+      <section className={`${indiaStyles.discovery} ${indiaStyles.wideStack}`} aria-label="Singapore insights and FAQs">
         <div className={indiaStyles.container}>
           <section className={indiaStyles.insights} id="insights" aria-labelledby="insights-title">
             <div className={indiaStyles.discoveryHeading}>
@@ -472,22 +463,6 @@ export default async function SingaporePage() {
                 </Link>
               ))}
             </div>
-          </section>
-
-          <section className={indiaStyles.jurisdictions} aria-labelledby="markets-title">
-            <span className={indiaStyles.eyebrow}>Explore Other Markets</span>
-            <h2 id="markets-title">Expand Your Global Footprint</h2>
-            <div className={indiaStyles.jurisdictionGrid}>
-              {otherMarkets.map(([name, image, href]) => (
-                <Link href={href} key={name}>
-                  <span><AssetImage src={image} alt={`${name} skyline`} fill sizes="(max-width: 760px) 42vw, 12vw" /></span>
-                  <strong>{name}</strong>
-                </Link>
-              ))}
-            </div>
-            <Link className={indiaStyles.textLink} href="/global-presence">
-              View All Jurisdictions <Icon name="arrow" />
-            </Link>
           </section>
 
           <section className={indiaStyles.faqs} id="faqs" aria-labelledby="faqs-title">

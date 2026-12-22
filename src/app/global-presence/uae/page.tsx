@@ -154,15 +154,6 @@ const articles = [
   },
 ] as const;
 
-const otherMarkets = [
-  ["India", "/images/market-india.jpg", "/global-presence/india"],
-  ["Singapore", "/images/market-singapore.jpg", "/global-presence/singapore"],
-  ["UK", "/images/market-uk.jpg", "/global-presence/uk"],
-  ["USA", "/images/market-usa.jpg", "/global-presence/usa"],
-  ["EU", "/images/market-eu.jpg", "/global-presence/european-union"],
-  ["Middle East", dubaiImage, "/global-presence/middle-east"],
-] as const;
-
 const faqs = [
   [
     "What are the main business zones in the UAE?",
@@ -389,9 +380,8 @@ export default async function UaePage() {
             <h2 id="journey-title">Our advisory journey.</h2>
           </div>
           <ol className={indiaStyles.journeySteps}>
-            {journey.map(([title, description], index) => (
+            {journey.map(([title, description]) => (
               <li key={title}>
-                <span className={indiaStyles.journeyNumber}>{String(index + 1).padStart(2, "0")}</span>
                 <strong>{title}</strong>
                 <small>{description}</small>
               </li>
@@ -405,6 +395,7 @@ export default async function UaePage() {
           <div className={indiaStyles.professionalIntro}>
             <span className={indiaStyles.eyebrow}>Professionals Supporting UAE</span>
             <h2 id="professionals-title">Experienced professionals. Global expertise.</h2>
+            <p>Our multidisciplinary team provides practical guidance on business setup, investment, compliance and growth across the UAE.</p>
             <Link className={indiaStyles.textLink} href="/professionals">
               View All Professionals <Icon name="arrow" />
             </Link>
@@ -443,7 +434,7 @@ export default async function UaePage() {
         </div>
       </section>
 
-      <section className={`${indiaStyles.discovery} ${indiaStyles.wideStack}`} aria-label="UAE insights, markets and FAQs">
+      <section className={`${indiaStyles.discovery} ${indiaStyles.wideStack}`} aria-label="UAE insights and FAQs">
         <div className={indiaStyles.container}>
           <section className={indiaStyles.insights} id="insights" aria-labelledby="insights-title">
             <div className={indiaStyles.discoveryHeading}>
@@ -470,22 +461,6 @@ export default async function UaePage() {
                 </Link>
               ))}
             </div>
-          </section>
-
-          <section className={indiaStyles.jurisdictions} aria-labelledby="markets-title">
-            <span className={indiaStyles.eyebrow}>Explore Other Markets</span>
-            <h2 id="markets-title">Expand Your Global Footprint</h2>
-            <div className={indiaStyles.jurisdictionGrid}>
-              {otherMarkets.map(([name, image, href]) => (
-                <Link href={href} key={name}>
-                  <span><AssetImage src={image} alt={`${name} skyline`} fill sizes="(max-width: 760px) 42vw, 12vw" /></span>
-                  <strong>{name}</strong>
-                </Link>
-              ))}
-            </div>
-            <Link className={indiaStyles.textLink} href="/global-presence">
-              View All Jurisdictions <Icon name="arrow" />
-            </Link>
           </section>
 
           <section className={indiaStyles.faqs} id="faqs" aria-labelledby="faqs-title">

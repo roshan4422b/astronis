@@ -399,6 +399,30 @@
   gap: 28px;
 }
 
+.bottomCtaCentered .bottomCtaInner {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  text-align: center;
+}
+
+.bottomCtaCentered .bottomCtaCopy {
+  width: 100%;
+}
+
+.bottomCtaCentered h2 {
+  white-space: nowrap;
+}
+
+.bottomCtaCentered p {
+  max-width: 700px;
+}
+
+.bottomCtaCentered .actions {
+  justify-content: center;
+  margin-top: 0;
+}
+
 .bottomCtaCopy {
   color: #fff;
 }
@@ -424,6 +448,10 @@
 
   .bottomCtaInner {
     grid-template-columns: 1fr;
+  }
+
+  .bottomCtaCentered h2 {
+    white-space: normal;
   }
 
   .bottomCta .actions {

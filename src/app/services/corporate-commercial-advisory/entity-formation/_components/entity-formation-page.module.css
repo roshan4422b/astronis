@@ -275,6 +275,10 @@
 }
 
 .heroNote p {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
   margin-bottom: 0;
   color: #c9d5df;
   font-size: max(var(--font-size-min), 13px);

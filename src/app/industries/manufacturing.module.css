@@ -44,8 +44,12 @@
 .benefits h3 { font-size: max(var(--font-size-min), 22px); margin-bottom: 9px; }
 .benefits p { font-size: max(var(--font-size-min), 13px); }
 .sectionHeading { display: flex; align-items: flex-end; justify-content: space-between; gap: 35px; margin-bottom: 30px; }
+.expertsHeading h2 { white-space: nowrap; }
 .sectionHeading > div { max-width: 740px; }
 .sectionHeading > p { max-width: 350px; }
+.challengesHeading, .approachHeading { align-items: flex-start; flex-direction: column; gap: 12px; }
+.challengesHeading > div, .approachHeading > div { width: 100%; max-width: none; }
+.challengesHeading > p, .approachHeading > p { max-width: none; margin: 0; text-align: left; }
 .textLink { display: inline-flex; align-items: center; gap: 16px; min-height: 44px; font-size: max(var(--font-size-min), 12px); font-weight: 600; color: #104579; }
 .textLink:hover { color: #af741b; }
 .challengeGrid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; align-items: start; }
@@ -124,6 +128,7 @@
 .formWrap :global(.enquiry-intro) { margin-bottom: 23px; }
 @media (max-width: 1100px) { .heroCopy { max-width: 600px; } .heroAside { display: none; } .overviewGrid { gap: 35px; } .benefits article { padding: 20px; } .challengeGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } .solutionGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .expertCard { grid-template-columns: 38% 1fr; } .expertCard > div:last-child { padding: 18px; } .expertCard h3 { font-size: max(var(--font-size-min), 23px); } .contactGrid { gap: 35px; } .faqLayout { gap: 35px; } }
 @media (max-width: 900px) { .overviewGrid, .faqLayout, .contactGrid { grid-template-columns: 1fr; } .sectors { border-left: 0; border-top: 1px solid var(--border); padding: 28px 0 0; } .sectors ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } .benefits { grid-template-columns: repeat(2, minmax(0, 1fr)); } .benefits article:nth-child(3) { border-left: 0; } .benefits article:nth-child(n+3) { border-top: 1px solid var(--border); } .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sectionHeading { align-items: flex-start; flex-direction: column; gap: 15px; } .sectionHeading > p { max-width: 600px; } .expertGrid { grid-template-columns: 1fr; } .expertCard { grid-template-columns: 220px 1fr; } .insightGrid { gap: 15px; } .insightBody { padding: 18px; } .insightBody h3 { font-size: max(var(--font-size-min), 22px); } .contactImage { max-width: 550px; } .contactCopy > p { max-width: 620px; } }
+@media (max-width: 900px) { .expertsHeading h2 { white-space: normal; } }
 @media (max-width: 600px) { .page :global(.container) { width: calc(100% - 36px); } .section { padding-block: 42px; } .heroInner { padding-block: 20px 38px; } .breadcrumb { font-size: max(var(--font-size-min), 11px); margin-bottom: 32px; } .hero::after { background: linear-gradient(90deg, #031d3bf0, #031d3baf); } .hero > img { object-position: 65% center; } .hero h1 { font-size: max(var(--font-size-min), clamp(39px, 10.5vw, 60px)); letter-spacing: -1px; } .hero .tagline { font-size: max(var(--font-size-min), 20px); } .hero .heroDescription { font-size: max(var(--font-size-min), 14px); } .hero .button { width: 100%; } .navInner { gap: 23px; } .navInner a { min-height: 52px; } .overviewGrid .lead { font-size: max(var(--font-size-min), 18px); } .sectors ul { grid-template-columns: 1fr; } .benefits { margin-top: 30px; } .benefits article { padding: 20px 15px; } .benefits h3 { font-size: max(var(--font-size-min), 20px); } .benefits p { font-size: max(var(--font-size-min), 12px); } .challengeGrid, .solutionGrid, .insightGrid { grid-template-columns: 1fr; } .challengeImage { aspect-ratio: 2.3; } .challengeCard summary { min-height: 75px; padding: 18px; } .challengeCard h3 { font-size: max(var(--font-size-min), 23px); } .challengeDetail { padding-inline: 18px; } .challengeDetail p { font-size: max(var(--font-size-min), 14px); } .solutionCard { padding: 22px; gap: 18px; } .solutionCard p { font-size: max(var(--font-size-min), 13px); } .approach { padding-block: 42px 28px; } .steps { gap: 25px 20px; margin-block: 30px; } .steps h3 { font-size: max(var(--font-size-min), 22px); } .trust { justify-content: flex-start; gap: 18px; } .insightBody { padding: 23px; } .insightBody h3 { font-size: max(var(--font-size-min), 26px); } .expertCard { grid-template-columns: 38% 1fr; } .portrait { min-height: 235px; } .expertCard > div:last-child { padding: 17px; } .expertCard h3 { font-size: max(var(--font-size-min), 23px); } .related { padding-block: 35px; } .relatedGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 16px; } .relatedImage { aspect-ratio: 1.6; } .relatedGrid h3 { font-size: max(var(--font-size-min), 18px); } .formWrap :global(.enquiry-form) { padding: 23px 18px; } .formWrap :global(.form-grid) { grid-template-columns: 1fr; } .formWrap :global(.enquiry-form > .button) { width: 100%; } }
 @media (prefers-reduced-motion: reduce) { .page a, .plus { transition: none; } .button:hover, .solutionCard:hover, .insightCard:hover, .expertCard:hover { transform: none; } }
 
@@ -200,12 +205,13 @@
   .heroAside li:hover .priorityIcon { background: #efc477; color: #082d57; transform: translateX(3px); }
   .sectors li:hover { background: #0c3c6a; color: white; border-color: #0c3c6a; transform: translateY(-3px); box-shadow: 0 9px 20px #082d571a; }
   .sectors li:hover svg { color: #f1cb89; }
-  .benefits article:hover { background: #e8f2fc; transform: translateY(-3px); box-shadow: 0 8px 20px #082d5710; }
+  .benefits article:hover { background: #0b5dbb; border-color: #0b5dbb; color: #fff; transform: translateY(-3px); box-shadow: 0 8px 20px #0b5dbb38; }
+  .benefits article:hover :is(h3, p, svg) { color: #fff !important; }
   .challengeCard:hover { border-color: #b58945; box-shadow: 0 15px 30px #082d5718; transform: translateY(-4px); }
   .challengeCard:hover img { transform: scale(1.04); }
   .solutionCard:hover { background: #082d57; color: white; border-color: #c3a268; box-shadow: 0 12px 25px #082d5720; transform: translateY(-3px); }
   .solutionCard:hover :is(h3, svg) { color: white; }
-  .solutionCard:hover p { color: #e2ecf8; }
+  .solutionCard:hover p { color: #e2ecf8 !important; }
   .insightCard:hover { border-color: #779dc4; box-shadow: 0 12px 28px #082d571a; transform: translateY(-3px); }
   .insightCard:hover img { transform: scale(1.035); }
   .expertCard:hover { border-color: #ad7d2f; background: #fff9ef; transform: translateY(-3px); box-shadow: 0 12px 25px #082d5718; }

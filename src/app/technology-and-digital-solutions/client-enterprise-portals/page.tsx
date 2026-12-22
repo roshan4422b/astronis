@@ -77,8 +77,13 @@ const integrations = [
   ["network", "Custom APIs & Third-Party Tools"],
 ] as const;
 
-const journey = ["Onboard", "Configure", "Go Live", "Adopt", "Optimise"];
-const implementation = ["Assess", "Design", "Build", "Deploy", "Support"];
+const implementation = [
+  ["search", "Assess"],
+  ["pencil", "Design"],
+  ["building", "Build"],
+  ["rocket", "Deploy"],
+  ["checklist", "Support"],
+] as const;
 const benefits = [
   "Improved client satisfaction",
   "Greater operational efficiency",
@@ -93,15 +98,18 @@ const industries = [
   ["building", "Real Estate & Construction", "/industries/real-estate-and-construction"],
   ["shield", "Healthcare & Life Sciences", "/industries/healthcare-and-pharma"],
   ["laptop", "Technology & E-Commerce", "/industries/it-and-ites"],
+  ["building", "Energy & Infrastructure", "/industries/infrastructure"],
+  ["network", "Professional & Business Services", "/industries/professional-services"],
+  ["building", "Government & Public Sector", "/industries/government"],
 ] as const;
 
 const relatedSolutions = [
-  ["Digital Business Solutions", digitalBusinessPath],
-  ["RegTech & Compliance Technology", regtechPath],
-  ["Legal Technology", legalTechnologyPath],
-  ["Data, AI & Automation", dataAiPath],
-  ["Cloud & Digital Infrastructure", `${digitalBusinessPath}#cloud-and-collaboration-solutions`],
-  ["Cybersecurity & Data Protection", "/services/regulatory-and-compliance/data-protection"],
+  ["laptop", "Digital Business Solutions", digitalBusinessPath],
+  ["shield", "RegTech & Compliance Technology", regtechPath],
+  ["scale", "Legal Technology", legalTechnologyPath],
+  ["cpu", "Data, AI & Automation", dataAiPath],
+  ["cloud", "Cloud & Digital Infrastructure", `${digitalBusinessPath}#cloud-and-collaboration-solutions`],
+  ["lock", "Cybersecurity & Data Protection", "/services/regulatory-and-compliance/data-protection"],
 ] as const;
 
 const faqs = [
@@ -146,13 +154,13 @@ export default async function ClientEnterprisePortalsPage() {
       <section className={styles.experience} aria-labelledby="experience-title">
         <div className={`${styles.wrap} ${styles.experienceGrid}`}>
           <div className={styles.experienceCopy}>
-            <h2 id="experience-title">Why Digital Client<br />Experience Matters</h2>
+            <h2 id="experience-title">Why Digital Client <br />Experience Matters</h2>
             <p>A seamless digital experience enhances transparency, speeds decision-making and helps you get greater value from every engagement.</p>
-            <ArrowLink href="#approach">Explore Our Approach</ArrowLink>
           </div>
           <div className={styles.experienceFeatures}>
             {experienceFeatures.map(([icon, title]) => <div key={title}><Icon name={icon} /><span>{title}</span></div>)}
           </div>
+          <ArrowLink href="#approach">Explore Our Approach</ArrowLink>
         </div>
       </section>
 
@@ -196,14 +204,9 @@ export default async function ClientEnterprisePortalsPage() {
           <h2>Integration Capabilities</h2>
           <div className={styles.integrationList}>{integrations.map(([icon, title]) => <div key={title}><Icon name={icon} /><span>{title}</span></div>)}</div>
         </div>
-        <div className={styles.journeyPanel}>
-          <h2>Client Journey</h2>
-          <ol className={styles.journey}>{journey.map((step) => <li key={step}><strong>{step}</strong></li>)}</ol>
-        </div>
         <div className={styles.implementationPanel}>
           <h2>Implementation Approach</h2>
-          <ol className={styles.implementation}>{implementation.map((step, index) => <li key={step}><span>{step}</span>{index < implementation.length - 1 ? <Icon name="arrow" /> : null}</li>)}</ol>
-          <p>A structured, low-disruption approach with continuous support.</p>
+          <ol className={styles.implementation}>{implementation.map(([icon, step]) => <li key={step}><Icon name={icon} /><span>{step}</span></li>)}</ol>
         </div>
       </section>
 
@@ -218,7 +221,7 @@ export default async function ClientEnterprisePortalsPage() {
         </div>
         <div className={styles.relatedPanel}>
           <div className={styles.sectionHeading}><h2>Related Technology Solutions</h2><ArrowLink href="/technology-and-digital-solutions">View All</ArrowLink></div>
-          <div>{relatedSolutions.map(([title, href]) => <Link href={href} key={title}><Icon name="arrow" />{title}</Link>)}</div>
+          <div>{relatedSolutions.map(([icon, title, href]) => <Link href={href} key={title}><Icon name={icon} /><span>{title}</span></Link>)}</div>
         </div>
       </section>
 

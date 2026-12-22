@@ -25,7 +25,7 @@
 .outline { background: #ffffff05; color: #fff; border-color: #b0d2ef; }
 .philosophy { display: grid; grid-template-columns: 1fr 2.3fr; gap: 35px; padding-block: 38px; align-items: center; }
 .philosophyGrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
-.philosophyGrid article { padding: 20px 17px; border: 1px solid #dce7f3; border-radius: 14px; background: linear-gradient(145deg, #fff, #f0f6fd); box-shadow: 0 10px 24px -20px #17447860; transition: transform .25s, border-color .25s, box-shadow .25s; }
+.philosophyGrid article { padding: 20px 17px; border: 1px solid #dce7f3; border-radius: 14px; background: linear-gradient(145deg, #fff, #f0f6fd); box-shadow: 0 10px 24px -20px #17447860; transition: transform .25s, border-color .25s, background .25s, box-shadow .25s; }
 .iconBadge { display: grid; place-items: center; width: 43px; height: 43px; background: #e7f2fe; color: #0075ce; border: 1px solid #d3e7fa; border-radius: 12px; flex-shrink: 0; }
 .iconBadge svg { width: 26px; height: 26px; }
 .philosophyGrid h3 { font: 400 18px/1.25 Georgia, serif; margin: 13px 0 7px; }
@@ -35,16 +35,13 @@
 .processHeading p { max-width: 650px; margin-top: 12px; }
 .processHeading .action { flex-shrink: 0; }
 .steps { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 16px; padding: 0; margin: 0; list-style: none; }
-.steps li { position: relative; padding: 23px 16px; border: 1px solid #d7e5f3; border-radius: 15px; background: linear-gradient(145deg, #fff, #f7fbff); box-shadow: 0 12px 26px -21px #123d7070; transition: transform .25s, border-color .25s, box-shadow .25s; }
+.steps li { position: relative; padding: 23px 16px; border: 1px solid #d7e5f3; border-radius: 15px; background: linear-gradient(145deg, #fff, #f7fbff); box-shadow: 0 12px 26px -21px #123d7070; transition: transform .25s, border-color .25s, background .25s, box-shadow .25s; }
 .stepTop { display: flex; flex-direction: column; align-items: center; gap: 16px; margin-bottom: 20px; }
 .stepNumber { font: 25px/1 Georgia, serif; color: #0065bd; }
 .stepIcon { display: grid; place-items: center; width: 58px; height: 58px; border-radius: 50%; color: #fff; background: linear-gradient(135deg, #1399e9, #0056bb); box-shadow: 0 7px 15px #096cc42b, inset 0 0 0 5px #ffffff12; }
 .stepIcon svg { width: 28px; height: 28px; }
 .steps h3 { font-size: max(var(--font-size-min), 15px); font-weight: 600; text-align: center; margin-bottom: 11px; }
 .steps p { font-size: max(var(--font-size-min), 12px); line-height: 1.7; text-align: center; }
-.stepConnector { position: absolute; top: 89px; right: -17px; z-index: 1; display: grid; place-items: center; background: #f0f7fd; color: #0071ce; border-radius: 50%; width: 19px; height: 19px; }
-.stepConnector svg { width: 15px; height: 15px; }
-.steps li:last-child .stepConnector { display: none; }
 .steps li:last-child { background: radial-gradient(ellipse at 100% 0, #285f95, transparent 70%), #092b50; border-color: #315c82; color: #fff; }
 .steps li:last-child p { color: #d2e5f7; }
 .steps li:last-child .stepNumber { color: #99d6ff; }
@@ -57,7 +54,7 @@
 .differenceImage::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, #003568d9, #00356815); }
 .differenceImage p { position: absolute; bottom: 28px; left: 28px; color: #fff; font: 23px/1.5 Georgia, serif; letter-spacing: .09em; text-transform: uppercase; }
 .differenceList { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
-.differenceList li { display: flex; gap: 13px; padding: 16px; border: 1px solid #dce7f3; border-radius: 12px; background: linear-gradient(145deg, #fff, #f3f8fd); }
+.differenceList li { display: flex; gap: 13px; padding: 16px; border: 1px solid #dce7f3; border-radius: 12px; background: linear-gradient(145deg, #fff, #f3f8fd); transition: transform .25s, border-color .25s, background .25s, box-shadow .25s; }
 .differenceList h3 { font-size: max(var(--font-size-min), 13px); font-weight: 600; margin-bottom: 5px; }
 .differenceList p { font-size: max(var(--font-size-min), 12px); line-height: 1.5; }
 .differenceList .iconBadge { width: 36px; height: 36px; border-radius: 10px; }
@@ -66,7 +63,7 @@
 .outcomesInner { display: grid; grid-template-columns: 1fr 1.5fr; gap: 35px; align-items: center; padding-block: 28px; }
 .outcomes h2 { font-size: max(var(--font-size-min), clamp(26px, 2.3vw, 32px)); }
 .outcomes ul { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; padding: 0; margin: 0; list-style: none; }
-.outcomes li { text-align: center; padding: 20px 12px; border: 1px solid #dce7f3; border-radius: 13px; background: linear-gradient(145deg, #fff, #edf5fd); }
+.outcomes li { text-align: center; padding: 20px 12px; border: 1px solid #dce7f3; border-radius: 13px; background: linear-gradient(145deg, #fff, #edf5fd); transition: transform .25s, border-color .25s, background .25s, box-shadow .25s; }
 .outcomes li svg { display: block; width: 32px; height: 32px; color: #0879d2; margin: 0 auto 12px; }
 .outcomes h3 { font-size: max(var(--font-size-min), 13px); font-weight: 500; line-height: 1.5; }
 .cta { background: linear-gradient(90deg, #003367ee, #00559bd9, #003367ee), url('/images/our-story/mountain-journey.jpg') center 50% / cover; color: #fff; }
@@ -74,7 +71,8 @@
 .cta p { color: #dcecff; margin-top: 10px; max-width: 620px; }
 .actions { display: flex; gap: 16px; flex-shrink: 0; }
 @media (hover: hover) and (pointer: fine) {
-  .philosophyGrid article:hover, .steps li:hover { transform: translateY(-5px); border-color: #7db8e7; box-shadow: 0 23px 35px -20px #113d7155; }
+  .philosophyGrid article:hover, .steps li:hover, .differenceList li:hover, .outcomes li:hover { transform: translateY(-5px); border-color: #1056d5; background: #1056d5; box-shadow: 0 12px 26px -16px #1056d5aa; }
+  .outcomes li:hover svg { color: #fff; }
   .action:hover { background: #e6f4ff; }
   .blue:hover { background: #064a91; }
   .outline:hover { background: #ffffff15; }
@@ -84,7 +82,6 @@
   .philosophy { grid-template-columns: 1fr; }
   .intro { max-width: 650px; }
   .steps { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .steps li:nth-child(4) .stepConnector { display: none; }
   .difference { grid-template-columns: 1fr 1fr; }
   .differenceList { grid-column: 1 / -1; grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .differenceList li { flex-direction: column; }
@@ -101,7 +98,6 @@
   .philosophyGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .processHeading { flex-direction: column; align-items: flex-start; gap: 20px; }
   .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .steps li:nth-child(even) .stepConnector { display: none; }
   .steps li:last-child { grid-column: 1 / -1; }
   .steps li:last-child p { max-width: 360px; margin-inline: auto; }
   .difference { grid-template-columns: 1fr; }
@@ -112,8 +108,8 @@
   .processFoot { font-size: max(var(--font-size-min), 14px); gap: 12px; }
   .actions { flex-wrap: wrap; gap: 12px; }
 }
-@media (max-width: 360px) { .steps { grid-template-columns: 1fr; } .stepConnector { display: none; } }
+@media (max-width: 360px) { .steps { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) {
   .page *, .page *::before, .page *::after { transition: none !important; }
-  .philosophyGrid article:hover, .steps li:hover, .action:hover svg { transform: none; }
+  .philosophyGrid article:hover, .steps li:hover, .differenceList li:hover, .outcomes li:hover, .action:hover svg { transform: none; }
 }

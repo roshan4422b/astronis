@@ -1,4 +1,13 @@
 .page h1 { font-size: max(var(--font-size-min), clamp(43px, 5vw, 70px)); }
+.page :global([id="challenges"]) + :global([id="solutions"]) { padding-top: 28px; }
+.solutionsHeading.solutionsHeading { align-items: flex-start; flex-direction: column; gap: 10px; }
+.solutionsHeading > p { max-width: none; margin: 0; text-align: left; }
+.page .solutionsGrid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+.page :global([class*="audienceSection"]) :global([class*="sectors"]) ul { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.overviewCopy h2 { font-size: max(var(--font-size-min), clamp(36px, 3.4vw, 48px)); }
+.overviewCopy p { font-size: max(var(--font-size-min), 16px); line-height: 1.75; }
+.overviewCopy .lead { font-size: max(var(--font-size-min), 20px); }
+.overviewCopy > a { margin-top: 18px; }
 .challenges { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 18px; }
 .challenges article { padding: 28px 20px; background: #f1f7fc; border: 1px solid #e2ebf4; border-radius: 4px; }
 .challenges svg { width: 35px; height: 35px; margin-bottom: 22px; color: #174d85; }
@@ -18,7 +27,10 @@
 .globalInner dd { font-size: max(var(--font-size-min), 11px); margin: 5px 0 0; }
 .page .relatedGrid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 @media (max-width: 1100px) { .challenges { grid-template-columns: repeat(3, minmax(0, 1fr)); } .globalInner { flex-direction: column; align-items: flex-start; } }
+@media (max-width: 900px) { .page :global([class*="audienceSection"]) :global([class*="sectors"]) ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 600px) { .page h1 { font-size: max(var(--font-size-min), 43px); } .challenges { grid-template-columns: 1fr; gap: 13px; } .challenges article { padding: 24px; } .challenges svg { margin-bottom: 15px; } .mobilityImage { min-height: 220px; } .page .relatedGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .globalInner dl { flex-wrap: wrap; gap: 20px; } .globalInner dl > div { padding-left: 12px; } .globalInner > div { align-items: flex-start; gap: 15px; } .globalInner h2 { font-size: max(var(--font-size-min), 26px); } }
+@media (max-width: 900px) { .page .solutionsGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .page .solutionsGrid { grid-template-columns: 1fr; } }
 
 /* Automotive issues use open icon panels with a vertical color accent. */
 .challenges { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 22px; }

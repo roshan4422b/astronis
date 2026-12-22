@@ -28,8 +28,8 @@
 .blue { color: #fff; background: linear-gradient(110deg, #0084d7, #0052b1); border-color: #096abb; }
 .outline { background: #ffffff05; color: #fff; border-color: #b0d2ef; }
 .strengths { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; padding-block: 30px; }
-.strengths article { padding: 24px 18px; text-align: center; border: 1px solid #dce7f3; border-radius: 15px; background: linear-gradient(145deg, #fff, #f0f7fe); box-shadow: 0 10px 24px -20px #17447860; }
-.iconBadge { display: grid; place-items: center; width: 51px; height: 51px; margin: 0 auto 15px; color: #0875ce; border-radius: 14px; background: #e5f2fe; border: 1px solid #d1e7fa; }
+.strengths article { padding: 24px 18px; text-align: center; border: 1px solid #dce7f3; border-radius: 15px; background: linear-gradient(145deg, #fff, #f0f7fe); box-shadow: 0 10px 24px -20px #17447860; transition: transform .25s, border-color .25s, background .25s, box-shadow .25s; }
+.iconBadge { display: grid; place-items: center; width: 51px; height: 51px; margin: 0 auto 15px; color: #0875ce; border-radius: 14px; background: #e5f2fe; border: 1px solid #d1e7fa; transition: color .25s, background .25s, border-color .25s; }
 .iconBadge svg { width: 29px; height: 29px; }
 .strengths h2 { font-size: max(var(--font-size-min), 21px); margin-bottom: 9px; }
 .strengths p { font-size: max(var(--font-size-min), 12px); }
@@ -72,7 +72,7 @@
 .commitmentImage { position: relative; height: 245px; border-radius: 16px; overflow: hidden; }
 .commitmentImage img { object-fit: cover; }
 .commitmentGrid ul { padding: 0; margin: 0; list-style: none; display: grid; gap: 14px; }
-.commitmentGrid li { display: flex; gap: 13px; align-items: flex-start; padding: 15px; border: 1px solid #dce7f3; border-radius: 12px; background: #fff; }
+.commitmentGrid li { display: flex; gap: 13px; align-items: flex-start; padding: 15px; border: 1px solid #dce7f3; border-radius: 12px; background: #fff; transition: transform .25s, border-color .25s, background .25s, box-shadow .25s; }
 .commitmentGrid li > svg { width: 27px; height: 27px; color: #0078d7; }
 .commitmentGrid h3 { font: 600 13px/1.4 Arial, sans-serif; letter-spacing: 0; margin-bottom: 4px; }
 .commitmentGrid li p { font-size: max(var(--font-size-min), 12px); }
@@ -89,6 +89,10 @@
 @media (hover: hover) and (pointer: fine) {
   .regionCard:hover { transform: translateY(-5px); border-color: #7db8e7; box-shadow: 0 23px 35px -20px #113d7155; }
   .regionCard:hover img { transform: scale(1.05); }
+  .strengths article:hover { transform: translateY(-5px); border-color: #0879ce; background: linear-gradient(145deg, #0879ce, #044a91); box-shadow: 0 16px 30px -16px #034a9170; }
+  .strengths article:hover .iconBadge { color: #fff; background: #ffffff24; border-color: #ffffff60; }
+  .commitmentGrid li:hover { transform: translateY(-3px); border-color: #0879ce; background: linear-gradient(145deg, #0879ce, #044a91); box-shadow: 0 12px 24px -14px #034a9170; }
+  .commitmentGrid li:hover > svg { color: #fff; }
   .action:hover { background: #e6f4ff; }
   .blue:hover { background: #064a91; }
   .outline:hover { background: #ffffff15; }

@@ -1,5 +1,10 @@
 import { persistPublicEnquiry } from "@/lib/cms/public-enquiries";
-import { consumeFormVerification, verificationFailure } from "@/lib/form-verification.server";
+import {
+  consumeFormVerification,
+  isHoneypotFilled,
+  publicFormRateLimit,
+  verificationFailure,
+} from "@/lib/form-verification.server";
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 const allowedExtensions = /\.(pdf|doc|docx|jpe?g|png)$/i;
@@ -15,6 +20,12 @@ export async function POST(request: Request) {
   try { data = await request.formData(); }
   catch { return Response.json({ message: "Please submit a valid enquiry." }, { status: 400 }); }
 
+  if (isHoneypotFilled(data.get("website"))) {
+    return Response.json({ success: true, message: "Your enquiry has been received." });
+  }
+  const rateLimitResponse = await publicFormRateLimit(request, "global-enquiry");
+  if (rateLimitResponse) return rateLimitResponse;
+
   const field = (key: string) => String(data.get(key) || "").trim();
   const fields = {
     name: field("name"), company: field("company"), email: field("email"), phone: field("phone"),
@@ -24,7 +35,6 @@ export async function POST(request: Request) {
     enquiryAgreementAccepted: field("enquiryAgreementAccepted"), enquiryAgreementId: field("enquiryAgreementId"),
     communication: data.getAll("communication").map(String).filter(Boolean),
   };
-  if (fields.website) return Response.json({ message: "Unable to submit this enquiry." }, { status: 400 });
   if (fields.name.length < 2 || fields.name.length > 120 || !/^\S+@\S+\.\S+$/.test(fields.email) || fields.email.length > 254 || !fields.company || !fields.phone || !fields.interest || fields.message.length < 10 || fields.consent !== "yes" || fields.enquiryAgreementAccepted !== "yes" || fields.enquiryAgreementId !== "enquiry-communication-consultation-consent" || Object.values(fields).some((value) => typeof value === "string" && value.length > 5000)) {
     return Response.json({ message: "Please complete all required fields and provide your consent." }, { status: 400 });
   }
@@ -42,6 +52,11 @@ export async function POST(request: Request) {
       fields.email,
       field("captchaToken"),
       field("emailVerificationToken"),
+      {
+        allowProxyHostnames: true,
+        exposeRetryableCaptchaFailure: true,
+        humanVerificationToken: field("humanVerificationToken"),
+      },
     ),
   );
   if (verificationResponse) return verificationResponse;

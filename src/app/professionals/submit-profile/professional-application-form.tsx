@@ -1,11 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import Icon from "@/app/_components/icon";
 import EmailOtpVerification from "@/app/_components/email-otp-verification";
-import { getFormVerification } from "@/lib/form-verification.client";
+import { fetchWithCaptchaRetry, getEmailVerification } from "@/lib/form-verification.client";
 import CountryCodeSelector from "@/app/_components/country-code-selector";
 import {
   applicantDeclaration, applicationSteps, backgrounds, categories, countries, engagementOptions, experienceBands,
@@ -74,12 +74,15 @@ export default function ProfessionalApplicationForm({
   const [file, setFile] = useState<File | null>(null);
   const [profilePhoto, setProfilePhoto] = useState<File | null>(null);
   const [photoPreviewUrl, setPhotoPreviewUrl] = useState("");
+  const [cvPreviewUrl, setCvPreviewUrl] = useState("");
+  const [attachmentPreview, setAttachmentPreview] = useState<"photo" | "cv" | null>(null);
   const [cameraActive, setCameraActive] = useState(false);
   const [photoError, setPhotoError] = useState("");
   const cameraVideo = useRef<HTMLVideoElement>(null);
   const cameraStream = useRef<MediaStream | null>(null);
   const cameraRequestId = useRef(0);
   const photoPreviewObjectUrl = useRef("");
+  const cvPreviewObjectUrl = useRef("");
   const cvInput = useRef<HTMLInputElement>(null);
   const formTop = useRef<HTMLDivElement>(null);
   const photoInput = useRef<HTMLInputElement>(null);
@@ -87,19 +90,15 @@ export default function ProfessionalApplicationForm({
   const [fileError, setFileError] = useState("");
   const [website, setWebsite] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const submissionInFlight = useRef(false);
+  const submissionKey = useRef("");
   const [emailVerified, setEmailVerified] = useState(false);
   const [status, setStatus] = useState("");
   const [captchaTestMode, setCaptchaTestMode] = useState<boolean>();
-  const captchaRequest = useRef<(() => Promise<string>) | null>(null);
-  const handleCaptchaRequestReady = useCallback((requestToken: (() => Promise<string>) | null) => {
-    captchaRequest.current = requestToken;
-  }, []);
   const [successReference, setSuccessReference] = useState("");
   const [preferredCountryInput, setPreferredCountryInput] = useState("");
   const [marketCountryInput, setMarketCountryInput] = useState("");
   const [currentCountryInput, setCurrentCountryInput] = useState("");
-  const [specialisationSearch, setSpecialisationSearch] = useState("");
-
   const category = answers.category as CategoryCode | "";
   const hierarchyOptions = useMemo(() => category ? hierarchiesFor(category) : [], [category]);
   const roleOptions = useMemo(() => category && answers.hierarchy ? positionsFor(category, answers.hierarchy) : [], [category, answers.hierarchy]);
@@ -109,7 +108,6 @@ export default function ProfessionalApplicationForm({
   const registrationVisible = answers.backgroundCodes.some((code) => regulatedBackgrounds.has(code));
   const registrationRequired = category === "LA" && answers.backgroundCodes.includes("PQ-01");
   const specializationOptions = useMemo(() => category ? specialisationsFor(category) : [], [category]);
-  const filteredSpecializations = specializationOptions.filter((option) => option.label.toLowerCase().includes(specialisationSearch.trim().toLowerCase()));
   const engagementChoices = engagementOptions(internRecruitmentOpen);
   const needsSubdivision = Boolean(answers.preferredCountry && subdivisionCountryCodes.has(answers.preferredCountry));
   const subdivisionsFromIndia = answers.preferredCountry === "IN";
@@ -137,7 +135,6 @@ export default function ProfessionalApplicationForm({
       .catch(() => {
         if (active) {
           setCaptchaTestMode(false);
-          setStatus("Security verification settings could not be loaded. Please retry.");
         }
       });
     return () => { active = false; };
@@ -198,6 +195,7 @@ export default function ProfessionalApplicationForm({
     cameraStream.current?.getTracks().forEach((track) => track.stop());
     cameraStream.current = null;
     if (photoPreviewObjectUrl.current) URL.revokeObjectURL(photoPreviewObjectUrl.current);
+    if (cvPreviewObjectUrl.current) URL.revokeObjectURL(cvPreviewObjectUrl.current);
   }, []);
 
   useEffect(() => {
@@ -214,10 +212,32 @@ export default function ProfessionalApplicationForm({
   }
 
   function setSelectedPhoto(photo: File | null) {
+    closeAttachmentPreview();
     if (photoPreviewObjectUrl.current) URL.revokeObjectURL(photoPreviewObjectUrl.current);
     photoPreviewObjectUrl.current = photo ? URL.createObjectURL(photo) : "";
     setPhotoPreviewUrl(photoPreviewObjectUrl.current);
     setProfilePhoto(photo);
+  }
+
+  function closeAttachmentPreview() {
+    if (cvPreviewObjectUrl.current) URL.revokeObjectURL(cvPreviewObjectUrl.current);
+    cvPreviewObjectUrl.current = "";
+    setCvPreviewUrl("");
+    setAttachmentPreview(null);
+  }
+
+  function toggleAttachmentPreview(target: "photo" | "cv") {
+    if (attachmentPreview === target) {
+      closeAttachmentPreview();
+      return;
+    }
+
+    closeAttachmentPreview();
+    if (target === "cv" && file) {
+      cvPreviewObjectUrl.current = URL.createObjectURL(file);
+      setCvPreviewUrl(cvPreviewObjectUrl.current);
+    }
+    setAttachmentPreview(target);
   }
 
   function moveToStep(target: number) {
@@ -286,6 +306,7 @@ export default function ProfessionalApplicationForm({
       nextPhoto.size < 1 ||
       nextPhoto.size > 5 * 1024 * 1024
     ) {
+      closeAttachmentPreview();
       setPhotoError("Choose a JPG, PNG or WEBP image no larger than 5 MB.");
       event.target.value = "";
       return;
@@ -334,17 +355,17 @@ export default function ProfessionalApplicationForm({
 
   function changeCategory(value: string) {
     setAnswers((current) => ({ ...current, category: value, hierarchy: "", position: "", marketCountry: "", specialisations: [], engagementType: "" }));
-    setMarketCountryInput(""); setSpecialisationSearch(""); setErrors({}); setStatus("");
+    setMarketCountryInput(""); setErrors({}); setStatus("");
   }
 
   function changeHierarchy(value: string) {
     setAnswers((current) => ({ ...current, hierarchy: value, position: "", specialisations: [], engagementType: "" }));
-    setSpecialisationSearch(""); setErrors({}); setStatus("");
+    setErrors({}); setStatus("");
   }
 
   function changePosition(value: string) {
     setAnswers((current) => ({ ...current, position: value, specialisations: [], engagementType: "" }));
-    setSpecialisationSearch(""); setErrors({}); setStatus("");
+    setErrors({}); setStatus("");
   }
 
   function updateUpload(event: ChangeEvent<HTMLInputElement>) {
@@ -352,11 +373,14 @@ export default function ProfessionalApplicationForm({
     if (!nextFile) return;
     const extension = nextFile.name.split(".").pop()?.toLowerCase();
     if (!extension || !["pdf", "doc", "docx"].includes(extension)) {
+      closeAttachmentPreview();
       setFileError("Upload a PDF, DOC or DOCX file."); setFile(null); event.target.value = ""; return;
     }
     if (nextFile.size <= 0 || nextFile.size > maxFileBytes) {
+      closeAttachmentPreview();
       setFileError(`Choose a file no larger than ${Math.floor(maxFileBytes / (1024 * 1024))} MB.`); setFile(null); event.target.value = ""; return;
     }
+    closeAttachmentPreview();
     setFile(nextFile); setFileError(""); setErrors((current) => { const next = { ...current }; delete next.cv; return next; });
   }
 
@@ -428,6 +452,7 @@ export default function ProfessionalApplicationForm({
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submissionInFlight.current) return;
     const form = event.currentTarget;
     const nextErrors = validateAll();
     setErrors(nextErrors);
@@ -475,33 +500,20 @@ export default function ProfessionalApplicationForm({
 
     const data = new FormData();
     data.set("application", JSON.stringify(application));
-    data.set("website", website);
+    data.set("website", form.querySelector<HTMLInputElement>('input[name="website"]')?.value || "");
     data.set("cv", file);
     if (profilePhoto) data.set("profilePhoto", profilePhoto);
+    if (!submissionKey.current) submissionKey.current = crypto.randomUUID();
+    data.set("submissionKey", submissionKey.current);
+    submissionInFlight.current = true;
     setSubmitting(true); setStatus("");
     try {
-      const getSubmissionVerification = async () => {
-        const freshCaptchaToken = captchaTestMode === true
-          ? undefined
-          : await (captchaRequest.current?.() ?? Promise.reject(new Error("Security verification is still loading. Please retry.")));
-        return getFormVerification(form, freshCaptchaToken);
-      };
-      let verification = await getSubmissionVerification();
-      data.set("captchaToken", verification.captchaToken);
+      const verification = getEmailVerification(form);
       data.set("emailVerificationToken", verification.emailVerificationToken);
-      let result: { message?: string; applicationReference?: string; retryable?: boolean } = {};
-      let response: Response | undefined;
-      for (let attempt = 0; attempt < 2; attempt += 1) {
-        response = await fetch("/api/professional-application", { method: "POST", body: data });
-        result = await response.json() as typeof result;
-        if (!response.ok && result.retryable && attempt === 0) {
-          verification = await getSubmissionVerification();
-          data.set("captchaToken", verification.captchaToken);
-          continue;
-        }
-        break;
-      }
-      if (!response?.ok) {
+      data.set("humanVerificationToken", verification.humanVerificationToken);
+      const response = await fetchWithCaptchaRetry(form, "/api/professional-application", { method: "POST", body: data });
+      const result = await response.json() as { message?: string; applicationReference?: string };
+      if (response.status !== 201 || !result.applicationReference) {
         setStatus(result.message || "We couldn't submit your application. Please review it and try again.");
         return;
       }
@@ -512,29 +524,36 @@ export default function ProfessionalApplicationForm({
       setStep(0);
       setErrors({});
       setFile(null);
-      setProfilePhoto(null);
-      setPhotoPreviewUrl("");
+      setSelectedPhoto(null);
+      closeAttachmentPreview();
       setFileError("");
       setPhotoError("");
       setWebsite("");
       setPreferredCountryInput("");
       setMarketCountryInput("");
       setCurrentCountryInput("");
-      setSpecialisationSearch("");
       setEmailVerified(false);
       setStatus("");
       if (cvInput.current) cvInput.current.value = "";
       if (photoInput.current) photoInput.current.value = "";
       stopCamera();
-      setSuccessReference(result.applicationReference || "");
+      setSuccessReference(result.applicationReference);
+      submissionKey.current = "";
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "We couldn't connect to the application service. Your information is still here; please try again.");
-    } finally { setSubmitting(false); }
+    } finally {
+      submissionInFlight.current = false;
+      setSubmitting(false);
+    }
   }
 
   const selectedHierarchy = hierarchyOptions.find((option) => option.value === answers.hierarchy);
   const selectedExperience = experienceBands.find((option) => option.code === answers.experienceBand);
   const selectedEngagement = engagementChoices.find((option) => option.code === answers.engagementType);
+  const selectedProfessionalBackgrounds = backgrounds.filter((item) => answers.backgroundCodes.includes(item.code));
+  const professionalBackgroundSummary = selectedProfessionalBackgrounds.length
+    ? selectedProfessionalBackgrounds.map((item) => item.label).join(", ")
+    : "Select one or more backgrounds";
   const error = (key: keyof Answers | "cv") => errors[key] ? <span id={`${key}-error`} className={styles.errorText} role="alert">{errors[key]}</span> : null;
   const label = (key: keyof Answers, message: string) => errors[key] ? { "aria-invalid": true as const, "aria-describedby": `${key}-error`, title: message } : {};
   const countryOptions = <datalist id={countriesListId}>{countries.map((country) => <option key={country.code} value={country.label} />)}</datalist>;
@@ -551,23 +570,59 @@ export default function ProfessionalApplicationForm({
         {countryOptions}<div className={styles.stepHeading}><span>Step {step + 1} of {applicationSteps.length}</span><h2 id="form-step-title">{step === 0 ? "Contact information" : step === 4 ? "Review, Edit, and Declaration" : applicationSteps[step]}</h2></div>
 
         {step === 1 && <div className={styles.fieldStack}>
-          <label className={styles.field}><span>Category / Pillar <b>*</b></span><select value={answers.category} onChange={(event) => changeCategory(event.target.value)} {...label("category", "Category is required.")}><option value="">* Choose a professional pathway</option>{categories.map((item) => <option key={item.code} value={item.code}>{item.label} ({item.code})</option>)}</select>{error("category")}</label>
-          <label className={styles.field}><span>Hierarchy <b>*</b></span><select value={answers.hierarchy} disabled={!category} onChange={(event) => changeHierarchy(event.target.value)} {...label("hierarchy", "Hierarchy is required.")}><option value="">{category ? "* Choose a hierarchy" : "Choose a category first"}</option>{hierarchyOptions.map((item) => <option key={item.value} value={item.value}>{item.label} ({item.code})</option>)}</select>{error("hierarchy")}</label>
-          <label className={styles.field}><span>Applied Position <b>*</b></span><select value={answers.position} disabled={!answers.hierarchy} onChange={(event) => changePosition(event.target.value)} {...label("position", "Position is required.")}><option value="">{answers.hierarchy ? "* Choose a position" : "Choose a hierarchy first"}</option>{roleOptions.map((item) => <option key={item.code} value={item.code}>{positionDisplayLabel(item, marketCountry?.label)}</option>)}</select>{error("position")}</label>
+          <div className={styles.pathwayGrid}>
+            <label className={styles.field}><span>Category / Pillar <b>*</b></span><select value={answers.category} onChange={(event) => changeCategory(event.target.value)} {...label("category", "Category is required.")}><option value="">* Choose a professional pathway</option>{categories.map((item) => <option key={item.code} value={item.code}>{item.label} ({item.code})</option>)}</select>{error("category")}</label>
+            <label className={styles.field}><span>Hierarchy <b>*</b></span><select value={answers.hierarchy} disabled={!category} onChange={(event) => changeHierarchy(event.target.value)} {...label("hierarchy", "Hierarchy is required.")}><option value="">{category ? "* Choose a hierarchy" : "Choose a category first"}</option>{hierarchyOptions.map((item) => <option key={item.value} value={item.value}>{item.label} ({item.code})</option>)}</select>{error("hierarchy")}</label>
+            <label className={styles.field}><span>Applied Position <b>*</b></span><select value={answers.position} disabled={!answers.hierarchy} onChange={(event) => changePosition(event.target.value)} {...label("position", "Position is required.")}><option value="">{answers.hierarchy ? "* Choose a position" : "Choose a hierarchy first"}</option>{roleOptions.map((item) => <option key={item.code} value={item.code}>{positionDisplayLabel(item, marketCountry?.label)}</option>)}</select>{error("position")}</label>
+            {selectedPosition && <details className={styles.multiSelectDropdown}>
+              <summary className={styles.multiSelectSummary}>
+                <span className={styles.multiSelectValue}>{answers.specialisations.length ? `${answers.specialisations.length} selected` : "Select specialisations"}</span>
+              </summary>
+              <div className={styles.multiSelectMenu}>
+                <div className={styles.backgroundOptions} role="group" aria-label="Specialisations">
+                  {specializationOptions.length ? specializationOptions.map((item) => (
+                    <label className={styles.backgroundOption} key={item.code}>
+                      <input type="checkbox" checked={answers.specialisations.includes(item.code)} onChange={() => toggleCode("specialisations", item.code)} />
+                      <span>{item.label}</span>
+                    </label>
+                  )) : <p>No specialisations available for this position.</p>}
+                </div>
+                {answers.specialisations.length > 0 && <button type="button" className={styles.clearSelection} onClick={() => update("specialisations", [])}>Clear selected specialisations</button>}
+              </div>
+            </details>}
+          </div>
           {selectedPosition?.dynamicCountry && <div className={styles.field}><label className={styles.visuallyHidden} htmlFor="market-country">Country for this position <b>*</b></label><input id="market-country" list={countriesListId} value={marketCountryInput || marketCountry?.label || ""} onChange={(event) => setCountrySearch("market", event.target.value)} placeholder="* Select a country" aria-invalid={Boolean(errors.marketCountry)} aria-describedby={errors.marketCountry ? "marketCountry-error" : undefined} />{error("marketCountry")}<small>Position title: {positionDisplayLabel(selectedPosition, marketCountry?.label)}</small></div>}
           {category === "GN" && selectedPosition && !selectedPosition.dynamicCountry && <div className={styles.field}><label className={styles.visuallyHidden} htmlFor="market-country">Country or market this application relates to <b>*</b></label><input id="market-country" list={countriesListId} value={marketCountryInput || marketCountry?.label || ""} onChange={(event) => setCountrySearch("market", event.target.value)} placeholder="Search or select a country" aria-invalid={Boolean(errors.marketCountry)} aria-describedby={errors.marketCountry ? "marketCountry-error" : undefined} />{error("marketCountry")}</div>}
-          {selectedPosition && <div className={styles.multiSelectBlock}><div className={styles.blockHeading}><span>Specialisation / Practice Area <em>Optional</em></span></div><label className={styles.searchField}><span className={styles.visuallyHidden}>Search specialisations</span><input type="search" value={specialisationSearch} onChange={(event) => setSpecialisationSearch(event.target.value)} placeholder="Search specialisations" /><Icon name="search" /></label><div className={styles.chipList} role="group" aria-label="Specialisations">{filteredSpecializations.length ? filteredSpecializations.map((item) => <button type="button" key={item.code} aria-pressed={answers.specialisations.includes(item.code)} className={answers.specialisations.includes(item.code) ? styles.selectedChip : styles.chip} onClick={() => toggleCode("specialisations", item.code)}>{item.label}</button>) : <p className={styles.emptyState}>No matching specialisations. Try another search.</p>}</div>{answers.specialisations.length > 0 && <button type="button" className={styles.clearSelection} onClick={() => update("specialisations", [])}>Clear selected specialisations</button>}</div>}
         </div>}
 
         {step === 0 && <div className={styles.fieldStack}>
-          <label className={`${styles.field} ${styles.fieldFull}`}><span>Full name <b>*</b></span><input autoComplete="name" maxLength={120} value={answers.applicantName} placeholder="* Enter your full name" onChange={(event) => update("applicantName", event.target.value)} {...label("applicantName", "Full name is required.")} />{error("applicantName")}</label>
-          <div className={styles.fieldGrid}><label className={styles.field}><span>Email address <b>*</b></span><input type="email" autoComplete="email" maxLength={180} value={answers.email} placeholder="* Enter your email address" onChange={(event) => update("email", event.target.value)} {...label("email", "A valid email is required.")} />{error("email")}</label><label className={styles.field}><span>Phone number <em>Optional</em></span><span className={styles.phoneField}><span className={styles.phoneCodeControl}><CountryCodeSelector value={phoneDialCode} onChange={setPhoneDialCode} size="large" /></span><input type="tel" autoComplete="tel-national" maxLength={35} value={answers.phone} placeholder="Enter your phone number" onChange={(event) => update("phone", event.target.value)} /></span></label></div>
-                    <div className={styles.fieldGridThree}>
+          <div className={styles.fieldGrid}>
+            <label className={styles.field}><span>Full name <b>*</b></span><input autoComplete="name" maxLength={120} value={answers.applicantName} placeholder="* Enter your full name" onChange={(event) => update("applicantName", event.target.value)} {...label("applicantName", "Full name is required.")} />{error("applicantName")}</label>
+            <label className={styles.field}><span>Email address <b>*</b></span><input type="email" autoComplete="email" maxLength={180} value={answers.email} placeholder="* Enter your email address" onChange={(event) => update("email", event.target.value)} {...label("email", "A valid email is required.")} />{error("email")}</label>
+          </div>
+          <div className={styles.fieldGrid}>
             <label className={styles.field}><span>Country <b>*</b></span><select value={answers.contactCountry} onChange={(event) => { update("contactCountry", event.target.value); update("contactState", ""); update("contactCity", ""); update("otherContactCity", ""); }} {...label("contactCountry", "Country is required.")}><option value="">* Select your country</option>{countries.map((country) => <option key={country.code} value={country.label}>{country.label}</option>)}</select>{error("contactCountry")}</label>
+            <label className={styles.field}><span>Phone number <em>Optional</em></span><div className={styles.phoneField}><CountryCodeSelector value={phoneDialCode} onChange={setPhoneDialCode} className={styles.phoneCodeControl} size="large" /><input type="tel" autoComplete="tel-national" maxLength={35} value={answers.phone} placeholder="Enter your phone number" onChange={(event) => update("phone", event.target.value)} /></div></label>
+          </div>
+          <div className={styles.fieldGrid}>
             <label className={styles.field}><span>State / Province <b>*</b></span>{countrySubdivisionOptions[answers.contactCountry] ? <select value={answers.contactState} onChange={(event) => { update("contactState", event.target.value); update("contactCity", ""); update("otherContactCity", ""); }} {...label("contactState", "State or province is required.")}><option value="">* Select state / province</option>{countrySubdivisionOptions[answers.contactCountry].map((state) => <option key={state}>{state}</option>)}</select> : <input value={answers.contactState} maxLength={120} onChange={(event) => update("contactState", event.target.value)} placeholder="* Enter state or province" {...label("contactState", "State or province is required.")} />}{error("contactState")}</label>
             <label className={styles.field}><span>City <b>*</b></span>{contactCityOptions ? <><select value={answers.contactCity} disabled={contactCityNeedsState || indiaCitiesLoading} onChange={(event) => update("contactCity", event.target.value)} {...label("contactCity", "City is required.")}><option value="">{contactCityNeedsState ? "Select a state first" : indiaCitiesLoading ? "Loading cities..." : "* Select city"}</option>{contactCityOptions.map((city) => <option key={city}>{city}</option>)}<option value="__other__">My city is not listed</option></select>{answers.contactCity === "__other__" && <input aria-label="Enter your city" aria-invalid={Boolean(errors.otherContactCity)} aria-describedby={errors.otherContactCity ? "otherContactCity-error" : undefined} value={answers.otherContactCity} maxLength={120} onChange={(event) => update("otherContactCity", event.target.value)} placeholder="* Enter your city" />}</> : answers.contactCountry === "India" ? <select value={answers.contactCity} disabled onChange={(event) => update("contactCity", event.target.value)} aria-label="City, select a state first"><option value="">* Select a state first</option></select> : <input value={answers.contactCity} maxLength={120} onChange={(event) => update("contactCity", event.target.value)} placeholder="* Enter your city" {...label("contactCity", "City is required.")} />}{indiaCitiesLoadFailed && answers.contactCountry === "India" && answers.contactState && <small>City suggestions could not be loaded. You can enter your city manually.</small>}{error(answers.contactCity === "__other__" ? "otherContactCity" : "contactCity")}</label>
           </div>
-                    <fieldset className={styles.choiceFieldset} aria-describedby={errors.backgroundCodes ? "backgroundCodes-error" : undefined}><legend>Professional Background / Qualification <b>*</b></legend><div className={styles.chipList}>{backgrounds.map((item) => <button type="button" key={item.code} aria-pressed={answers.backgroundCodes.includes(item.code)} className={answers.backgroundCodes.includes(item.code) ? styles.selectedChip : styles.chip} onClick={() => toggleCode("backgroundCodes", item.code)}>{item.label}</button>)}</div>{error("backgroundCodes")}</fieldset>
+          <fieldset className={styles.choiceFieldset} aria-describedby={errors.backgroundCodes ? "backgroundCodes-error" : undefined}>
+            <legend>Professional Background / Qualification <b>*</b></legend>
+            <details className={styles.backgroundDropdown}>
+              <summary className={styles.backgroundDropdownSummary}><span>{professionalBackgroundSummary}</span></summary>
+              <div className={styles.backgroundOptions} role="group" aria-label="Professional backgrounds">
+                {backgrounds.map((item) => (
+                  <label className={styles.backgroundOption} key={item.code}>
+                    <input type="checkbox" checked={answers.backgroundCodes.includes(item.code)} onChange={() => toggleCode("backgroundCodes", item.code)} />
+                    <span>{item.label}</span>
+                  </label>
+                ))}
+              </div>
+            </details>
+            {error("backgroundCodes")}
+          </fieldset>
           {answers.backgroundCodes.includes("PQ-17") && <label className={styles.field}><span>Please specify your professional background <b>*</b></span><input value={answers.otherBackground} maxLength={180} placeholder="* Describe your professional background" onChange={(event) => update("otherBackground", event.target.value)} {...label("otherBackground", "Please provide a meaningful description.")} />{error("otherBackground")}</label>}
           {registrationVisible && <fieldset className={styles.registrationFieldset}><legend>Professional Registration / Enrolment / Membership </legend><div className={styles.fieldGrid}><label className={styles.field}><span>Registration / membership type {registrationRequired && <b>*</b>}</span><input value={answers.registrationType} maxLength={140} placeholder="* Registration or membership type" onChange={(event) => update("registrationType", event.target.value)} {...label("registrationType", "Registration type is required for this legal role.")} />{error("registrationType")}</label><label className={styles.field}><span>Registration or membership number <em>Optional</em></span><input value={answers.registrationNumber} maxLength={100} placeholder="Registration number" onChange={(event) => update("registrationNumber", event.target.value)} /></label><label className={styles.field}><span>Professional body or authority {registrationRequired && <b>*</b>}</span><input value={answers.issuingBody} maxLength={180} placeholder="* Professional body or authority" onChange={(event) => update("issuingBody", event.target.value)} {...label("issuingBody", "Professional body is required for this legal role.")} />{error("issuingBody")}</label><label className={styles.field}><span>Jurisdiction / issuing location {registrationRequired && <b>*</b>}</span><input value={answers.registrationJurisdiction} maxLength={120} placeholder="* Jurisdiction or issuing location" onChange={(event) => update("registrationJurisdiction", event.target.value)} {...label("registrationJurisdiction", "Registration jurisdiction is required for this legal role.")} />{error("registrationJurisdiction")}</label></div></fieldset>}
         </div>}
@@ -576,18 +631,20 @@ export default function ProfessionalApplicationForm({
           <div className={styles.subsection}><h3>Current professional details</h3></div>
           <div className={styles.fieldGrid}><label className={styles.field}><span>Current organisation <em>Optional</em></span><input autoComplete="organization" maxLength={180} value={answers.currentOrganisation} placeholder="Your current organisation" onChange={(event) => update("currentOrganisation", event.target.value)} /></label><label className={styles.field}><span>Current designation <em>Optional</em></span><input maxLength={180} value={answers.currentDesignation} placeholder="Your current designation" onChange={(event) => update("currentDesignation", event.target.value)} /></label></div>
           <div className={styles.subsection}><h3>Professional experience</h3></div>
-          <label className={`${styles.field} ${styles.fieldFull}`}><span>Years of experience <b>*</b></span><input type="number" min="0" max="60" step="0.5" value={answers.exactYears} placeholder="* Enter your years of experience" onChange={(event) => updateExperienceYears(event.target.value)} {...label("exactYears", "Enter 0 to 60 years.")} />{error("exactYears")}{selectedExperience && <small>Indicative role fit: {selectedExperience.fit}.</small>}</label>
+          <div className={styles.fieldGrid}>
+            <label className={styles.field}><span>Years of experience <b>*</b></span><input type="number" min="0" max="60" step="0.5" value={answers.exactYears} placeholder="* Enter your years of experience" onChange={(event) => updateExperienceYears(event.target.value)} {...label("exactYears", "Enter 0 to 60 years.")} />{error("exactYears")}{selectedExperience && <small>Indicative role fit: {selectedExperience.fit}.</small>}</label>
+            <label className={styles.field}>Engagement / Association Type <b>*</b><select value={answers.engagementType} onChange={(event) => update("engagementType", event.target.value)} {...label("engagementType", "Choose an engagement type.")}><option value="">* Choose an engagement type</option>{engagementChoices.map((item) => <option key={item.code} value={item.code}>{item.code} · {item.label}</option>)}</select>{error("engagementType")}</label>
+          </div>
           <div className={styles.subsection}><h3>Preferred professional location</h3></div>
           <div className={styles.fieldGrid}><label className={styles.field}>Country <b>*</b><input list={countriesListId} value={preferredCountryInput || preferredCountry?.label || ""} onChange={(event) => setCountrySearch("preferred", event.target.value)} placeholder="* Select your preferred country" {...label("preferredCountry", "Select a country from the list.")} />{error("preferredCountry")}</label><label className={styles.field}>Region / international region <b>*</b><select value={answers.preferredRegion} onChange={(event) => update("preferredRegion", event.target.value)} {...label("preferredRegion", "Choose a region.")}><option value="">* Select a region</option>{regions.map((region) => <option key={region} value={region}>{region}</option>)}</select>{error("preferredRegion")}</label>
             {countrySubdivisionOptions[preferredCountry?.label || ""] ? <label className={styles.field}>{preferredCountry?.label === "India" ? "State or union territory" : "State or province"} <b>*</b><select value={answers.preferredState} onChange={(event) => update("preferredState", event.target.value)} {...label("preferredState", "Choose a state or province.")}><option value="">* Select state / province</option>{countrySubdivisionOptions[preferredCountry?.label || ""].map((state) => <option key={state}>{state}</option>)}</select>{error("preferredState")}</label> : <label className={styles.field}>State or province {needsSubdivision && <b>*</b>}<input value={answers.preferredState} maxLength={120} onChange={(event) => update("preferredState", event.target.value)} placeholder={needsSubdivision ? "Enter state or province" : "If applicable"} {...label("preferredState", "State or province is required for this country.")} />{error("preferredState")}</label>}
             <label className={styles.field}>City <b>*</b><input autoComplete="address-level2" value={answers.preferredCity} placeholder="* Enter your city" maxLength={120} onChange={(event) => update("preferredCity", event.target.value)} {...label("preferredCity", "City is required.")} />{error("preferredCity")}</label></div>
 
-          <label className={styles.field}>Engagement / Association Type <b>*</b><select value={answers.engagementType} onChange={(event) => update("engagementType", event.target.value)} {...label("engagementType", "Choose an engagement type.")}><option value="">* Choose an engagement type</option>{engagementChoices.map((item) => <option key={item.code} value={item.code}>{item.code} · {item.label}</option>)}</select>{error("engagementType")}<small>ET-01 through ET-07 are available for all pathways. Intern / Trainee (ET-08) is listed only when recruitment is open. Selection is a preference only and does not assign an employment or network relationship.</small></label>
         </div>}
 
         {step === 3 && <div className={styles.fieldStack}>
-          <section className={styles.photoSection} aria-labelledby="profile-photo-title"><h3 id="profile-photo-title">Profile photo <span>Optional</span></h3><div className={styles.photoOptions}><div className={styles.photoCard}><h4>Take a live photo</h4>{cameraActive ? <><video ref={cameraVideo} autoPlay playsInline muted aria-label="Live camera preview" className={styles.cameraPreview} /><div className={styles.photoActions}><button type="button" onClick={capturePhoto}>Capture photo</button><button type="button" onClick={stopCamera}>Cancel</button></div></> : <button className={styles.photoChoice} type="button" onClick={startCamera}>Open camera</button>}</div><div className={styles.photoCard}><h4>Upload a photo</h4><input ref={photoInput} className={styles.visuallyHidden} type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" onChange={updatePhoto} aria-label="Upload profile photo" /><button className={styles.photoChoice} type="button" onClick={() => photoInput.current?.click()}>Browse photos</button></div></div>{profilePhoto && <div className={styles.photoPreview}><Image src={photoPreviewUrl} alt="Selected profile photo preview" width={68} height={68} unoptimized /><span>{profilePhoto.name}</span><button type="button" onClick={() => { setProfilePhoto(null); if (photoInput.current) photoInput.current.value = ""; }}>Remove photo</button></div>}{photoError && <p className={styles.errorText} role="alert">{photoError}</p>}</section>
-          <label className={styles.field}>CV / Resume <b>*</b><span className={styles.uploadHint}>PDF, DOC or DOCX · Maximum {Math.max(1, Math.floor(maxFileBytes / (1024 * 1024)))} MB</span><input ref={cvInput} className={styles.visuallyHidden} type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={updateUpload} aria-invalid={Boolean(fileError || errors.cv)} aria-describedby={fileError || errors.cv ? "cv-error" : undefined} />{file ? <span className={styles.fileStatus}><Icon name="file" />{file.name}<button type="button" onClick={() => { setFile(null); setFileError(""); if (cvInput.current) cvInput.current.value = ""; }}>Remove</button></span> : <span className={styles.dropZone}><Icon name="upload" /><span>Drop your CV here or <strong>Browse files</strong></span></span>}{(fileError || errors.cv) && <span className={styles.errorText} id="cv-error" role="alert">{fileError || errors.cv}</span>}</label>
+          <section className={styles.photoSection} aria-labelledby="profile-photo-title"><h3 id="profile-photo-title">Profile photo <span>Optional</span></h3><div className={styles.photoOptions}><div className={styles.photoCard}><h4>Take a live photo</h4>{cameraActive ? <><video ref={cameraVideo} autoPlay playsInline muted aria-label="Live camera preview" className={styles.cameraPreview} /><div className={styles.photoActions}><button type="button" onClick={capturePhoto}>Capture photo</button><button type="button" onClick={stopCamera}>Cancel</button></div></> : <button className={styles.photoChoice} type="button" onClick={startCamera}>Open camera</button>}</div><div className={styles.photoCard}><h4>Upload a photo</h4><input ref={photoInput} className={styles.visuallyHidden} type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" onChange={updatePhoto} aria-label="Upload profile photo" /><button className={styles.photoChoice} type="button" onClick={() => photoInput.current?.click()}>Browse photos</button></div></div>{profilePhoto && <div className={styles.photoPreview}><Image src={photoPreviewUrl} alt="Selected profile photo preview" width={68} height={68} unoptimized /><span>{profilePhoto.name}</span><button type="button" onClick={() => { setSelectedPhoto(null); if (photoInput.current) photoInput.current.value = ""; }}>Remove photo</button></div>}{photoError && <p className={styles.errorText} role="alert">{photoError}</p>}</section>
+          <label className={styles.field}>CV / Resume <b>*</b><span className={styles.uploadHint}>PDF, DOC or DOCX · Maximum {Math.max(1, Math.floor(maxFileBytes / (1024 * 1024)))} MB</span><input ref={cvInput} className={styles.visuallyHidden} type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={updateUpload} aria-invalid={Boolean(fileError || errors.cv)} aria-describedby={fileError || errors.cv ? "cv-error" : undefined} />{file ? <span className={styles.fileStatus}><Icon name="file" />{file.name}<button type="button" onClick={() => { closeAttachmentPreview(); setFile(null); setFileError(""); if (cvInput.current) cvInput.current.value = ""; }}>Remove</button></span> : <span className={styles.dropZone}><Icon name="upload" /><span>Drop your CV here or <strong>Browse files</strong></span></span>}{(fileError || errors.cv) && <span className={styles.errorText} id="cv-error" role="alert">{fileError || errors.cv}</span>}</label>
           <label className={styles.field}><span>Professional Profile URL <em>Optional</em></span><input type="url" inputMode="url" maxLength={500} placeholder="Add your LinkedIn profile URL here" value={answers.profileUrl} onChange={(event) => update("profileUrl", event.target.value)} {...label("profileUrl", "Enter a valid http or https URL.")} />{error("profileUrl")}</label>
         </div>}
 
@@ -596,19 +653,23 @@ export default function ProfessionalApplicationForm({
           <section className={styles.reviewGroup}><div><h3>Contact, background &amp; credentials</h3><button type="button" onClick={() => editStep(0)}>Edit</button></div><dl><dt>Full name</dt><dd>{answers.applicantName}</dd><dt>Email address</dt><dd>{answers.email}</dd><dt>Phone number</dt><dd>{answers.phone ? `${phoneDialCode} ${answers.phone}` : "Not provided"}</dd><dt>Country</dt><dd>{answers.contactCountry}</dd><dt>State / Province</dt><dd>{answers.contactState}</dd><dt>City</dt><dd>{contactCityValue}</dd><dt>Professional backgrounds</dt><dd>{listLabel(backgrounds, answers.backgroundCodes)}{answers.otherBackground ? ` — ${answers.otherBackground}` : ""}</dd>{registrationVisible && <><dt>Registration type</dt><dd>{answers.registrationType || "Not provided"}</dd><dt>Registration number</dt><dd>{answers.registrationNumber || "Not provided"}</dd><dt>Professional body</dt><dd>{answers.issuingBody || "Not provided"}</dd><dt>Jurisdiction</dt><dd>{answers.registrationJurisdiction || "Not provided"}</dd></>}</dl></section>
           <section className={styles.reviewGroup}><div><h3>Professional pathway</h3><button type="button" onClick={() => editStep(1)}>Edit</button></div><dl><dt>Category</dt><dd>{getOption(categories, answers.category)?.code} · {getOption(categories, answers.category)?.label}</dd><dt>Hierarchy</dt><dd>{selectedHierarchy?.code} · {selectedHierarchy?.label}</dd><dt>Applied position</dt><dd>{selectedPosition ? positionDisplayLabel(selectedPosition, marketCountry?.label) : ""}</dd>{marketCountry && <><dt>Market</dt><dd>{marketCountry.label}</dd></>}<dt>Specialisations</dt><dd>{listLabel(specializationOptions, answers.specialisations)}</dd></dl></section>
           <section className={styles.reviewGroup}><div><h3>Experience, location &amp; engagement</h3><button type="button" onClick={() => editStep(2)}>Edit</button></div><dl><dt>Experience</dt><dd>{selectedExperience?.code} · {selectedExperience?.label}{answers.exactYears ? ` · ${answers.exactYears} exact years` : ""}</dd><dt>Preferred location</dt><dd>{[preferredCountry?.label, answers.preferredRegion, answers.preferredState, answers.preferredCity].filter(Boolean).join(", ")}</dd>{currentCountry && <><dt>Current location</dt><dd>{[currentCountry.label, answers.currentCity].filter(Boolean).join(", ")}</dd></>}<dt>Engagement type</dt><dd>{selectedEngagement?.code} · {selectedEngagement?.label}</dd><dt>Current organisation</dt><dd>{answers.currentOrganisation || "Not provided"}</dd><dt>Current designation</dt><dd>{answers.currentDesignation || "Not provided"}</dd></dl></section>
-          <section className={styles.reviewGroup}><div><h3>CV &amp; profile</h3><button type="button" onClick={() => editStep(3)}>Edit</button></div><dl><dt>CV / Resume</dt><dd>{file?.name}</dd><dt>Profile URL</dt><dd>{answers.profileUrl || "Not provided"}</dd></dl></section>
+          <section className={styles.reviewGroup}><div><h3>CV &amp; profile</h3><button type="button" onClick={() => editStep(3)}>Edit</button></div><dl><dt>Profile photo</dt><dd>{profilePhoto ? <>{profilePhoto.name} <button type="button" className={styles.previewButton} onClick={() => toggleAttachmentPreview("photo")}>{attachmentPreview === "photo" ? "Hide preview" : "Preview photo"}</button></> : "Not provided"}</dd><dt>CV / Resume</dt><dd>{file && <>{file.name} <button type="button" className={styles.previewButton} onClick={() => toggleAttachmentPreview("cv")}>{attachmentPreview === "cv" ? "Hide preview" : "Preview document"}</button></>}</dd><dt>Profile URL</dt><dd>{answers.profileUrl || "Not provided"}</dd></dl>
+            {attachmentPreview === "photo" && profilePhoto && <div className={styles.attachmentPreview}><h4>Profile photo preview</h4><Image src={photoPreviewUrl} alt="Full preview of your selected profile photo" width={640} height={480} unoptimized /></div>}
+            {attachmentPreview === "cv" && file && cvPreviewUrl && <div className={styles.attachmentPreview}><h4>CV / Resume preview</h4>{file.name.toLowerCase().endsWith(".pdf") ? <iframe className={styles.documentPreview} src={cvPreviewUrl} title={`PDF preview: ${file.name}`} /> : <p>This {file.name.toLowerCase().endsWith(".docx") ? "DOCX" : "DOC"} file cannot be displayed in the browser. <a href={cvPreviewUrl} download={file.name}>Download the document</a> to review it.</p>}</div>}
+          </section>
           <p className={styles.declarationText}>{applicantDeclaration}</p>
           <label className={styles.consentCheck}><input type="checkbox" checked={answers.declarationAccepted} onChange={(event) => update("declarationAccepted", event.target.checked)} aria-invalid={Boolean(errors.declarationAccepted)} /> <span>I confirm the applicant declaration above. <b>*</b>{error("declarationAccepted")}</span></label>
           <label className={styles.consentCheck}><input type="checkbox" checked={answers.privacyConsentAccepted} onChange={(event) => update("privacyConsentAccepted", event.target.checked)} aria-invalid={Boolean(errors.privacyConsentAccepted)} /> <span>I have read the <Link href="/legal/privacy-policy" target="_blank" rel="noreferrer">Astronis Global Privacy Policy</Link> and consent to the handling of my application information for review. <b>*</b>{error("privacyConsentAccepted")}</span></label>
           <EmailOtpVerification
             emailAddress={answers.email}
-            onCaptchaRequestReady={handleCaptchaRequestReady}
             onVerificationChange={(verified) => {
               setEmailVerified(verified);
               if (verified) setStatus("");
             }}
             resetCaptchaOnSubmit={false}
-            captchaPerRequest
+            honeypot={false}
+            captchaStaticImage
+            captchaMode="invisible"
             captchaTestModeCheck
             captchaTestMode={captchaTestMode}
             captchaTestModeWidget
@@ -617,7 +678,6 @@ export default function ProfessionalApplicationForm({
 
         {status && <p className={styles.submitError} role="alert">{status}</p>}
         <div className={styles.controls}>{step > 0 && <button type="button" className={styles.backButton} onClick={() => { setStep((current) => current - 1); setErrors({}); setStatus(""); }}>Previous</button>}{step < applicationSteps.length - 1 ? <button type="button" className={styles.nextButton} onClick={continueToNext}>Continue <Icon name="arrow" /></button> : <button className={styles.nextButton} type="submit" disabled={submitting || !emailVerified}>{submitting ? "Submitting…" : "Submit Professional Application"}<Icon name="arrow" /></button>}</div>
-        <p className={styles.noDraft}>Applications are submitted securely for review. Draft saving is unavailable for this form.</p>
       </form>
     </div>
   </section>;

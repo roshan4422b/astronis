@@ -5,6 +5,7 @@ import Link from "next/link";
 import AssetImage from "@/app/_components/asset-image";
 import Icon from "@/app/_components/icon";
 import EmailOtpVerification from "@/app/_components/email-otp-verification";
+import { fetchWithCaptchaRetry } from "@/lib/form-verification.client";
 import InsightsTestimonials from "@/app/_components/insights-testimonials";
 import { testimonials as allTestimonials } from "@/content/testimonials";
 import { featuredCaseStudies } from "@/content/featured-case-studies";
@@ -192,7 +193,6 @@ export default function CaseStudiesPage() {
   const [showMoreFilters, setShowMoreFilters] = useState(false);
   const [emailStatus, setEmailStatus] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [captchaToken, setCaptchaToken] = useState("");
 
   const normalizedQuery = query.trim().toLocaleLowerCase();
   const visiblePracticeAreas = useMemo(
@@ -234,7 +234,7 @@ export default function CaseStudiesPage() {
     setSubmitting(true);
     setEmailStatus("");
     try {
-      const response = await fetch("/api/insights-subscribe", {
+      const response = await fetchWithCaptchaRetry(form, "/api/insights-subscribe", {
         method: "POST",
         body: new FormData(form),
       });
@@ -420,7 +420,8 @@ export default function CaseStudiesPage() {
                     className={styles.readLink}
                     href={`/success-stories/${study.slug}`}
                   >
-                    Read Full Story <Icon name="arrow" />
+                    <span>Read Full Story</span>
+                    <Icon name="arrow" />
                   </Link>
                 </div>
               </article>
@@ -466,27 +467,21 @@ export default function CaseStudiesPage() {
           <div className={styles.storyGrid}>
             {[
               {
-                category: "START-UP & TECHNOLOGY",
                 title: "From Idea to Funded Enterprise",
                 description:
                   "“Astronis Global provided end-to-end legal and regulatory support for our start-up. Their practical guidance and responsiveness helped us raise funds and scale confidently.”",
-                author: "Founder, Technology Start-up",
                 image: "/Startups & Emerging Businesses .png",
               },
               {
-                category: "REAL ESTATE & RERA",
                 title: "Resolution of Project Delays",
                 description:
                   "“The team’s in-depth knowledge of RERA and real estate laws helped us resolve a complex project delay issue and protect our investment.”",
-                author: "Real Estate Developer",
                 image: "/Real Estate & Construction .png",
               },
               {
-                category: "BANKING & FINANCIAL SERVICES",
                 title: "Regulatory Clarity for New Product",
                 description:
                   "“Astronis Global helped us navigate RBI regulations for a new financial product with clear, actionable advice and timely support.”",
-                author: "NBFC, Financial Services",
                 image: "/Banking & Financial Services .png",
               },
             ].map((story) => (
@@ -495,10 +490,8 @@ export default function CaseStudiesPage() {
                   <AssetImage src={story.image} alt="" fill sizes="(max-width: 700px) 100vw, 33vw" />
                 </span>
                 <div className={styles.storyCopy}>
-                  <span className={styles.badge}>{story.category}</span>
                   <h3>{story.title}</h3>
                   <p>{story.description}</p>
-                  <strong>– {story.author}</strong>
                 </div>
               </article>
             ))}
@@ -655,7 +648,7 @@ export default function CaseStudiesPage() {
                 required
                 maxLength={180}
               />
-              <button type="submit" disabled={submitting || !captchaToken}>
+              <button type="submit" disabled={submitting}>
                 {submitting ? "Submitting…" : "Subscribe"}
                 <Icon name="arrow" />
               </button>
@@ -667,7 +660,7 @@ export default function CaseStudiesPage() {
                 <Link href="/legal/privacy-policy">Privacy Policy</Link>
               </span>
             </label>
-            <EmailOtpVerification onCaptchaToken={setCaptchaToken} />
+            <EmailOtpVerification />
             {emailStatus && <p role="status">{emailStatus}</p>}
           </form>
         </div>

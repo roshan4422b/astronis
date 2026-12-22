@@ -1,7 +1,17 @@
 .page .hero::after{background:linear-gradient(90deg,#061e3fe9 0%,#092a4fb9 38%,#0b355452 70%,#071f3bbd 100%)}
 .page .hero>img{object-position:center 52%}
 .page .hero h1{max-width:830px}
+.page #overview h2,.page #overview h2 em{white-space:nowrap}
+.page .capabilities article{transition:background .25s,color .25s,border-color .25s,transform .25s,box-shadow .25s}
+.page .capabilities article:hover{background:#0b5dbb;border-color:#0b5dbb;color:#fff;transform:translateY(-4px);box-shadow:0 12px 24px #0b5dbb38}
+.page .capabilities article:hover :is(h3,p,svg){color:#fff!important}
+@media(max-width:900px){.page #overview h2,.page #overview h2 em{white-space:normal}}
 .page .capabilities article{background:linear-gradient(145deg,#f8fbff,#edf4fc)}
 .page .capabilities article:hover{background:#e8f3ff}
 .page .regulatory{background:linear-gradient(100deg,#09284d,#155386)}
 @media(max-width:600px){.page .hero>img{object-position:57% center}}
+.regulatory{display:grid;grid-template-columns:minmax(0,1fr) 38%;gap:22px;align-items:center}
+.regulatory>div:first-child{max-width:600px}
+.regulatoryImage{position:relative;align-self:stretch;min-height:260px;overflow:hidden;border-radius:6px;z-index:2}
+.regulatoryImage img{object-fit:cover}
+@media(max-width:800px){.regulatory{grid-template-columns:1fr}.regulatoryImage{min-height:220px}}

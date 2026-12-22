@@ -49,12 +49,12 @@ const pillars = [
 ];
 
 const engagementJourney = [
-  { number: "01", title: "Understand", text: "Clarify the objective, business context and decision points." },
-  { number: "02", title: "Assess", text: "Review legal, regulatory, commercial and operational considerations." },
-  { number: "03", title: "Connect Expertise", text: "Bring together the relevant professionals and subject-matter perspectives." },
-  { number: "04", title: "Advise", text: "Translate the issues into practical options and next steps." },
-  { number: "05", title: "Implement", text: "Coordinate actions, documentation and stakeholder communication." },
-  { number: "06", title: "Stay Engaged", text: "Support evolving needs through growth, change and strategic events." },
+  { title: "Understand", text: "Clarify the objective, business context and decision points." },
+  { title: "Assess", text: "Review legal, regulatory, commercial and operational considerations." },
+  { title: "Connect Expertise", text: "Bring together the relevant professionals and subject-matter perspectives." },
+  { title: "Advise", text: "Translate the issues into practical options and next steps." },
+  { title: "Implement", text: "Coordinate actions, documentation and stakeholder communication." },
+  { title: "Stay Engaged", text: "Support evolving needs through growth, change and strategic events." },
 ];
 
 const knowledgeCategories = [
@@ -135,9 +135,6 @@ export default function ClientsPage() {
               </div>
             ))}
           </div>
-          <p className={styles.logoDisclaimer}>
-            Logos and names are displayed for identification of selected client relationships and experience where appropriate. They do not imply endorsement, ongoing engagement or exclusivity.
-          </p>
         </div>
       </section>
 
@@ -263,8 +260,7 @@ export default function ClientsPage() {
           </div>
           <div className={styles.journeyGrid}>
             {engagementJourney.map((step) => (
-              <article key={step.number} className={styles.step}>
-                <span className={styles.stepNumber}>{step.number}</span>
+              <article key={step.title} className={styles.step}>
                 <h3>{step.title}</h3>
                 <p>{step.text}</p>
               </article>

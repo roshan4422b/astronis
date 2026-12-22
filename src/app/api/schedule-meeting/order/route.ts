@@ -1,6 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { scheduleMeetingCategories } from "@/data/schedule-meeting-options";
-import { consumeFormVerification, verificationFailure } from "@/lib/form-verification.server";
+import {
+  consumeFormVerification,
+  isHoneypotFilled,
+  publicFormRateLimit,
+  verificationFailure,
+} from "@/lib/form-verification.server";
 import { isSameOriginRequest } from "@/lib/request-origin";
 import { readRequestText } from "@/lib/request-body.server";
 import {
@@ -69,6 +74,8 @@ async function findBooking(
 
 export async function POST(request: Request) {
   if (!isSameOriginRequest(request)) return error("Request could not be processed.", 403);
+  const rateLimitResponse = await publicFormRateLimit(request, "schedule-meeting-order");
+  if (rateLimitResponse) return rateLimitResponse;
   if (Number(request.headers.get("content-length") || 0) > 12_000) return error("Request is too large.", 413);
 
   let raw: Record<string, unknown>;
@@ -81,6 +88,9 @@ export async function POST(request: Request) {
     raw = body as Record<string, unknown>;
   } catch {
     return error("Please review the form and try again.");
+  }
+  if (isHoneypotFilled(raw.website)) {
+    return Response.json({ success: true, message: "Your meeting request has been received." });
   }
 
   const data = parseScheduleMeetingData(raw, scheduleMeetingCategories);
@@ -119,6 +129,12 @@ export async function POST(request: Request) {
         data.email,
         String(raw.captchaToken || "").slice(0, 2048),
         String(raw.emailVerificationToken || "").slice(0, 128),
+        {
+          allowTestToken: true,
+          allowProxyHostnames: true,
+          exposeRetryableCaptchaFailure: true,
+          humanVerificationToken: String(raw.humanVerificationToken || "").slice(0, 2048),
+        },
       ),
     );
     if (verificationResponse) return verificationResponse;

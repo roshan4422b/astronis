@@ -1,19 +1,37 @@
 import { scheduleMeetingCategories } from "@/data/schedule-meeting-options";
-import { consumeFormVerification, verificationFailure } from "@/lib/form-verification.server";
+import {
+  consumeFormVerification,
+  isHoneypotFilled,
+  publicFormRateLimit,
+  verificationFailure,
+} from "@/lib/form-verification.server";
 import { sendMailtrapTransactionalEmail } from "@/lib/form-verification.server";
 import { isSameOriginRequest } from "@/lib/request-origin";
 import { readRequestText } from "@/lib/request-body.server";
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
 import { parseScheduleMeetingData } from "@/lib/schedule-meeting-payment.server";
-import { companyMeetingEmailTemplate, visitorMeetingEmailTemplate } from "@/lib/schedule-meeting-email.templates";
+import {
+  companyMeetingEmailTemplate,
+  meetingEmailFieldRows,
+  visitorMeetingEmailTemplate,
+} from "@/lib/schedule-meeting-email.templates";
 
 export const runtime = "nodejs";
 
 const error = (message: string, status = 400) => Response.json({ success: false, message }, { status });
 const validIdempotencyKey = (value: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 
+function emailFailureDiagnostic(reason: unknown) {
+  if (reason instanceof Error && reason.message.startsWith("Required server configuration is missing:")) {
+    return reason.message;
+  }
+  return reason instanceof Error ? reason.name : "UnknownError";
+}
+
 export async function POST(request: Request) {
   if (!isSameOriginRequest(request)) return error("Request could not be processed.", 403);
+  const rateLimitResponse = await publicFormRateLimit(request, "schedule-meeting");
+  if (rateLimitResponse) return rateLimitResponse;
   if (Number(request.headers.get("content-length") || 0) > 12_000) return error("Request is too large.", 413);
 
   let raw: Record<string, unknown>;
@@ -27,6 +45,9 @@ export async function POST(request: Request) {
   } catch {
     return error("Please review the form and try again.");
   }
+  if (isHoneypotFilled(raw.website)) {
+    return Response.json({ success: true, message: "Your meeting request has been received." });
+  }
 
   const data = parseScheduleMeetingData(raw, scheduleMeetingCategories);
   const idempotencyKey = String(raw.idempotencyKey || "").trim();
@@ -36,22 +57,11 @@ export async function POST(request: Request) {
     return error("Please accept the consultation consent before continuing.");
   }
 
-  const verificationResponse = verificationFailure(
-    await consumeFormVerification(
-      request,
-      data.email,
-      String(raw.captchaToken || "").slice(0, 2048),
-      String(raw.emailVerificationToken || "").slice(0, 128),
-      { allowTestToken: true, allowProxyHostnames: true },
-    ),
-  );
-  if (verificationResponse) return verificationResponse;
-
   const supabase = createSupabaseServiceClient();
   if (!supabase) return error("Meeting storage is not configured. Please try again later.", 503);
 
   const existing = await supabase.from("cms_enquiries")
-    .select("id")
+    .select("data")
     .eq("form_type", "Schedule Meeting")
     .contains("data", { idempotencyKey })
     .maybeSingle();
@@ -59,11 +69,51 @@ export async function POST(request: Request) {
     console.error("[schedule-meeting] Duplicate lookup failed.", { code: existing.error.code || "unknown" });
     return error("We couldn't save your meeting request. Please try again.", 503);
   }
-  if (existing.data) return Response.json({
-    success: true,
-    duplicate: true,
-    message: "Your meeting request has already been received.",
-  });
+  if (existing.data) {
+    const storedData = existing.data.data;
+    const matchesSubmission = storedData && typeof storedData === "object" &&
+      "name" in storedData && storedData.name === data.name &&
+      "email" in storedData && storedData.email === data.email &&
+      "phone" in storedData && storedData.phone === data.phone &&
+      "organisation" in storedData && storedData.organisation === data.organisation &&
+      "requiredCategory" in storedData && storedData.requiredCategory === data.category &&
+      "service" in storedData && storedData.service === data.service &&
+      "team" in storedData && storedData.team === data.team &&
+      "turnover" in storedData && storedData.turnover === data.turnover &&
+      "preferredDate" in storedData && storedData.preferredDate === data.date &&
+      "preferredTime" in storedData && storedData.preferredTime === data.time &&
+      "timezone" in storedData && storedData.timezone === data.timezone &&
+      "meetingMode" in storedData && storedData.meetingMode === data.mode &&
+      "additionalRequirements" in storedData &&
+      storedData.additionalRequirements === data.additionalRequirements;
+    if (!matchesSubmission) return error("This booking reference is already associated with different details.", 409);
+    const meetingReference = storedData && typeof storedData === "object" &&
+        "meetingReference" in storedData && typeof storedData.meetingReference === "string"
+      ? storedData.meetingReference
+      : "";
+    return Response.json({
+      success: true,
+      duplicate: true,
+      meetingReference,
+      message: "Your meeting request has already been received.",
+    });
+  }
+
+  const verificationResponse = verificationFailure(
+    await consumeFormVerification(
+      request,
+      data.email,
+      String(raw.captchaToken || "").slice(0, 2048),
+      String(raw.emailVerificationToken || "").slice(0, 128),
+      {
+        allowTestToken: true,
+        allowProxyHostnames: true,
+        exposeRetryableCaptchaFailure: true,
+        humanVerificationToken: String(raw.humanVerificationToken || "").slice(0, 2048),
+      },
+    ),
+  );
+  if (verificationResponse) return verificationResponse;
 
   const meetingReference = `AGM-${crypto.randomUUID().replace(/-/g, "").slice(0, 24).toUpperCase()}`;
   const dayOfWeek = new Intl.DateTimeFormat("en-IN", { weekday: "long", timeZone: "UTC" })
@@ -119,52 +169,43 @@ export async function POST(request: Request) {
     meetingTime: data.time,
     meetingMode: data.mode,
     timezone: data.timezone,
-    fee: "To be confirmed",
-    currency: "INR",
+    fee: "",
+    currency: "",
     bookingReference: meetingReference,
     bookingStatus: "Request received - appointment pending confirmation",
     additionalRequirements: data.additionalRequirements,
     dayOfWeek,
   };
-  const textDetails = [
-    `Meeting reference: ${meetingReference}`,
-    "Appointment status: Request received - appointment pending confirmation",
-    `Full name: ${data.name}`,
-    `Mobile number: ${data.phone}`,
-    `Email address: ${data.email}`,
-    `Organisation: ${data.organisation}`,
-    `Required category: ${data.category}`,
-    `Selected service: ${data.service}`,
-    `Selected team: ${data.team}`,
-    `Company turnover: ${data.turnover}`,
-    `Preferred date: ${data.date}`,
-    `Day of the week: ${dayOfWeek}`,
-    `Preferred time: ${data.time}`,
-    `Timezone: ${data.timezone}`,
-    `Meeting mode: ${data.mode}`,
-    `Additional information: ${data.additionalRequirements || "Not provided"}`,
-  ];
+  const textDetails = meetingEmailFieldRows(details).map(([label, value]) => `${label}: ${value}`);
+  let customerEmailSent = false;
   try {
     await sendMailtrapTransactionalEmail(data.email, "Schedule Meeting Request – Astronis Global",
       [`Hello ${data.name},`, "", "Thank you for contacting Astronis Global. We have received your meeting request. Our team will confirm availability separately.", "", ...textDetails].join("\n"),
       [], visitorMeetingEmailTemplate(details));
+    customerEmailSent = true;
   } catch (emailError) {
-    console.error("[schedule-meeting] User email delivery failed.", { error: emailError instanceof Error ? emailError.name : "UnknownError" });
+    console.error("[schedule-meeting] User email delivery failed.", { error: emailFailureDiagnostic(emailError) });
   }
-  try {
-    for (const recipient of ["astronisglobal@gmail.com", "advisory@astronisglobal.com"]) {
+  let ownerEmailsSent = true;
+  for (const recipient of ["astronisglobal@gmail.com", "advisory@astronisglobal.com"]) {
+    try {
       await sendMailtrapTransactionalEmail(recipient, "New Schedule Meeting Request Received – Astronis Global",
         ["A new Schedule Meeting request has been received.", "", ...textDetails].join("\n"),
         [], companyMeetingEmailTemplate(details), data.email);
+    } catch (emailError) {
+      ownerEmailsSent = false;
+      console.error("[schedule-meeting] Owner email delivery failed.", {
+        recipient: recipient === "astronisglobal@gmail.com" ? "primary" : "advisory",
+        error: emailFailureDiagnostic(emailError),
+      });
     }
-  } catch (emailError) {
-    console.error("[schedule-meeting] Owner email delivery failed.", { error: emailError instanceof Error ? emailError.name : "UnknownError" });
   }
 
   return Response.json({
     success: true,
     duplicate: false,
     meetingReference,
+    emailsSent: customerEmailSent && ownerEmailsSent,
     message: "Thank you! Your meeting request has been received. Our team will contact you to confirm availability.",
   });
 }

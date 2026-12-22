@@ -11,7 +11,7 @@ import { serviceAnchor } from "@/data/service-detail-types";
 import { serviceFormConfig } from "@/data/serviceFormConfig";
 import EnquiryAgreementCheckbox, { enquiryAgreementMessage } from "@/app/_components/enquiry-agreement-checkbox";
 import EmailOtpVerification from "@/app/_components/email-otp-verification";
-import { getEmailVerification } from "@/lib/form-verification.client";
+import { fetchWithCaptchaRetry, getEmailVerification } from "@/lib/form-verification.client";
 import { notifyFormSubmission } from "@/app/_components/form-submission-notice";
 
 const countryOptions = [
@@ -158,7 +158,7 @@ export default function ServiceEnquiryForm({ defaultService = "", defaultRequire
         utmCampaign: params.get("utm_campaign") || "",
       };
 
-      const response = await fetch("/api/enquiry", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+      const response = await fetchWithCaptchaRetry(formElement, "/api/enquiry", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
       const data = await response.json().catch(() => ({}));
 
       if (!response.ok || data?.success !== true) {
@@ -249,7 +249,7 @@ export default function ServiceEnquiryForm({ defaultService = "", defaultRequire
           onInvalid={() => setErrors((current) => ({ ...current, enquiryAgreementAccepted: enquiryAgreementMessage }))}
         />
 
-        <EmailOtpVerification captchaOptional compact />
+        <EmailOtpVerification compact honeypot={false} />
 
         <button type="submit" className={styles.button} disabled={busy}>
           {busy ? "Sending..." : "Discuss My Requirement"}

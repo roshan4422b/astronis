@@ -200,6 +200,12 @@
   text-transform: uppercase;
 }
 
+.inlineLink:hover {
+  background: #0b5dbb;
+  border-color: #0b5dbb;
+  color: #fff;
+}
+
 .networkNode {
   position: absolute;
   left: var(--x);
@@ -247,6 +253,28 @@
   line-height: 1.7;
 }
 
+.logoSection .sectionHeading,
+.darkSection .sectionHeading {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.logoSection .sectionHeading h2 {
+  white-space: nowrap;
+}
+
+.logoSection .sectionHeading p,
+.darkSection .sectionHeading p {
+  white-space: nowrap;
+}
+
+.logoSection .sectionHeading p,
+.darkSection .sectionHeading p {
+  max-width: none;
+  margin: 0;
+}
+
 .sectionLabel {
   display: block;
   margin-bottom: 16px;
@@ -255,6 +283,10 @@
   font-weight: 700;
   letter-spacing: 0.18em;
   text-transform: uppercase;
+}
+
+.expertiseSection .sectionLabel {
+  text-align: center;
 }
 
 .intro {
@@ -357,6 +389,7 @@
   padding: 28px 20px;
   text-align: center;
   border-right: 1px solid #e2ebf8;
+  transition: background 0.25s ease;
 }
 
 .metric:last-child {
@@ -370,6 +403,7 @@
   font-size: max(var(--font-size-min), clamp(2rem, 2vw, 2.8rem));
   line-height: 1;
   letter-spacing: -0.05em;
+  transition: color 0.25s ease;
 }
 
 .metricLabel {
@@ -379,17 +413,11 @@
   font-size: max(var(--font-size-min), 0.74rem);
   letter-spacing: 0.08em;
   text-transform: uppercase;
+  transition: color 0.25s ease;
 }
 
 .logoSection {
   background: #fff;
-}
-
-.logoDisclaimer {
-  margin-top: 18px;
-  color: #5d7290;
-  font-size: max(var(--font-size-min), 0.73rem);
-  line-height: 1.6;
 }
 
 .logoGrid {
@@ -413,8 +441,9 @@
 
 .logoCard:hover {
   transform: translateY(-6px);
-  border-color: rgba(103, 149, 233, 0.8);
-  box-shadow: 0 18px 32px rgba(17, 54, 104, 0.08);
+  border-color: #0879ce;
+  background: linear-gradient(145deg, #0879ce, #044a91);
+  box-shadow: 0 18px 32px rgba(4, 74, 145, 0.3);
 }
 
 .logoCard img {
@@ -465,6 +494,7 @@
   border: 1px solid rgba(123, 150, 194, 0.3);
   border-radius: 18px;
   background: linear-gradient(180deg, rgba(17, 38, 71, 0.92), rgba(9, 24, 46, 0.98));
+  transition: transform 0.25s ease, border-color 0.25s ease, background 0.25s ease, box-shadow 0.25s ease;
 }
 
 .pillar::before {
@@ -475,6 +505,7 @@
   width: 54px;
   height: 2px;
   background: #d5ac68;
+  transition: width 0.25s ease;
 }
 
 .pillar h3 {
@@ -505,6 +536,7 @@
   border-radius: 16px;
   background: #fff;
   box-shadow: 0 10px 24px rgba(10, 35, 72, 0.04);
+  transition: transform 0.25s ease, border-color 0.25s ease, background 0.25s ease, box-shadow 0.25s ease;
 }
 
 .typeCard h3 {
@@ -519,6 +551,45 @@
   color: #596f8d;
   font-size: max(var(--font-size-min), 0.82rem);
   line-height: 1.7;
+  transition: color 0.25s ease;
+}
+
+.typeCard h3 {
+  transition: color 0.25s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .metric:hover {
+    background: linear-gradient(145deg, #0879ce, #044a91);
+  }
+
+  .metric:hover .metricValue,
+  .metric:hover .metricLabel {
+    color: #fff;
+  }
+
+  .pillar:hover {
+    transform: translateY(-5px);
+    border-color: #5e9fe0;
+    background: linear-gradient(160deg, #123b70, #09264a);
+    box-shadow: 0 16px 30px rgba(0, 0, 0, 0.22);
+  }
+
+  .pillar:hover::before {
+    width: 100%;
+  }
+
+  .typeCard:hover {
+    transform: translateY(-5px);
+    border-color: #0879ce;
+    background: linear-gradient(145deg, #0879ce, #044a91);
+    box-shadow: 0 16px 30px rgba(4, 74, 145, 0.2);
+  }
+
+  .typeCard:hover h3,
+  .typeCard:hover p {
+    color: #fff;
+  }
 }
 
 .industrySection {
@@ -573,16 +644,38 @@
   font-family: Georgia, "Times New Roman", serif;
 }
 
-.industryCard span {
+.industryCard > span {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  min-height: 40px;
   margin-top: 12px;
+  padding: 0 14px;
+  border: 1px solid #bcd3ef;
+  border-radius: 6px;
+  background: #edf5ff;
   color: #0d63d9;
   font-size: max(var(--font-size-min), 0.7rem);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+}
+
+.industryCard.industryCard > span:hover {
+  background: #0b5dbb;
+  border-color: #0b5dbb;
+  color: #fff !important;
+}
+
+.industryCard.industryCard > span:hover > span {
+  color: #fff !important;
+}
+
+.industryCard > span > span {
+  display: inline-block;
+  margin: 0;
+  line-height: 1;
+  text-transform: none;
 }
 
 .expertiseSection {
@@ -594,18 +687,20 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 20px;
   align-items: center;
+  grid-auto-rows: 1fr;
 }
 
 .expertiseNode {
   position: relative;
   display: grid;
   place-items: center;
-  min-height: 240px;
+  min-height: 200px;
   border: 1px solid #dfeaf8;
   border-radius: 24px;
   background: linear-gradient(180deg, #f7faff 0%, #edf3ff 100%);
   color: #061a3a;
   text-align: center;
+  transition: background .25s, color .25s, border-color .25s, box-shadow .25s, transform .25s;
 }
 
 .expertiseNode::before {
@@ -627,11 +722,33 @@
 }
 
 .expertiseItem {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 200px;
   padding: 22px 20px;
   border: 1px solid #dee9f8;
   border-radius: 18px;
-  background: #fff;
+  background: linear-gradient(180deg, #f7faff 0%, #edf3ff 100%);
   box-shadow: 0 10px 22px rgba(19, 36, 67, 0.04);
+  text-align: center;
+  transition: background .25s, color .25s, border-color .25s, box-shadow .25s, transform .25s;
+}
+
+.expertiseItem::before {
+  content: "";
+  position: absolute;
+  inset: 20px;
+  border: 1px solid rgba(117, 147, 192, 0.55);
+  border-radius: 20px;
+  pointer-events: none;
+}
+
+.expertiseItem > * {
+  position: relative;
+  z-index: 1;
 }
 
 .expertiseItem strong {
@@ -647,6 +764,21 @@
   color: #58708c;
   font-size: max(var(--font-size-min), 0.82rem);
   line-height: 1.7;
+}
+
+.expertiseItem:hover,
+.expertiseNode:hover {
+  background: #0b5dbb;
+  border-color: #0b5dbb;
+  color: #fff;
+  transform: translateY(-4px);
+  box-shadow: 0 12px 24px #0b5dbb38;
+}
+
+.expertiseItem:hover strong,
+.expertiseItem:hover p,
+.expertiseNode:hover strong {
+  color: #fff !important;
 }
 
 .journeySection {
@@ -669,37 +801,16 @@
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 18px;
-  position: relative;
-}
-
-.journeyGrid::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 28px;
-  height: 1px;
-  background: linear-gradient(90deg, rgba(161, 180, 209, 0.2), rgba(161, 180, 209, 0.8), rgba(161, 180, 209, 0.2));
+  grid-auto-rows: 1fr;
 }
 
 .step {
-  position: relative;
-  padding-top: 42px;
-}
-
-.stepNumber {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 54px;
-  height: 54px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(171, 204, 255, 0.5);
-  color: #f5d49d;
-  font-size: max(var(--font-size-min), 0.82rem);
-  font-weight: 700;
+  min-height: 190px;
+  padding: 22px 20px;
+  border: 1px solid rgba(171, 204, 255, 0.35);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.055);
+  transition: background .25s, border-color .25s, box-shadow .25s, transform .25s;
 }
 
 .step h3 {
@@ -715,6 +826,18 @@
   line-height: 1.7;
 }
 
+.step:hover {
+  background: #0b5dbb;
+  border-color: #0b5dbb;
+  transform: translateY(-4px);
+  box-shadow: 0 12px 24px #0b5dbb38;
+}
+
+.journeySection .step:hover h3,
+.journeySection .step:hover p {
+  color: #fff !important;
+}
+
 .insightsSection {
   background: #f8faff;
 }
@@ -722,7 +845,7 @@
 .insightsGrid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 20px;
+  gap: 16px;
 }
 
 .articleCard {
@@ -758,8 +881,8 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 12px;
-  padding: 18px 18px 20px;
+  gap: 8px;
+  padding: 16px 18px 18px;
 }
 
 .articleMeta {
@@ -786,10 +909,14 @@
 }
 
 .inlineLink {
+  align-self: flex-start;
   width: fit-content;
+  min-height: 40px;
   margin-top: auto;
-  padding-left: 0;
-  padding-right: 0;
+  padding: 0 14px;
+  border: 1px solid #bcd3ef;
+  border-radius: 6px;
+  background: #edf5ff;
   color: #0d63d9;
   font-size: max(var(--font-size-min), 0.72rem);
   letter-spacing: 0.09em;
@@ -830,7 +957,7 @@
   position: relative;
   overflow: hidden;
   border-radius: 16px;
-  min-height: 220px;
+  min-height: 340px;
   background: #10294d;
 }
 
@@ -839,7 +966,7 @@
 }
 
 .feature h3 {
-  margin: 0 0 10px;
+  margin: 18px 0 10px;
   font-size: max(var(--font-size-min), clamp(1.8rem, 2vw, 2.5rem));
   font-family: Georgia, "Times New Roman", serif;
   line-height: 1.2;
@@ -931,6 +1058,15 @@
 @media (max-width: 1180px) {
   .logoGrid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .logoSection .sectionHeading h2 {
+    white-space: normal;
+  }
+
+  .logoSection .sectionHeading p,
+  .darkSection .sectionHeading p {
+    white-space: normal;
   }
 
   .pillarGrid,
@@ -1052,8 +1188,16 @@
   .secondaryButton,
   .linkButton,
   .inlineLink,
+  .metric,
+  .metricValue,
+  .metricLabel,
   .logoCard,
   .logoCard img,
+  .pillar,
+  .pillar::before,
+  .typeCard,
+  .typeCard h3,
+  .typeCard p,
   .industryCard,
   .industryThumb img,
   .articleCard {

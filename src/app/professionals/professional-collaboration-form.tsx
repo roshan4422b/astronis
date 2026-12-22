@@ -5,6 +5,7 @@ import Icon from "../_components/icon";
 import CountryCodePhoneField from "@/app/_components/country-code-phone-field";
 import EnquiryAgreementCheckbox, { enquiryAgreementMessage } from "../_components/enquiry-agreement-checkbox";
 import EmailOtpVerification from "../_components/email-otp-verification";
+import { fetchWithCaptchaRetry } from "@/lib/form-verification.client";
 import styles from "./professional-collaboration.module.css";
 import { notifyFormSubmission } from "@/app/_components/form-submission-notice";
 import ProfessionalLocationFields from "@/app/_components/professional-location-fields";
@@ -38,7 +39,6 @@ export default function CollaborationForm() {
   const [status, setStatus] = useState("");
   const [success, setSuccess] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [captchaToken, setCaptchaToken] = useState("");
   const [agreementAccepted, setAgreementAccepted] = useState(false);
   const [agreementError, setAgreementError] = useState("");
 
@@ -71,12 +71,13 @@ export default function CollaborationForm() {
     data.set("connectWith", "general");
     data.set("collaborationEnquiry", "yes");
     data.set("enquiryAgreementId", "enquiry-communication-consultation-consent");
+    data.set("consent", "yes");
     if (file) data.append("documents", file);
 
     setBusy(true);
     setStatus("");
     try {
-      const response = await fetch("/api/professional-enquiry", { method: "POST", body: data });
+      const response = await fetchWithCaptchaRetry(form, "/api/professional-enquiry", { method: "POST", body: data });
       const result = await response.json() as { message?: string };
       setSuccess(response.ok);
       if (response.ok) notifyFormSubmission();
@@ -112,8 +113,8 @@ export default function CollaborationForm() {
       <label className={styles.uploadField}><span>Upload Supporting Document</span><input type="file" accept=".pdf,.doc,.docx" onChange={event => selectFile(event.currentTarget.files?.[0], event.currentTarget)} /><small>PDF, DOC, DOCX, up to 5 MB{file ? ` · ${file.name}` : ""}</small></label>
     </div>
     <EnquiryAgreementCheckbox accepted={agreementAccepted} error={agreementError} errorId="professional-collaboration-enquiry-agreement-error" onChange={(accepted) => { setAgreementAccepted(accepted); setAgreementError(""); }} onInvalid={() => setAgreementError(enquiryAgreementMessage)} />
-    <EmailOtpVerification onCaptchaToken={setCaptchaToken} />
-    <button className={styles.submitButton} type="submit" disabled={busy || !captchaToken}>{busy ? "Submitting..." : "Submit Enquiry"} <Icon name="arrow" /></button>
+    <EmailOtpVerification />
+    <button className={styles.submitButton} type="submit" disabled={busy}>{busy ? "Submitting..." : "Submit Enquiry"} <Icon name="arrow" /></button>
     {status && <p className={styles.formStatus} data-success={success} role="status">{status}</p>}
   </form>;
 }

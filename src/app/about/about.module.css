@@ -55,8 +55,8 @@
 .clients, .people { padding-top: 8px; }
 .community h2 { font-size: max(var(--font-size-min), 32px); }
 .clients > p, .people > p { margin: 10px 0 17px; }
-.clients ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14px; list-style: none; margin: 0; padding: 0; }
-.clients li { display: flex; gap: 10px; align-items: center; font-size: max(var(--font-size-min), 12px); padding: 15px 0; border-bottom: 1px solid #e5edf6; }
+.clients ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; list-style: none; margin: 0; padding: 0; }
+.clients li { display: flex; gap: 10px; align-items: center; font-size: max(var(--font-size-min), 12px); min-height: 72px; padding: 12px; border: 1px solid #e5edf6; border-radius: 8px; background: white; transition: background-color .2s ease, border-color .2s ease, color .2s ease, box-shadow .2s ease, transform .2s ease; }
 .clients li > span { display: inline-flex; align-items: center; justify-content: center; border-radius: 4px; background: #f0f6fc; width: 36px; height: 40px; flex-shrink: 0; }
 .clients svg { width: 25px; height: 25px; }
 .statement { position: relative; isolation: isolate; overflow: hidden; border-radius: 6px; padding: 30px; min-height: 360px; background: #062448; color: white; }
@@ -71,11 +71,17 @@
 .methodHeading { display: flex; justify-content: space-between; gap: 20px; align-items: center; margin-bottom: 24px; }
 .methodHeading h2 { font-size: max(var(--font-size-min), 29px); }
 .methodology ol { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 25px; list-style: none; margin: 0; padding: 0; }
-.methodology li { display: flex; align-items: flex-start; gap: 15px; }
-.methodIcon { background: white; padding: 12px; border: 1px solid #d9e4f0; border-radius: 50%; display: flex; }
+.methodology li { display: flex; align-items: flex-start; gap: 15px; min-height: 112px; padding: 16px; border: 1px solid #e0e9f2; border-radius: 12px; background: white; transition: background-color .2s ease, border-color .2s ease, color .2s ease, box-shadow .2s ease, transform .2s ease; }
+.methodIcon { flex: none; background: white; padding: 12px; border: 1px solid #d9e4f0; border-radius: 50%; display: flex; transition: background-color .2s ease, border-color .2s ease, color .2s ease; }
 .step { font-size: max(var(--font-size-min), 10px); letter-spacing: 2px; color: #a07536; }
 .methodology h3 { font-size: max(var(--font-size-min), 21px); margin: 4px 0 7px; }
 .methodology li p { font-size: max(var(--font-size-min), 12px); }
+@media (hover: hover) and (pointer: fine) {
+  .clients li:hover, .methodology li:hover { color: white !important; background: #0b51d9; border-color: #0b51d9; box-shadow: 0 10px 24px #0b51d933; transform: translateY(-3px); }
+  .clients li:hover > span { color: #0b51d9; background: white; }
+  .methodology li:hover h3, .methodology li:hover p { color: #fff !important; }
+  .methodology li:hover .methodIcon { color: #0b51d9; background: white; border-color: white; }
+}
 .tomorrow { position: relative; isolation: isolate; background: #05274b; color: white; overflow: hidden; }
 .tomorrow > img { object-fit: cover; object-position: center 50%; z-index: -2; }
 .tomorrow::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, #032343f5, #073253bb 38%, #03234333 65%, #032343f5); }
@@ -93,4 +99,4 @@
 @media (max-width: 1100px) { .journeyInner { grid-template-columns: 1fr; gap: 25px; } .timeline { margin-left: 9px; } .highlightGrid { grid-template-columns: 1fr 1fr; } .purpose { grid-column: 1 / -1; min-height: 0; } .communityGrid { gap: 20px; } .community h2 { font-size: max(var(--font-size-min), 27px); } .clients ul { grid-template-columns: 1fr; } .contactInner { flex-direction: column; align-items: center; text-align: center; } .contactInner > div:first-child { width: 100%; } .actions { justify-content: center; } .subnav a { padding-inline: 15px; } }
 @media (max-width: 800px) { .heroNote { display: none; } .heroInner { min-height: 310px; } .communityGrid { grid-template-columns: 1fr 1fr; } .people { grid-column: 1 / -1; } .peopleImage { height: 230px; } .clients ul { grid-template-columns: 1fr 1fr; } .methodology ol { grid-template-columns: 1fr 1fr; } .methodHeading { flex-direction: column; align-items: flex-start; gap: 12px; } .timeline { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 25px; } }
 @media (max-width: 600px) { .page :global(.container) { width: calc(100% - 36px); } .hero h1 { font-size: max(var(--font-size-min), 36px); } .hero p { font-size: max(var(--font-size-min), 14px); } .desktopBreak { display: none; } .hero::after { background: #021e40cb; } .highlightGrid, .communityGrid { grid-template-columns: 1fr; } .purpose, .people { grid-column: auto; } .numbers, .perspectives { min-height: 310px; } .timeline { grid-template-columns: 1fr 1fr; } .timeline li:last-child { grid-column: 1 / -1; } .milestone { font-size: max(var(--font-size-min), 15px); } .timeline p { font-size: max(var(--font-size-min), 12px); } .statement { min-height: 300px; } .tomorrowInner { align-items: flex-start; } .tomorrowNote { display: none; } .tomorrow::after { background: #032343d9; } .actions { flex-direction: column; width: 100%; } .methodology ol { gap: 22px 14px; } .methodology li { flex-direction: column; gap: 9px; } .journey { padding-block: 30px; } }
-@media (prefers-reduced-motion: reduce) { .page a { transition: none; } .button:hover { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .page a, .clients li, .methodology li, .methodIcon { transition: none; } .button:hover, .clients li:hover, .methodology li:hover { transform: none; } }

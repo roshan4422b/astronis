@@ -5,6 +5,7 @@ import Link from "next/link";
 import AssetImage from "@/app/_components/asset-image";
 import Icon from "@/app/_components/icon";
 import EmailOtpVerification from "@/app/_components/email-otp-verification";
+import { fetchWithCaptchaRetry } from "@/lib/form-verification.client";
 import styles from "./legal-updates.module.css";
 import { notifyFormSubmission } from "@/app/_components/form-submission-notice";
 
@@ -310,7 +311,6 @@ export default function LegalUpdates() {
   const [activeRegulator, setActiveRegulator] = useState<(typeof regulatorFilters)[number]>("All");
   const [subscribeStatus, setSubscribeStatus] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [captchaToken, setCaptchaToken] = useState("");
   const normalizedQuery = query.trim().toLowerCase();
 
   const filteredLatest = useMemo(
@@ -352,7 +352,7 @@ export default function LegalUpdates() {
     setSubscribeStatus("");
 
     try {
-      const response = await fetch("/api/insights-subscribe", {
+      const response = await fetchWithCaptchaRetry(form, "/api/insights-subscribe", {
         method: "POST",
         body: new FormData(form),
       });
@@ -694,7 +694,7 @@ export default function LegalUpdates() {
                 required
                 maxLength={180}
               />
-              <button type="submit" disabled={submitting || !captchaToken}>
+              <button type="submit" disabled={submitting}>
                 {submitting ? "Submitting…" : "Subscribe"} <Icon name="arrow" />
               </button>
             </div>
@@ -702,7 +702,7 @@ export default function LegalUpdates() {
               <input type="checkbox" name="consent" value="yes" required />
               I agree to receive updates. <Link href="/legal/privacy-policy">Privacy Policy</Link>
             </label>
-            <EmailOtpVerification onCaptchaToken={setCaptchaToken} />
+            <EmailOtpVerification />
             {subscribeStatus && <p role="status">{subscribeStatus}</p>}
           </form>
         </div>

@@ -17,3 +17,8 @@
 @media(max-width:800px){.focusList{border:1px solid #1b4773;padding:22px}.focusList>div{min-height:70px}}
 @media(max-width:600px){.focusList{grid-template-columns:repeat(2,minmax(0,1fr));padding:16px;gap:8px}.focusList>div{min-height:82px;padding:9px;font-size: max(var(--font-size-min), 11px)}.focusIcon{width:30px;height:30px}.focusList .focusIcon svg{width:18px;height:18px}}
 @media(max-width:420px){.focusList{grid-template-columns:1fr}.focusList>div{min-height:58px}}
+
+.focusList>div:hover{border-color:#4c95e8;background:#0b5dbb;color:#fff;box-shadow:0 8px 18px #0b5dbb38}
+.focusList>div:hover .focusIcon{background:#fff;color:#0b5dbb}
+.pillars article:hover{background:#0b5dbb;border-color:#0b5dbb;box-shadow:0 12px 25px #0b5dbb38}
+.pillars article:hover :is(svg,h3,p){color:#fff!important}

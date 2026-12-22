@@ -156,7 +156,7 @@
   min-height: 84px;
   flex-direction: column;
   align-items: center;
-  padding: 8px 10px 24px;
+  padding: 12px 10px 10px;
   border: 1px solid #dce8f4;
   border-radius: 8px;
   background: #fff;
@@ -165,13 +165,23 @@
 }
 
 .processGrid li:hover {
-  transform: translateY(-3px);
-  border-color: #9dc2e5;
-  box-shadow: 0 10px 20px #0b39651a;
+  transform: translateY(-4px);
+  border-color: #0b5dbb;
+  background: #0b5dbb;
+  box-shadow: 0 12px 24px #0b5dbb38;
+}
+
+.processGrid li:hover :is(strong, p) {
+  color: #fff !important;
+}
+
+.processGrid li:hover > span {
+  background: #fff;
+  color: #0b5dbb;
 }
 
 .processGrid li:not(:last-child)::after {
-  display: grid;
+  display: none;
   z-index: 1;
   right: 8px;
   bottom: 8px;
@@ -187,22 +197,22 @@
 .processGrid li > span {
   flex: none;
   margin: 0 auto;
+  order: 0;
 }
 
 .processGrid li strong {
-  position: absolute;
-  right: 38px;
-  bottom: 8px;
-  left: 12px;
-  display: flex;
-  min-height: 22px;
-  align-items: center;
-  justify-content: center;
+  position: static;
+  order: 1;
+  display: block;
+  min-height: 0;
+  margin: 10px 0 5px;
   font-size: max(var(--font-size-min), 14px);
   line-height: 1.25;
+  text-align: center;
 }
 
 .processGrid li p {
+  order: 2;
   margin: 0 0 6px;
   font-size: max(var(--font-size-min), 11px);
   line-height: 1.35;
@@ -215,9 +225,10 @@
   align-items: flex-start;
   justify-content: flex-start;
   position: absolute;
-  top: 48px;
+  top: 72px;
   right: 28px;
   width: 230px;
+  min-height: 148px;
   padding: 12px;
 }
 

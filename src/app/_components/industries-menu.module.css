@@ -128,8 +128,8 @@
 .links a:hover,
 .links a:focus-visible {
   color: #fff;
-  background: #0d4c9e;
-  box-shadow: 0 8px 18px #0d4c9e2e;
+  background: #0b5dbb;
+  box-shadow: 0 8px 18px #0b5dbb38;
   transform: scale(1.018);
 }
 
