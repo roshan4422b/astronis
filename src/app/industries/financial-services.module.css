@@ -1,6 +1,14 @@
 .page .hero::after{background:linear-gradient(90deg,#061d3ff0 0%,#08294dc3 40%,#0b355456 72%,#071f3bc0 100%)}
 .page .hero>img{object-position:center 48%}
 .page .hero h1{max-width:760px}
+.page #overview h2,.page #overview h2 em{white-space:nowrap}
+.page .regulatory{display:grid;grid-template-columns:minmax(0,1fr) 38%;gap:22px;align-items:center}
+.regulatoryImage{position:relative;align-self:stretch;min-height:260px;overflow:hidden;border-radius:6px;z-index:2}
+.regulatoryImage img{object-fit:cover}
+.page .regulatory{display:grid;grid-template-columns:minmax(0,1fr) 38%;gap:22px;align-items:center}
+.regulatoryImage{position:relative;align-self:stretch;min-height:260px;overflow:hidden;border-radius:6px;z-index:2}
+.regulatoryImage img{object-fit:cover}
+@media(max-width:900px){.page #overview h2,.page #overview h2 em{white-space:normal}.regulatory{grid-template-columns:1fr}.regulatoryImage{min-height:220px}}
 .page .capabilities article{background:linear-gradient(145deg,#f8fbff,#edf4fc);transition:background .25s,color .25s,transform .25s,box-shadow .25s}
 .page .capabilities article:hover{background:#0b5dbb;border-color:#0b5dbb;color:#fff;transform:translateY(-4px);box-shadow:0 12px 24px #0b5dbb38}
 .page .capabilities article:hover :is(h3,p,svg){color:#fff!important}
