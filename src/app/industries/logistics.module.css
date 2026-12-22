@@ -96,6 +96,16 @@
 .heroFocusColumns .focusIcon svg{width:23px;height:23px}
 .heroFocusColumns li strong{font-size: max(var(--font-size-min), clamp(16px,1.3vw,19px))}
 @media(hover:hover) and (pointer:fine){.heroFocus li:hover strong{color:#f4d79d}}
+.regulatory { display:grid; grid-template-columns:minmax(0,1fr) 38%; gap:22px; align-items:center; }
+.regulatory>div:first-child { max-width:600px; }
+.regulatoryImage { position:relative; align-self:stretch; min-height:260px; overflow:hidden; border-radius:6px; z-index:2; }
+.regulatoryImage img { object-fit:cover; }
+@media(max-width:800px){.regulatory{grid-template-columns:1fr}.regulatoryImage{min-height:220px}}
+.overviewTitle { white-space: nowrap; }
+.overviewTitle em { white-space: nowrap; }
+.capabilities article:hover { background: #0b5dbb; border-color: #0b5dbb; color: #fff; transform: translateY(-4px); box-shadow: 0 12px 24px #0b5dbb38; }
+.capabilities article:hover :is(h3,p,svg) { color: #fff !important; }
+@media(max-width:900px){.overviewTitle,.overviewTitle em{white-space:normal}}
 @media(max-width:1050px){.heroFocusColumns{padding:20px 0 0;margin-top:24px}}
 @media(max-width:800px){.heroFocus{padding:20px 0 0;margin-top:24px}}
 @media(max-width:600px){.heroFocus{padding-top:22px}.heroFocus ul{gap:14px 16px}.heroFocus li{gap:12px}.heroFocus>span{font-size: max(var(--font-size-min), 12px)}.heroFocus li strong,.heroFocusColumns li strong{font-size: max(var(--font-size-min), 16px)}.focusIcon,.heroFocusColumns .focusIcon{flex-basis:38px;width:38px;height:38px}.focusIcon svg,.heroFocusColumns .focusIcon svg{width:22px;height:22px}}

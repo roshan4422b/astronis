@@ -17,22 +17,23 @@
 .heroCopy p { max-width: 605px; color: #e3efff; }
 .hero .heroNote { border-left: 1px solid #d6ecff70; padding-left: 22px; color: #fff; font: 17px/1.6 Georgia, serif; text-transform: uppercase; letter-spacing: .1em; }
 .leadership { padding-block: 38px 42px; }
-.sectionHeading { display: flex; justify-content: space-between; align-items: center; gap: 30px; margin-bottom: 25px; }
-.sectionHeading p { max-width: 850px; margin-top: 12px; }
-.leaderGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 25px; }
-.leaderCard { display: grid; grid-template-columns: minmax(0, 1fr); overflow: hidden; border: 1px solid #d8e6f5; border-radius: 18px; background: linear-gradient(145deg, #fff, #edf5fe); box-shadow: 0 16px 30px -23px #123f7466; transition: transform .25s, border-color .25s, box-shadow .25s; }
-.portrait { position: relative; width: 100%; aspect-ratio: 768 / 922; align-self: start; overflow: hidden; background: #dfe5ec; }
+.sectionHeading { display: flex; justify-content: center; align-items: center; gap: 30px; margin-bottom: 20px; text-align: center; }
+.sectionHeading p { max-width: 850px; margin: 10px auto 0; }
+.leaderGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; max-width: 1080px; margin-inline: auto; }
+.leaderCard { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; overflow: hidden; border: 1px solid #d8e6f5; border-radius: 18px; background: linear-gradient(145deg, #fff, #edf5fe); box-shadow: 0 16px 30px -23px #123f7466; transition: transform .25s, border-color .25s, box-shadow .25s; }
+.portrait { position: relative; width: 100%; aspect-ratio: 768 / 790; align-self: start; overflow: hidden; background: #dfe5ec; }
 .portrait img { object-fit: cover; object-position: center top; transition: transform .5s; }
 .portrait::after { content: ''; position: absolute; inset: 55% 0 0; background: linear-gradient(0deg, #031d3bba, transparent); pointer-events: none; }
 .portraitLabel { position: absolute; bottom: 22px; left: 15px; right: 15px; z-index: 1; color: #fff; font-size: max(var(--font-size-min), 9px); letter-spacing: .19em; text-align: center; }
-.profile { display: flex; flex-direction: column; align-items: flex-start; padding: 27px 23px; }
-.role { color: #0863af; font-size: max(var(--font-size-min), 9px); letter-spacing: .12em; font-weight: 600; text-transform: uppercase; margin-bottom: 9px; }
+.profile { display: flex; flex-direction: column; align-items: flex-start; padding: 20px 23px; }
+.role { color: #0863af; font-size: max(var(--font-size-min), 9px); letter-spacing: .12em; font-weight: 600; text-transform: uppercase; margin-bottom: 5px; }
+.founderRole { max-width: none; white-space: nowrap; line-height: 1.35; }
 .founderRole { color: #000; }
-.profile h3 { font: 400 clamp(23px, 2vw, 29px)/1.15 Georgia, serif; letter-spacing: -.02em; margin-bottom: 12px; }
-.profile .education { font-size: max(var(--font-size-min), 12px); color: #244b76; font-weight: 600; }
+.profile h3 { font: 400 clamp(23px, 2vw, 29px)/1.15 Georgia, serif; letter-spacing: -.02em; margin-bottom: 4px; }
+.profile .education { font-size: max(var(--font-size-min), 12px); color: #244b76; font-weight: 600; margin-bottom: 3px; }
 .profile .enrolment { font-size: max(var(--font-size-min), 11px); color: #607590; margin-top: 3px; }
-.profile .bio { font-size: max(var(--font-size-min), 12px); line-height: 1.75; margin-top: 16px; }
-.focus { width: 100%; margin-block: 18px; padding-block: 13px; border-block: 1px solid #d6e5f3; }
+.profile .bio { font-size: max(var(--font-size-min), 12px); line-height: 1.75; margin-top: 6px; }
+.focus { width: 100%; margin-block: 8px; padding-block: 7px; border-block: 1px solid #d6e5f3; }
 .focus > span { color: #0063be; font-size: max(var(--font-size-min), 8px); letter-spacing: .16em; font-weight: 600; }
 .focus p { font-size: max(var(--font-size-min), 11px); margin-top: 5px; }
 .profileLink { display: inline-flex; align-items: center; gap: 10px; color: #0064b8; font-size: max(var(--font-size-min), 11px); font-weight: 600; margin-top: auto; }
