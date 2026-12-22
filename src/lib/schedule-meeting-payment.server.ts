@@ -23,7 +23,7 @@ export type ScheduleMeetingData = {
   additionalRequirements: string;
 };
 
-export type MeetingBookingRow = Omit<ScheduleMeetingData, "date" | "time" | "mode" | "category"> & {
+export type MeetingBookingRow = Omit<ScheduleMeetingData, "date" | "time" | "mode" | "category" | "additionalRequirements"> & {
   id: string;
   required_category: string;
   booking_reference: string;
@@ -31,13 +31,13 @@ export type MeetingBookingRow = Omit<ScheduleMeetingData, "date" | "time" | "mod
   preferred_date: string;
   preferred_time: string;
   meeting_mode: string;
+  additional_requirements: string;
   booking_status: "pending_payment" | "confirmed";
   payment_status: "pending" | "failed" | "paid";
   amount: number;
   currency: string;
   razorpay_order_id: string | null;
   razorpay_payment_id: string | null;
-  additional_requirements: string;
 };
 
 const clean = (value: unknown, max = 240) => String(value ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, max);

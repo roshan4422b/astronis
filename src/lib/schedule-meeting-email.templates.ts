@@ -19,6 +19,10 @@ export type MeetingEmailDetails = {
   dayOfWeek?: string;
 };
 
+function displayValue(value: string | undefined) {
+  return value?.trim() || "Not provided";
+}
+
 function escapeHtml(value: string) {
   return value.replace(/[&<>"']/g, (character) => ({
     "&": "&amp;",
@@ -62,29 +66,34 @@ function emailLayout(title: string, intro: string, content: string) {
 </html>`;
 }
 
-function detailsRows(details: MeetingEmailDetails) {
-  const values: Array<[string, string | undefined]> = [
-    ["Booking reference", details.bookingReference],
-    ["Booking status", details.bookingStatus],
-    ["Full name", details.customerName],
-    ["Mobile number", details.phone],
-    ["Email address", details.customerEmail],
-    ["Company name", details.companyName],
-    ["Required category", details.category],
-    ["Selected service", details.service],
-    ["Number of team members", details.teamSize],
-    ["Annual turnover", details.annualTurnover],
-    ["Scheduled meeting date", details.meetingDate],
-    ["Day of the week", details.dayOfWeek],
-    ["Scheduled meeting time", details.meetingTime],
-    ["Time zone", details.timezone],
-    ["Meeting mode", details.meetingMode],
-    ["Consultation fee", `${details.fee} (${details.currency})`],
-    ["Additional meeting requirements", details.additionalRequirements?.trim() || undefined],
+export function meetingEmailFieldRows(details: MeetingEmailDetails): Array<[string, string]> {
+  return [
+    ["Booking reference", displayValue(details.bookingReference)],
+    ["Booking status", displayValue(details.bookingStatus)],
+    ["Full name", displayValue(details.customerName)],
+    ["Email address", displayValue(details.customerEmail)],
+    ["Mobile number", displayValue(details.phone)],
+    ["Company name", displayValue(details.companyName)],
+    ["Required category", displayValue(details.category)],
+    ["Selected service", displayValue(details.service)],
+    ["Number of team members", displayValue(details.teamSize)],
+    ["Annual turnover", displayValue(details.annualTurnover)],
+    ["Scheduled meeting date", displayValue(details.meetingDate)],
+    ["Day of the week", displayValue(details.dayOfWeek)],
+    ["Scheduled meeting time", displayValue(details.meetingTime)],
+    ["Time zone", displayValue(details.timezone)],
+    ["Meeting mode", displayValue(details.meetingMode)],
+    ["Additional meeting requirements", displayValue(details.additionalRequirements)],
+    ["Consultation fee", displayValue(details.fee)],
+    ["Selected currency", displayValue(details.currency)],
   ];
-  return values.filter(([, value]) => value !== undefined).map(([label, value], index) => {
+}
+
+function detailsRows(details: MeetingEmailDetails) {
+  return meetingEmailFieldRows(details).map(([label, value], index) => {
     const background = index % 2 === 0 ? "#f5f8fc" : "#ffffff";
-    return `<tr><th scope="row" align="left" style="width:42%;padding:10px 12px;background:${background};border-bottom:1px solid #e3e9f1;color:#34465e;font-weight:bold">${escapeHtml(label)}</th><td style="padding:10px 12px;background:${background};border-bottom:1px solid #e3e9f1;color:#14243b;overflow-wrap:anywhere">${escapeHtml(value ?? "")}</td></tr>`;
+    const formattedValue = escapeHtml(value).replace(/\n/g, "<br>");
+    return `<tr><th scope="row" align="left" style="width:42%;padding:10px 12px;background:${background};border-bottom:1px solid #e3e9f1;color:#34465e;font-weight:bold">${escapeHtml(label)}</th><td style="padding:10px 12px;background:${background};border-bottom:1px solid #e3e9f1;color:#14243b;overflow-wrap:anywhere">${formattedValue}</td></tr>`;
   }).join("");
 }
 
