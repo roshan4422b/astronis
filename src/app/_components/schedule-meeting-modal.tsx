@@ -10,19 +10,10 @@ import styles from "./schedule-meeting-modal.module.css";
 import EnquiryAgreementCheckbox, { enquiryAgreementMessage } from "./enquiry-agreement-checkbox";
 import EmailOtpVerification from "./email-otp-verification";
 import CountryCodeSelector from "./country-code-selector";
+import CurrencyPrototypeOptions from "./currency-prototype-options";
 
 type Details = { name: string; phone: string; code: string; email: string; organisation: string; category: string; service: string; team: string; turnover: string; additionalRequirements: string };
 type PaymentConfig = { amount: number; currency: string; paymentPageUrl: string | null; configured: boolean; captchaTestMode: boolean };
-type RazorpayCheckoutResponse = {
-  razorpay_order_id: string;
-  razorpay_payment_id: string;
-  razorpay_signature: string;
-};
-declare global {
-  interface Window {
-    Razorpay?: new (options: Record<string, unknown>) => { open: () => void };
-  }
-}
 
 const blank: Details = { name: "", phone: "", code: "+91", email: "", organisation: "", category: "", service: "", team: "", turnover: "", additionalRequirements: "" };
 const teams = ["Just me", "2–10", "11–50", "51–200", "201–500", "500+"];
@@ -51,25 +42,6 @@ function paymentErrorMessage(error: unknown, fallback: string) {
     : message;
 }
 
-function loadRazorpayCheckout() {
-  if (window.Razorpay) return Promise.resolve();
-  return new Promise<void>((resolve, reject) => {
-    const existing = document.querySelector<HTMLScriptElement>('script[data-razorpay-checkout="true"]');
-    if (existing) {
-      existing.addEventListener("load", () => resolve(), { once: true });
-      existing.addEventListener("error", () => reject(new Error("Could not load the payment service.")), { once: true });
-      return;
-    }
-    const script = document.createElement("script");
-    script.src = "https://checkout.razorpay.com/v1/checkout.js";
-    script.async = true;
-    script.dataset.razorpayCheckout = "true";
-    script.onload = () => resolve();
-    script.onerror = () => reject(new Error("Could not load the payment service."));
-    document.head.appendChild(script);
-  });
-}
-
 export default function ScheduleMeetingModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const mounted = useSyncExternalStore(
     () => () => {},
@@ -87,24 +59,20 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
   const [captchaReset, setCaptchaReset] = useState(0);
   const [message, setMessage] = useState("");
   const [paymentConfig, setPaymentConfig] = useState<PaymentConfig | null>(null);
-  const [emailVerified, setEmailVerified] = useState(false);
-  const [idempotencyKey, setIdempotencyKey] = useState("");
-  const [paymentBusy, setPaymentBusy] = useState(false);
+  const [currencyPreviewOpen, setCurrencyPreviewOpen] = useState(false);
   const [month, setMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
   const dialog = useRef<HTMLDivElement>(null);
+  const currencyPreviewDialog = useRef<HTMLElement>(null);
   const proceedToPaymentButton = useRef<HTMLButtonElement>(null);
+  const currencyPreviewOpenRef = useRef(false);
   const previousFocus = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
-    if (!idempotencyKey) setIdempotencyKey(crypto.randomUUID());
-  }, [idempotencyKey]);
-
-  useEffect(() => {
     const launch = () => {
+      currencyPreviewOpenRef.current = false;
+      setCurrencyPreviewOpen(false);
       setStep(1);
       setMessage("");
-      setEmailVerified(false);
-      setIdempotencyKey(crypto.randomUUID());
     };
     window.addEventListener("astronis:open-scheduler", launch);
     return () => window.removeEventListener("astronis:open-scheduler", launch);
@@ -112,8 +80,12 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
 
   useEffect(() => {
     if (!open) return;
-    proceedToPaymentButton.current?.focus();
-  }, [open]);
+    if (currencyPreviewOpen) {
+      currencyPreviewDialog.current?.querySelector<HTMLElement>("button:not(:disabled)")?.focus();
+    } else {
+      proceedToPaymentButton.current?.focus();
+    }
+  }, [currencyPreviewOpen, open]);
 
   useEffect(() => {
     if (!open) return;
@@ -123,10 +95,15 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
     dialog.current?.focus();
     const keyboard = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        onClose();
+        if (currencyPreviewOpenRef.current) {
+          currencyPreviewOpenRef.current = false;
+          setCurrencyPreviewOpen(false);
+        } else {
+          onClose();
+        }
         return;
       }
-      const focusScope = dialog.current;
+      const focusScope = currencyPreviewOpenRef.current ? currencyPreviewDialog.current : dialog.current;
       if (event.key !== "Tab" || !focusScope) return;
       const focusable = Array.from(focusScope.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), select:not(:disabled), a[href]'));
       if (!focusable.length) return;
@@ -178,6 +155,8 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
     setMessage("");
   };
   const close = () => {
+    currencyPreviewOpenRef.current = false;
+    setCurrencyPreviewOpen(false);
     onClose();
     window.setTimeout(() => {
       setStep(1);
@@ -190,120 +169,11 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
       setEnquiryAgreementError("");
       setCaptchaReset((current) => current + 1);
       setMessage("");
-      setEmailVerified(false);
-      setPaymentBusy(false);
-      setIdempotencyKey(crypto.randomUUID());
     }, 250);
-  };
-  const startPayment = async () => {
-    if (paymentBusy) return;
-    if (!enquiryAgreementAccepted) {
-      setEnquiryAgreementError(enquiryAgreementMessage);
-      return;
-    }
-    if (!emailVerified) {
-      setMessage("Verify your email address before proceeding to payment.");
-      return;
-    }
-    setPaymentBusy(true);
-    setMessage("");
-    try {
-      await loadRazorpayCheckout();
-      const verificationScope = dialog.current;
-      const captchaToken = verificationScope?.querySelector<HTMLInputElement>('input[name="captchaToken"]')?.value || "";
-      const humanVerificationToken = verificationScope?.querySelector<HTMLInputElement>('input[name="humanVerificationToken"]')?.value || "";
-      const emailVerificationToken = verificationScope?.querySelector<HTMLInputElement>('input[name="emailVerificationToken"]')?.value || "";
-      const phone = `${details.code}${details.phone.replace(/[^\d]/g, "")}`;
-      const response = await fetch("/api/schedule-meeting/order", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        signal: AbortSignal.timeout(20_000),
-        body: JSON.stringify({
-          idempotencyKey,
-          name: details.name,
-          phone,
-          email: details.email,
-          organisation: details.organisation,
-          category: details.category,
-          service: details.service,
-          team: details.team,
-          turnover: details.turnover,
-          date,
-          time,
-          timezone: zone,
-          mode,
-          additionalRequirements: details.additionalRequirements,
-          consent: true,
-          enquiryAgreementAccepted: "yes",
-          enquiryAgreementId: "enquiry-communication-consultation-consent",
-          captchaToken,
-          humanVerificationToken,
-          emailVerificationToken,
-          website: "",
-        }),
-      });
-      const result = await response.json() as {
-        success?: boolean;
-        message?: string;
-        keyId?: string;
-        amount?: number;
-        currency?: string;
-        orderId?: string;
-        bookingReference?: string;
-        customerName?: string;
-      };
-      if (!response.ok || !result.success || !result.keyId || !result.orderId ||
-          !result.amount || !result.currency || !window.Razorpay) {
-        throw new Error(result.message || "We couldn't start payment. Please try again.");
-      }
-      const checkout = new window.Razorpay({
-        key: result.keyId,
-        amount: result.amount,
-        currency: result.currency,
-        name: "Astronis Global",
-        description: "Schedule meeting consultation",
-        order_id: result.orderId,
-        prefill: {
-          name: details.name,
-          email: details.email,
-          contact: phone,
-        },
-        notes: { booking_reference: result.bookingReference || "" },
-        handler: async (payment: RazorpayCheckoutResponse) => {
-          try {
-            const verification = await fetch("/api/schedule-meeting/verify", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              signal: AbortSignal.timeout(20_000),
-              body: JSON.stringify({
-                razorpay_order_id: payment.razorpay_order_id,
-                razorpay_payment_id: payment.razorpay_payment_id,
-                razorpay_signature: payment.razorpay_signature,
-                bookingReference: result.bookingReference,
-              }),
-            });
-            const confirmed = await verification.json() as { success?: boolean; message?: string; status?: string };
-            if (!verification.ok || !confirmed.success || confirmed.status !== "paid") {
-              throw new Error(confirmed.message || "Payment was received, but confirmation is still processing.");
-            }
-            setMessage("Payment confirmed. Your meeting confirmation emails have been sent.");
-            setPaymentBusy(false);
-          } catch (error) {
-            setMessage(paymentErrorMessage(error, "Payment was received, but confirmation is still processing."));
-            setPaymentBusy(false);
-          }
-        },
-        modal: { ondismiss: () => setPaymentBusy(false) },
-      });
-      checkout.open();
-    } catch (error) {
-      setMessage(paymentErrorMessage(error, "We couldn't start payment. Please try again."));
-      setPaymentBusy(false);
-    }
   };
   return createPortal(<>
     <div className={styles.backdrop} onMouseDown={(event) => { if (event.target === event.currentTarget) close(); }}>
-    <section className={styles.dialog} role="dialog" aria-modal="true" aria-labelledby="meeting-title" tabIndex={-1} ref={dialog}>
+    <section className={styles.dialog} role="dialog" aria-modal={!currencyPreviewOpen} aria-hidden={currencyPreviewOpen || undefined} aria-labelledby="meeting-title" tabIndex={-1} ref={dialog}>
       <button className={styles.close} type="button" onClick={close} aria-label="Close scheduling form">×</button>
       <>
         <div className={styles.heading}><p className={styles.eyebrow}>ASTRONIS GLOBAL · CONSULTATION</p><h2 id="meeting-title">Schedule a Consultation</h2><p>Connect with our experts to discuss your business, legal, regulatory, and advisory requirements.</p></div>
@@ -344,7 +214,6 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
         {step === 3 && <div className={styles.review}>        <div><h3>Contact details <button type="button" onClick={() => editStep(1)}>Edit</button></h3><dl>{[["Name", details.name], ["Mobile", `${details.code} ${details.phone}`], ["Email", details.email], ["Organisation", details.organisation], ["Required Categories", details.category], ["Service", details.service], ["Team size", details.team], ["Annual turnover", details.turnover]].map(([a,b]) => <div key={a}><dt>{a}</dt><dd>{b}</dd></div>)}</dl></div><div><h3>Meeting preference <button type="button" onClick={() => editStep(2)}>Edit</button></h3><dl><div><dt>Date</dt><dd>{new Date(`${date}T12:00:00`).toLocaleDateString("en-IN", { dateStyle: "full" })}</dd></div><div><dt>Time</dt><dd>{time} · {zone}</dd></div><div><dt>Mode</dt><dd>{mode}</dd></div></dl></div>
           <EmailOtpVerification
             emailAddress={details.email}
-            onVerificationChange={setEmailVerified}
             resetKey={captchaReset}
             captchaTestModeCheck
             captchaTestMode={paymentConfig?.captchaTestMode}
@@ -368,15 +237,51 @@ export default function ScheduleMeetingModal({ open, onClose }: { open: boolean;
               ref={proceedToPaymentButton}
               type="button"
               className={styles.primary}
-              disabled={paymentBusy || !enquiryAgreementAccepted || !emailVerified}
-              onClick={startPayment}
+              onClick={() => {
+                currencyPreviewOpenRef.current = true;
+                setCurrencyPreviewOpen(true);
+              }}
             >
-              {paymentBusy ? "Opening Payment..." : "Proceed to Payment"}
+              Proceed to Payment
             </button>
           </>}
         </div>
       </>
     </section>
     </div>
+    {currencyPreviewOpen && createPortal(
+      <div
+        className={styles.currencyPreviewBackdrop}
+        onMouseDown={(event) => {
+          if (event.target === event.currentTarget) {
+            currencyPreviewOpenRef.current = false;
+            setCurrencyPreviewOpen(false);
+          }
+        }}
+      >
+        <section
+          ref={currencyPreviewDialog}
+          className={styles.currencyPreviewDialog}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="currency-preview-title"
+          tabIndex={-1}
+        >
+          <button
+            className={styles.currencyPreviewClose}
+            type="button"
+            aria-label="Close currency options"
+            onClick={() => {
+              currencyPreviewOpenRef.current = false;
+              setCurrencyPreviewOpen(false);
+            }}
+          >
+            ×
+          </button>
+          <CurrencyPrototypeOptions className={styles.currencyPreviewCard} titleId="currency-preview-title" />
+        </section>
+      </div>,
+      document.body,
+    )}
   </>, document.body);
 }
