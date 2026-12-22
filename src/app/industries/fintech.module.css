@@ -17,12 +17,21 @@
 
 .overview h2{font-size:clamp(28px,2.2vw,36px);white-space:nowrap}
 .regulatory{display:grid;grid-template-columns:minmax(0,1fr) 38%;gap:22px;align-items:center}
-.regulatory>div:first-child{max-width:none}
-.regulatory>div:first-child>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.regulatory>div:first-child{display:flex;flex-direction:column;align-items:stretch;max-width:none}
+.regulatory>div:first-child .eyebrow{margin-bottom:8px}
+.regulatory>div:first-child>p{max-width:760px;margin:12px 0 22px;color:#d8e9f7;font-size:max(var(--font-size-min),15px);line-height:1.55}
+.regulatory>div:first-child>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:100%}
+.regulatory>div:first-child>div>span{display:flex;min-width:0;min-height:132px;flex-direction:column;align-items:flex-start;justify-content:center;gap:7px;padding:17px;border:1px solid #a9c7e044;border-radius:7px;background:#ffffff0b;transition:background .2s,border-color .2s,transform .2s,box-shadow .2s}
+.regulatory>div:first-child>div>span:hover{border-color:#8fc4f2;background:#0b5dbb;transform:translateY(-3px);box-shadow:0 10px 24px #031a3455}
+.regulatory>div:first-child>div>span>strong{font-size:max(var(--font-size-min),17px);line-height:1.2}
+.regulatory>div:first-child>div>span>small{font-size:max(var(--font-size-min),12px);line-height:1.35;color:#c9deef}
+.regulatory>div:first-child>div>span:hover>small{color:#fff}
+.regulatoryImage{display:block}
 .regulatory h2{white-space:nowrap}
 .regulatoryImage{position:relative;align-self:stretch;min-height:260px;overflow:hidden;border-radius:6px;z-index:2}
 .regulatoryImage img{object-fit:cover}
 @media(max-width:900px){.regulatory{grid-template-columns:1fr}.regulatory h2{white-space:normal}.regulatoryImage{min-height:220px}}
+@media(max-width:600px){.regulatory>div:first-child>div{grid-template-columns:1fr}.regulatory>div:first-child>div>span{min-height:100px}}
 .overview .lead{max-width:900px}
 .overview .focusGrid>div:hover{background:#0b5dbb;border-color:#0b5dbb;color:#fff;box-shadow:0 13px 26px #0b5dbb38}
 .overview .focusGrid>div:hover .focusIcon{background:#fff;color:#0b5dbb}

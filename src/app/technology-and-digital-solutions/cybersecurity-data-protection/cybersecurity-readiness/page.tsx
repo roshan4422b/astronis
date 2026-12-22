@@ -68,6 +68,9 @@ const sectors = [
   ["building", "Real Estate & Construction", "real-estate-and-construction"],
   ["laptop", "Technology & E-Commerce", "it-and-ites"],
   ["document", "Education & Skill Development", "education"],
+  ["building", "Energy & Infrastructure", "infrastructure"],
+  ["network", "Professional & Business Services", "professional-services"],
+  ["building", "Government & Public Sector", "government"],
 ] as const;
 
 const related = [
@@ -126,11 +129,11 @@ export default function CybersecurityReadinessPage() {
     <section className={styles.challengeSection} id="areas" aria-labelledby="areas-title">
       <div className={`${styles.wrap} ${styles.challenges}`}>
         <div>
-          <h2 id="areas-title">Key Cybersecurity<br />Readiness Areas</h2>
+          <h2 id="areas-title">Key Cybersecurity Readiness Areas</h2>
           <p>Cybersecurity readiness requires a clear understanding of your organisation&apos;s security capabilities, risks and resilience.</p>
-          <TextLink href="#approach">Explore Our Approach</TextLink>
         </div>
         <div className={styles.challengeItems}>{readinessAreas.map(([icon, title, description]) => <div key={title}><Icon name={icon} /><h3>{title}</h3><p className={styles.areaDescription}>{description}</p></div>)}</div>
+        <TextLink href="#approach">Explore Our Approach</TextLink>
       </div>
     </section>
 
@@ -150,7 +153,7 @@ export default function CybersecurityReadinessPage() {
 
     <div className={`${styles.wrap} ${styles.connections}`}>
       <section><div className={styles.sectionHeading}><h2>Industries We Support</h2><TextLink href="/industries">View All Industries</TextLink></div><div className={styles.industries}>{sectors.map(([icon, title, slug]) => <Link href={`/industries/${slug}`} key={slug}><Icon name={icon} /><span>{title}</span></Link>)}</div></section>
-      <section><div className={styles.sectionHeading}><h2>Related Solutions</h2><TextLink href="/technology-and-digital-solutions">View All Solutions</TextLink></div><div className={styles.related}>{related.map(([title, href]) => <Link href={href} key={title}><Icon name="arrow" />{title}</Link>)}</div></section>
+      <section><div className={styles.sectionHeading}><h2>Related Solutions</h2><TextLink href="/technology-and-digital-solutions">View All Solutions</TextLink></div><div className={styles.related}>{related.map(([title, href]) => <Link href={href} key={title}>{title}</Link>)}</div></section>
     </div>
 
     <section className={clientStyles.specialistsSection}>
