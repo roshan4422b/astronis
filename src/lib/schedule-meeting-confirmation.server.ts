@@ -39,14 +39,7 @@ export async function sendMeetingConfirmationEmail(
     sendEmail: async (message) => {
       const { idempotencyKey: _idempotencyKey, ...email } = message;
       for (const recipient of email.to) {
-        await sendMailtrapTransactionalEmail(
-          recipient,
-          email.subject,
-          email.text,
-          [],
-          email.html,
-          email.replyTo,
-        );
+        await sendMailtrapTransactionalEmail(recipient, email.subject, email.text, [], email.html);
       }
     },
   });
