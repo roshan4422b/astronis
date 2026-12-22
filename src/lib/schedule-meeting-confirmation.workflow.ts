@@ -3,6 +3,7 @@ import type { MeetingBookingRow } from "./schedule-meeting-payment.server";
 import {
   type MeetingEmailDetails,
   companyMeetingEmailTemplate,
+  meetingEmailFieldRows,
   visitorMeetingEmailTemplate,
 } from "./schedule-meeting-email.templates.ts";
 
@@ -103,6 +104,7 @@ export async function deliverMeetingConfirmationEmails(
   const amountFormat = new Intl.NumberFormat("en-IN", { style: "currency", currency: booking.currency });
   const fractionDigits = amountFormat.resolvedOptions().maximumFractionDigits ?? 2;
   const amount = amountFormat.format(booking.amount / (10 ** fractionDigits));
+  const bookingStatus = `${booking.booking_status === "confirmed" ? "Confirmed" : "Payment pending"} (${booking.payment_status === "paid" ? "payment verified" : `payment ${booking.payment_status}`})`;
   const details: MeetingEmailDetails = {
     customerName: booking.name,
     customerEmail: booking.email,
@@ -119,28 +121,11 @@ export async function deliverMeetingConfirmationEmails(
     fee: amount,
     currency: booking.currency,
     bookingReference: booking.booking_reference,
-    bookingStatus: "Confirmed (payment verified)",
+    bookingStatus,
     dayOfWeek: new Intl.DateTimeFormat("en-IN", { weekday: "long", timeZone: "UTC" }).format(new Date(`${booking.preferred_date}T12:00:00Z`)),
-    additionalRequirements: (booking as MeetingBookingRow & { additional_requirements?: string }).additional_requirements,
+    additionalRequirements: booking.additional_requirements,
   };
-  const textDetails = [
-    `Booking reference: ${booking.booking_reference}`,
-    "Booking status: Confirmed (payment verified)",
-    `Full name: ${booking.name}`,
-    `Mobile number: ${booking.phone}`,
-    `Email address: ${booking.email}`,
-    `Company name: ${booking.organisation}`,
-    `Required category: ${booking.required_category}`,
-    `Selected service: ${booking.service}`,
-    `Number of team members: ${booking.team}`,
-    `Annual turnover: ${booking.turnover}`,
-    `Scheduled meeting date: ${booking.preferred_date}`,
-    `Day of the week: ${new Intl.DateTimeFormat("en-IN", { weekday: "long", timeZone: "UTC" }).format(new Date(`${booking.preferred_date}T12:00:00Z`))}`,
-    `Scheduled meeting time: ${booking.preferred_time}`,
-    `Time zone: ${booking.timezone}`,
-    `Meeting mode: ${booking.meeting_mode}`,
-    `Consultation fee: ${amount} (${booking.currency})`,
-  ];
+  const textDetails = meetingEmailFieldRows(details).map(([label, value]) => `${label}: ${value}`);
   const companyContact = [
     "",
     "Astronis Global",
