@@ -15,6 +15,8 @@ import {
   persistProfessionalApplication,
   type ProfessionalApplicationRecord,
 } from "@/lib/professional-applications.server";
+import { sendMailtrapTransactionalEmail } from "@/lib/form-verification.server";
+import { professionalApplicationEmailMessages } from "@/lib/professional-application-email.templates";
 import {
   backgrounds, categories, countries, engagementOptions, experienceBands, hierarchiesFor,
   isSeniorReview, positionDisplayLabel, positionsFor, specialisationsFor, subdivisionCountryCodes, indianStates,
@@ -472,6 +474,40 @@ export async function POST(request: Request) {
     console.error("[professional-application] Application was saved but email proof cleanup failed.", {
       code: proofConsumption.code || "email_verification_cleanup_failed",
     });
+  }
+  const emailMessages = professionalApplicationEmailMessages({
+    applicantName,
+    applicantEmail,
+    phone: typeof applicant?.phone === "string" ? applicant.phone : "Not provided",
+    applicationReference: reference,
+    category: category.label,
+    hierarchy: hierarchy.label,
+    position: positionDisplayLabel(position, marketCountry?.label),
+    preferredLocation: [
+      preferred?.city,
+      preferred?.stateOrProvince,
+      preferredCountry.label,
+    ].filter(Boolean).join(", "),
+    experience: experienceBand.label,
+    engagement: engagement.label,
+    submittedAt,
+  });
+  for (const email of emailMessages) {
+    try {
+      await sendMailtrapTransactionalEmail(
+        email.to,
+        email.subject,
+        email.text,
+        [],
+        email.html,
+        email.replyTo,
+      );
+    } catch (error) {
+      console.error("[professional-application] Application confirmation email delivery failed.", {
+        recipient: email.to === applicantEmail ? "applicant" : "owner",
+        error: error instanceof Error ? error.name : "UnknownError",
+      });
+    }
   }
   return NextResponse.json({ applicationReference: reference }, { status: 201, headers: { "Cache-Control": "no-store" } });
 }

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { persistProfessionalApplication, professionalApplicationBucket } from "../src/lib/professional-applications.server.ts";
+import { professionalApplicationEmailMessages } from "../src/lib/professional-application-email.templates.ts";
 
 function createSupabaseMock({ failUploadPath = "", insertError = null } = {}) {
   const uploads = [];
@@ -131,8 +132,41 @@ test("professional application route preserves verification and offers a webhook
   assert.match(route, /PROFESSIONAL_APPLICATION_WEBHOOK_URL/);
   assert.match(route, /PROFESSIONAL_APPLICATION_WEBHOOK_TOKEN/);
   assert.ok(route.indexOf("persistProfessionalApplication(") < route.indexOf("await consumeEmailVerification("));
+  assert.ok(route.indexOf("await consumeEmailVerification(") < route.indexOf("professionalApplicationEmailMessages("));
+  assert.match(route, /await sendMailtrapTransactionalEmail\(/);
   assert.ok(route.indexOf("await verifyFormVerification(") < route.indexOf('eq("submission_key", submissionKey)'));
   assert.match(route, /status: 201/);
+});
+
+test("builds applicant confirmation and owner notification emails without exposing file contents", () => {
+  const messages = professionalApplicationEmailMessages({
+    applicantName: "<Test Applicant>",
+    applicantEmail: "test@example.com",
+    phone: "+91 9999999999",
+    applicationReference: "AG-2026-1234ABCD",
+    category: "Legal Advisory",
+    hierarchy: "Senior Professional",
+    position: "Legal Advisor",
+    preferredLocation: "Delhi, India",
+    experience: "6–9 years",
+    engagement: "Professional Network",
+    submittedAt: "2026-12-22T10:00:00.000Z",
+  });
+
+  assert.equal(messages.length, 3);
+  assert.equal(messages[0].to, "test@example.com");
+  assert.equal(messages[0].subject, "We received your professional application – Astronis Global");
+  assert.deepEqual(messages.slice(1).map(({ to }) => to), [
+    "astronisglobal@gmail.com",
+    "advisory@astronisglobal.com",
+  ]);
+  assert.ok(messages.slice(1).every(({ replyTo }) => replyTo === "test@example.com"));
+  assert.match(messages[0].text, /application and our team will review it/);
+  assert.match(messages[0].html, /&lt;Test Applicant&gt;/);
+  assert.doesNotMatch(messages[0].html, /<Test Applicant>/);
+  assert.match(messages[1].text, /AG-2026-1234ABCD/);
+  assert.match(messages[1].html, /New Professional Application/);
+  assert.doesNotMatch(messages.map(({ text, html }) => text + html).join(" "), /base64|cv_storage_path/i);
 });
 
 test("administrator application review uses the CMS allowlist and short-lived private file links", async () => {

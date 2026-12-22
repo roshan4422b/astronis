@@ -131,6 +131,8 @@ Configure `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and the matching server-only `TURNSTI
 
 Apply `supabase/migrations/202612190001_professional_applications.sql` to the intended Supabase project. Set `PROFESSIONAL_APPLICATION_SUBMISSION_MODE=supabase` (the default when unset and no legacy webhook is configured), plus `NEXT_PUBLIC_SUPABASE_URL` and the server-only `SUPABASE_SERVICE_ROLE_KEY`. The migration creates a separate administrator-only applications table and private file bucket; submissions are not added to the public professionals collection.
 
+After a successful submission, the applicant receives an application-received email and the team receives a new-application notification at `astronisglobal@gmail.com` and `advisory@astronisglobal.com`. These notifications use the existing server-only `MAILTRAP_API_KEY` and `MAILTRAP_FROM_EMAIL` settings. Email delivery failures are logged and do not undo a securely saved application.
+
 No other webhook consumer was found in the repository. To preserve an existing external delivery integration, explicitly set `PROFESSIONAL_APPLICATION_SUBMISSION_MODE=webhook` and configure `PROFESSIONAL_APPLICATION_WEBHOOK_URL` (HTTPS) and `PROFESSIONAL_APPLICATION_WEBHOOK_TOKEN`. If the mode is unset and either legacy webhook variable is configured, the route retains webhook mode for compatibility. Supabase mode does not require either webhook variable.
 
 ### Schedule Meeting Razorpay payments
