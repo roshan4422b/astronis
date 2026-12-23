@@ -126,7 +126,7 @@ function safeVideoUrl(value: string) {
   }
 }
 
-function AccessibleDialog({
+export function AccessibleDialog({
   title,
   labelledBy,
   onClose,
