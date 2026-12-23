@@ -74,6 +74,11 @@ body:has([data-text-size="plus-two"]) .site-header .mega-menu[class*="services-m
   --service-muted: #586c82;
   --service-border: #dce5ef;
 }
+
+#main-content :is([class*="eyebrow"], [class*="sectionLabel"], [class*="section-label"]) {
+  color: #0751db !important;
+}
+
 * {
   box-sizing: border-box;
 }
