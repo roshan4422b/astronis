@@ -690,9 +690,16 @@
 .journeyStep {
   position: relative;
   padding: 18px 16px 14px;
-  border: 1px solid #dfeaf8;
+  border: 1px solid #111;
   border-radius: 18px;
   background: rgba(255, 255, 255, 0.78);
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.journeyStep:hover {
+  transform: translateY(-3px);
+  border-color: #1688ff;
+  box-shadow: 0 8px 20px rgba(22, 136, 255, 0.14);
 }
 
 .journeyStep span {
