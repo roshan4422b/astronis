@@ -1138,6 +1138,19 @@
   color: #0d3d80;
 }
 
+.industryExploreButton:hover,
+.industryExploreButton:focus-visible {
+  border-color: #0751db;
+  background: #0751db;
+  color: #fff !important;
+  box-shadow: 0 8px 18px rgba(7, 81, 219, 0.2);
+}
+
+:global(#main-content .global-presence-route-scope) .industryExploreButton:is(:hover, :focus-visible),
+:global(#main-content .global-presence-route-scope) .industryExploreButton:is(:hover, :focus-visible) svg {
+  color: #fff !important;
+}
+
 .linkButtonLight {
   background: rgba(255, 255, 255, 0.06);
   border-color: rgba(177, 202, 238, 0.4);

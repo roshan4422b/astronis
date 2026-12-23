@@ -426,7 +426,7 @@ export default async function GlobalPresencePage() {
               <span className={styles.sectionLabel}>Global Industry Experience</span>
               <h2>Supporting International Businesses Across Diverse Sectors</h2>
             </div>
-            <Link href="/industries" className={styles.linkButton}>
+            <Link href="/industries" className={`${styles.linkButton} ${styles.industryExploreButton}`}>
               Explore All Industries <Icon name="arrow" />
             </Link>
           </div>
