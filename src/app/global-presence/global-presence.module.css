@@ -779,6 +779,10 @@
   line-height: 1.8;
 }
 
+.featureContent p {
+  font-size: max(var(--font-size-min), 17px);
+}
+
 .featureContent ul {
   margin: 18px 0 22px;
   padding: 0;
@@ -796,7 +800,7 @@
   width: 18px;
   height: 18px;
   margin-top: 4px;
-  color: #d7b87a;
+  color: #1688ff;
 }
 
 .inlineLink {
