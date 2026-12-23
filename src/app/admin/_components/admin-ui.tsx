@@ -60,7 +60,7 @@ export function PageHeading({ title, description, action }: { title: string; des
 }
 
 export function StatusBadge({ status }: { status: string }) {
-  const tone = /published|approved|responded|active|granted|\bcompleted?\b/i.test(status) ? "success" : /rejected|withdrawn/i.test(status) ? "danger" : /draft|new|pending|review|attention|incomplete/i.test(status) ? "warning" : /archived|consent|required|inactive|not recorded/i.test(status) ? "neutral" : "info";
+  const tone = /published|approved|accepted|responded|active|granted|\bcompleted?\b/i.test(status) ? "success" : /rejected|withdrawn/i.test(status) ? "danger" : /draft|new|pending|review|attention|incomplete/i.test(status) ? "warning" : /archived|consent|required|inactive|not recorded/i.test(status) ? "neutral" : "info";
   return <span className={`admin-status admin-status-${tone}`}><span />{status}</span>;
 }
 

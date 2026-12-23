@@ -171,8 +171,30 @@ test("builds applicant confirmation and owner notification emails without exposi
 
 test("administrator application review uses the CMS allowlist and short-lived private file links", async () => {
   const page = await readFile(new URL("../src/app/admin/professional-applications/page.tsx", import.meta.url), "utf8");
+  const filesRoute = await readFile(new URL("../src/app/api/admin/professional-applications/[id]/route.ts", import.meta.url), "utf8");
   assert.match(page, /getAuthorizedAdmin\(\)/);
   assert.match(page, /professional_applications/);
-  assert.match(page, /createSignedUrl\([^,]+, 5 \* 60\)/);
-  assert.match(page, /not published as professional profiles/);
+  assert.match(filesRoute, /getAuthorizedAdmin\(\)/);
+  assert.match(filesRoute, /createSignedUrl\([^,]+, 5 \* 60\)/);
+  const management = await readFile(new URL("../src/app/admin/professional-applications/professional-applications-management.tsx", import.meta.url), "utf8");
+  assert.match(management, /not published as professional profiles/);
+});
+
+test("professional application actions use authenticated status, delete, and email APIs", async () => {
+  const management = await readFile(new URL("../src/app/admin/professional-applications/professional-applications-management.tsx", import.meta.url), "utf8");
+  const adminRoute = await readFile(new URL("../src/app/api/admin/professional-applications/[id]/route.ts", import.meta.url), "utf8");
+  const emailRoute = await readFile(new URL("../src/app/api/admin/professional-applications/[id]/email/route.ts", import.meta.url), "utf8");
+
+  assert.match(management, /title="Edit application status"/);
+  assert.match(management, /title="Email applicant"/);
+  assert.match(management, /title="Delete application"/);
+  assert.match(management, /getWhatsAppUrl\(phone/);
+  assert.match(management, /Full application details/);
+  assert.match(adminRoute, /getAuthorizedAdmin\(\)/);
+  assert.match(adminRoute, /applicationStatuses = \["submitted", "in_review", "accepted", "rejected"\]/);
+  assert.match(adminRoute, /isSameOriginRequest\(request\)/);
+  assert.match(adminRoute, /\.update\(\{ status \}\)/);
+  assert.match(adminRoute, /\.storage\.from\(professionalApplicationBucket\)\.remove\(paths\)/);
+  assert.match(emailRoute, /getAuthorizedAdmin\(\)/);
+  assert.match(emailRoute, /sendMailtrapTransactionalEmail\(application\.applicant_email, subject, message, attachmentResult\.attachments\)/);
 });

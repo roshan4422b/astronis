@@ -135,9 +135,150 @@
   color: #9c2525;
 }
 
+.stats {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.toolbar {
+  align-items: center;
+}
+
+.primaryCell,
+.applicantCell,
+.pathwayCell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.primaryCell small,
+.applicantCell span,
+.pathwayCell span {
+  color: #6d788b;
+  font-size: 12px;
+}
+
+.applicantCell strong,
+.primaryCell strong,
+.pathwayCell strong {
+  overflow-wrap: anywhere;
+}
+
+.detailList {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+.detailList div {
+  min-width: 0;
+  padding: 11px 12px;
+  border: 1px solid #e4e9f1;
+  border-radius: 8px;
+}
+
+.detailList dt {
+  margin-bottom: 5px;
+  color: #6d788b;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.detailList dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.detailList a {
+  color: #0751db;
+}
+
+.reviewFiles {
+  display: grid;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.reviewFiles h3 {
+  margin: 0;
+  font-size: 14px;
+}
+
+.reviewFiles a {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  gap: 7px;
+  color: #0751db;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.reviewFiles p {
+  margin: 0;
+}
+
+.fullDetails {
+  margin-top: 18px;
+}
+
+.fullDetails summary {
+  cursor: pointer;
+  color: #0751db;
+  font-weight: 600;
+}
+
+.fullDetails pre {
+  max-height: 360px;
+  overflow: auto;
+  padding: 12px;
+  border-radius: 8px;
+  background: #f5f7fb;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.statusEditor {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid #e4e9f1;
+}
+
+.statusEditor label {
+  flex: 1;
+}
+
+.statusEditor button {
+  min-height: 42px;
+}
+
+.inlineNotice {
+  margin: 12px 0 0;
+  color: #245b39;
+  font-size: 13px;
+}
+
 @media (max-width: 700px) {
   .heading {
     align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .detailList {
+    grid-template-columns: 1fr;
+  }
+
+  .statusEditor {
+    align-items: stretch;
     flex-direction: column;
   }
 }
