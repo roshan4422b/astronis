@@ -349,9 +349,17 @@ export default async function GlobalPresencePage() {
           </div>
 
           <div className={styles.journeyRow}>
-            {journeySteps.map((step) => (
+            {journeySteps.map((step, index) => (
               <div key={step} className={styles.journeyStep}>
-                <h3>{step}</h3>
+                <h3>
+                  {index === 0 ? (
+                    <>Assess the<br />Market</>
+                  ) : index === journeySteps.length - 1 ? (
+                    <>Expand<br />Further</>
+                  ) : (
+                    step
+                  )}
+                </h3>
               </div>
             ))}
           </div>
