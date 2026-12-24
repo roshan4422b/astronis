@@ -1073,7 +1073,11 @@
 }
 
 .cta .eyebrow {
-  color: #fff;
+  color: #fff !important;
+}
+
+:global(#main-content) .cta .eyebrow {
+  color: #fff !important;
 }
 
 .cta h2 {
